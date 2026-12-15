@@ -1,0 +1,289 @@
+<!-- ========================================================================= -->
+<!-- 1. CENTRO DE TUTORIALES INTERACTIVOS CON POLA (LA BURRITA BLANCA ITD)     -->
+<!-- ========================================================================= -->
+@if (tutorial.hubAbierto()) {
+  <div class="tour-hub-backdrop" (click)="tutorial.cerrarHub()">
+    <section
+      class="tour-hub-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Centro de Tutoriales Interactivos con Pola"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="hub-solid-header">
+        <div class="hub-head-left">
+          <div class="hub-pola-stage">
+            <img [src]="tutorial.rutaPolaHub()" alt="Pola, Burrita Blanca ITD" class="hub-pola-img" />
+          </div>
+          <div>
+            <span class="hub-kicker">ACADEMIA OPERATIVA • GUÍA OFICIAL CON POLA ITD</span>
+            <h2>Centro de Tutoriales Interactivos</h2>
+            <p class="hub-pola-speech">{{ tutorial.saludoPolaHub() }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-hub-close"
+          (click)="tutorial.cerrarHub()"
+          title="Cerrar (Esc)"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <!-- Barra de Progreso con Shimmer -->
+      <div class="hub-progress-strip">
+        <div class="hps-texts">
+          <strong>
+            Progreso ({{ tutorial.rolActualNormalizado() }}): {{ tutorial.totalCompletadasRol() }} /
+            {{ tutorial.guiasDisponibles().length }} guías completadas ({{
+              tutorial.porcentajeProgresoHub()
+            }}%)
+          </strong>
+          @if (tutorial.totalCompletadasRol() > 0) {
+            <button type="button" class="btn-reset-tours" (click)="tutorial.reiniciarProgreso()">
+              <i class="bi bi-arrow-counterclockwise"></i> Reiniciar
+            </button>
+          }
+        </div>
+        <div class="hps-track">
+          <div class="hps-fill" [style.width.%]="tutorial.porcentajeProgresoHub()"></div>
+        </div>
+      </div>
+
+      <!-- Lista Escalonada de Guías con Mini-Avatar de Pola -->
+      <div class="hub-guides-grid custom-scroll">
+        @for (guia of tutorial.guiasDisponibles(); track guia.idGuia; let idx = $index) {
+          <button
+            type="button"
+            class="hub-guide-card"
+            [style.animation-delay]="idx * 0.06 + 's'"
+            [class.completed]="tutorial.estaCompletada(guia.idGuia)"
+            (click)="tutorial.iniciarGuia(guia.idGuia)"
+          >
+            <div class="hgc-mascot-badge">
+              <img
+                [src]="tutorial.obtenerRutaMascota(guia.expresionPortada)"
+                alt=""
+                class="hgc-pola-mini"
+              />
+              <span class="hgc-mini-ico"><i class="bi" [ngClass]="guia.icono"></i></span>
+            </div>
+
+            <div class="hgc-body">
+              <div class="hgc-tags">
+                <span class="tag-role">{{ guia.etiquetaRol }}</span>
+                <span class="tag-time">
+                  <i class="bi bi-clock"></i> {{ guia.duracionEstimada }} •
+                  {{ guia.pasos.length }} pasos
+                </span>
+              </div>
+              <h4>{{ guia.titulo }}</h4>
+              <p>{{ guia.subtitulo }}</p>
+            </div>
+
+            <div class="hgc-action">
+              @if (tutorial.estaCompletada(guia.idGuia)) {
+                <span class="done-badge" title="Completada • Clic para repetir">
+                  <i class="bi bi-patch-check-fill"></i>
+                </span>
+              } @else {
+                <span class="play-badge">
+                  <i class="bi bi-play-fill"></i>
+                </span>
+              }
+            </div>
+          </button>
+        }
+      </div>
+
+      <footer class="hub-footer">
+        <span class="kbd-hints">
+          <kbd>←</kbd> <kbd>→</kbd> Navegar • <kbd>Enter</kbd> Siguiente • <kbd>Esc</kbd> Salir
+        </span>
+        <button type="button" class="btn-start-recommended" (click)="tutorial.iniciarGuia()">
+          <i class="bi bi-play-circle-fill"></i>
+          <span>Iniciar Guía de Esta Pantalla</span>
+        </button>
+      </footer>
+    </section>
+  </div>
+}
+
+<!-- ========================================================================= -->
+<!-- 2. RECORRIDO INTERACTIVO EN VIVO (SPOTLIGHT CON ESQUINAS + POLA ANIMADA)  -->
+<!-- ========================================================================= -->
+@if (tutorial.estaEnRecorrido() && tutorial.pasoActual(); as paso) {
+  <div class="tour-live-layer" role="dialog" aria-modal="true" [attr.aria-label]="paso.titulo">
+    @if (!rectObjetivo()) {
+      <div class="tour-full-scrim" (click)="tutorial.cerrarRecorrido()"></div>
+    } @else {
+      @if (rectObjetivo(); as box) {
+        <div
+          class="tour-spotlight-ring"
+          [style.top.px]="box.top"
+          [style.left.px]="box.left"
+          [style.width.px]="box.width"
+          [style.height.px]="box.height"
+        >
+          <span class="sp-corner tl"></span>
+          <span class="sp-corner tr"></span>
+          <span class="sp-corner bl"></span>
+          <span class="sp-corner br"></span>
+        </div>
+      }
+    }
+
+    <!-- Tarjeta Narrada por Pola con Reacción por Emoción -->
+    <article
+      class="tour-popover-card"
+      [class.step-pulse]="animandoTransicionPaso()"
+      [ngStyle]="estiloTarjeta()"
+    >
+      <div class="tpc-progress-bar">
+        <div class="tpc-progress-fill" [style.width.%]="tutorial.porcentajeAvance()"></div>
+      </div>
+
+      <header class="tpc-header">
+        <!-- Escenario de Pola con Emoción Animada -->
+        <div
+          class="pola-live-avatar"
+          [ngClass]="'mood-' + paso.expresionPola.toLowerCase()"
+        >
+          <img
+            [src]="tutorial.obtenerRutaMascota(paso.expresionPola)"
+            alt="Pola ITD"
+            class="pola-live-img"
+          />
+          @if (paso.etiquetaPola) {
+            <span class="pola-mood-pill">{{ paso.etiquetaPola }}</span>
+          }
+        </div>
+
+        <div class="tpc-meta">
+          <span class="tpc-kicker">
+            <i class="bi" [ngClass]="paso.icono"></i>
+            PASO {{ tutorial.indicePasoActual() + 1 }} DE {{ tutorial.totalPasos() }}
+          </span>
+          <h3>{{ paso.titulo }}</h3>
+        </div>
+
+        <button
+          type="button"
+          class="tpc-close-btn"
+          (click)="tutorial.cerrarRecorrido()"
+          title="Omitir recorrido (Esc)"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <div class="tpc-body">
+        <p>{{ paso.descripcion }}</p>
+
+        @if (paso.tipPro) {
+          <div class="tpc-tip-pill">
+            <i class="bi bi-lightbulb-fill"></i>
+            <span>{{ paso.tipPro }}</span>
+          </div>
+        }
+      </div>
+
+      <footer class="tpc-footer">
+        <div class="tpc-dots">
+          @for (p of tutorial.guiaActiva()?.pasos || []; track p.idPaso; let idx = $index) {
+            <button
+              type="button"
+              class="tpc-dot"
+              [class.active]="idx === tutorial.indicePasoActual()"
+              [class.visited]="idx < tutorial.indicePasoActual()"
+              (click)="tutorial.irAPaso(idx)"
+              [title]="'Paso ' + (idx + 1) + ': ' + p.titulo"
+            ></button>
+          }
+        </div>
+
+        <div class="tpc-buttons">
+          @if (tutorial.indicePasoActual() > 0) {
+            <button type="button" class="btn-tour-prev" (click)="tutorial.pasoAnterior()">
+              <i class="bi bi-arrow-left"></i>
+              <span>Atrás</span>
+            </button>
+          }
+
+          <button type="button" class="btn-tour-next" (click)="tutorial.siguientePaso()">
+            <span>
+              {{
+                tutorial.indicePasoActual() + 1 === tutorial.totalPasos()
+                  ? '¡Completar!'
+                  : 'Siguiente'
+              }}
+            </span>
+            <i
+              class="bi"
+              [ngClass]="
+                tutorial.indicePasoActual() + 1 === tutorial.totalPasos()
+                  ? 'bi-patch-check-fill'
+                  : 'bi-arrow-right'
+              "
+            ></i>
+          </button>
+        </div>
+      </footer>
+    </article>
+  </div>
+}
+
+<!-- ========================================================================= -->
+<!-- 3. CELEBRACIÓN CON POLA (GRACIAS.PNG + CONFETI INSTITUCIONAL ITD)         -->
+<!-- ========================================================================= -->
+@if (tutorial.celebracionGuia(); as guiaDone) {
+  <div class="tour-celebration-backdrop" (click)="tutorial.cerrarCelebracion()">
+    <div class="confetti-stage" aria-hidden="true">
+      @for (c of confetiItems; track c.id) {
+        <span
+          class="confetti-piece"
+          [ngClass]="'tone-' + c.tono"
+          [style.left]="c.left"
+          [style.animation-delay]="c.delay"
+          [style.animation-duration]="c.duration"
+        ></span>
+      }
+    </div>
+
+    <section
+      class="tour-celebration-card"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Guía completada"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="celebration-halo">
+        <img [src]="rutaPolaGracias" alt="Pola celebrando con bufanda ITD" class="celebration-pola-img" />
+      </div>
+
+      <span class="celeb-kicker">
+        <i class="bi bi-trophy-fill"></i> MISIÓN COMPLETADA • ORGULLO GUINDA Y BLANCO
+      </span>
+      <h2>¡Excelente trabajo!</h2>
+      <p>
+        Completaste la guía <strong>"{{ guiaDone.titulo }}"</strong>. Tu progreso ({{
+          tutorial.totalCompletadasRol()
+        }}/{{ tutorial.guiasDisponibles().length }}) ya quedó guardado en esta estación.
+      </p>
+
+      <div class="celeb-actions">
+        <button type="button" class="btn-celeb-hub" (click)="tutorial.abrirHub()">
+          <i class="bi bi-grid-fill"></i>
+          <span>Ver más guías</span>
+        </button>
+
+        <button type="button" class="btn-celeb-ok" (click)="tutorial.cerrarCelebracion()">
+          <i class="bi bi-check-lg"></i>
+          <span>Seguir trabajando</span>
+        </button>
+      </div>
+    </section>
+  </div>
+}

@@ -1,0 +1,16 @@
+<div class="layout-wrapper" [class.mobile-menu-active]="isMobileMenuOpen">
+  <app-panel-lateral-titulacion
+    [isMobileOpen]="isMobileMenuOpen"
+    (closeMobileMenu)="toggleMobileMenu()">
+  </app-panel-lateral-titulacion>
+
+  <div class="sidebar-overlay" *ngIf="isMobileMenuOpen" (click)="toggleMobileMenu()"></div>
+
+  <div class="main-content-wrapper">
+    <app-panel-superior-titulacion (toggleSidebar)="toggleMobileMenu()"></app-panel-superior-titulacion>
+
+    <main class="page-content custom-scroll">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

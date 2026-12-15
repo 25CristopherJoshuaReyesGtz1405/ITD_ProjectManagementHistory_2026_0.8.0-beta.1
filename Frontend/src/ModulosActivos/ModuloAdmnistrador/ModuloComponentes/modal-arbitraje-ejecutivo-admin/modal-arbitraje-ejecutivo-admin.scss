@@ -1,0 +1,13 @@
+@use '../modal-asignar-custodia-admin/modal-asignar-custodia-admin.scss' as *;
+
+.cm-input {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 36px;
+  border: 1.5px solid var(--border-color, #cbd5e1);
+  background: var(--bg-app, #f8fafc);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+  outline: none;
+}

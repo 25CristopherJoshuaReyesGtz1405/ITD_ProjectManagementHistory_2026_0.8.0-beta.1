@@ -1,0 +1,25 @@
+@if (uxPrefs.modoNavideno()) {
+  <div class="seasonal-topbar-stage" aria-hidden="true">
+    <!-- Destellos sutiles de nieve en el borde superior (cero ruido visual) -->
+    <span class="snow-sparkle s1"></span>
+    <span class="snow-sparkle s2"></span>
+    <span class="snow-sparkle s3"></span>
+    <span class="snow-sparkle s4"></span>
+
+    <!-- Hilo dorado/escarcha minimalista en la base del topbar -->
+    <div class="seasonal-frost-rim"></div>
+
+    <!-- Carril GPU 60fps: Santa patrulla de lado a lado volteando fuera de pantalla -->
+    <div class="santa-patrol-carrier">
+      <div class="santa-walker-unit">
+        <img
+          class="santa-sprite-img"
+          [src]="rutaSpriteSanta"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    </div>
+  </div>
+}

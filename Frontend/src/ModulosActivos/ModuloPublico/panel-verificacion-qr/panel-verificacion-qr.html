@@ -1,0 +1,209 @@
+<main class="verify-page-shell">
+  <section class="verify-card" aria-live="polite">
+    <!-- ENCABEZADO INSTITUCIONAL SÓLIDO -->
+    <header class="verify-header">
+      <div class="vh-emblem">
+        <i class="bi bi-shield-fill-check"></i>
+      </div>
+      <div class="vh-titles">
+        <span class="vh-kicker">TECNOLÓGICO NACIONAL DE MÉXICO • CAMPUS DURANGO</span>
+        <h1>Portal de Verificación de Fe Pública</h1>
+        <p>Sistema Integral de Gestión de Archivos Históricos (SIGAH v3.0)</p>
+      </div>
+    </header>
+
+    <div class="verify-body">
+      @switch (estado()) {
+        <!-- 1. ESTADO DE CARGA -->
+        @case ('CARGANDO') {
+          <div class="state-box loading-box">
+            <div class="spinner-ring" role="status" aria-label="Verificando firma criptográfica"></div>
+            <h2>Validando Firma HMAC-SHA256</h2>
+            <p>Contrastando el código QR contra el registro inmutable de Servicios Escolares...</p>
+          </div>
+        }
+
+        <!-- 2. DOCUMENTO AUTÉNTICO Y VIGENTE (200 OK) -->
+        @case ('VIGENTE') {
+          @if (resultadoVigente(); as res) {
+            <div class="verdict-banner verdict-valid">
+              <i class="bi bi-patch-check-fill"></i>
+              <div>
+                <strong>{{ res.veredicto }}</strong>
+                <span>{{ res.institucion }} • {{ res.dependencia }}</span>
+              </div>
+            </div>
+
+            <div class="doc-summary-grid">
+              <div class="ds-item">
+                <small>FOLIO OFICIAL</small>
+                <strong class="mono-text">{{ res.documento.folio }}</strong>
+              </div>
+              <div class="ds-item">
+                <small>FORMATO ISO</small>
+                <strong class="mono-text">{{ res.documento.codigoFormatoIso }}</strong>
+              </div>
+              <div class="ds-item full-span">
+                <small>DOCUMENTO CERTIFICADO</small>
+                <strong>{{ res.documento.tituloDocumento }}</strong>
+              </div>
+              <div class="ds-item">
+                <small>FECHA Y HORA DE EMISIÓN</small>
+                <strong>{{ res.documento.fechaEmision | date: 'dd/MM/yyyy HH:mm:ss' }}</strong>
+              </div>
+              <div class="ds-item">
+                <small>AUTORIDAD EMISORA</small>
+                <strong>{{ res.documento.autoridadEmisora }}</strong>
+              </div>
+            </div>
+
+            @if (metadatosPublicosLista().length > 0) {
+              <div class="public-meta-section">
+                <h3>Resumen Certificado del Documento</h3>
+                <div class="meta-kv-list">
+                  @for (item of metadatosPublicosLista(); track item.etiqueta) {
+                    <div class="kv-row">
+                      <span>{{ item.etiqueta }}</span>
+                      <strong>{{ item.valor }}</strong>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="hash-box">
+              <div class="hb-top">
+                <small><i class="bi bi-fingerprint"></i> SELLO CRIPTOGRÁFICO HMAC-SHA256</small>
+                <button type="button" class="btn-copy-hash" (click)="copiarSello()">
+                  <i class="bi" [ngClass]="hashCopiado() ? 'bi-check2-all' : 'bi-clipboard'"></i>
+                  <span>{{ hashCopiado() ? 'Copiado' : 'Copiar sello' }}</span>
+                </button>
+              </div>
+              <code>{{ res.documento.selloCriptograficoSha256 }}</code>
+            </div>
+          }
+        }
+
+        <!-- 3. DOCUMENTO REVOCADO (409 CONFLICT) -->
+        @case ('REVOCADO') {
+          @if (detalleRevocado(); as rev) {
+            <div class="verdict-banner verdict-revoked">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <div>
+                <strong>DOCUMENTO REVOCADO — SIN VALIDEZ VIGENTE</strong>
+                <span>{{ rev.mensaje }}</span>
+              </div>
+            </div>
+
+            <div class="doc-summary-grid">
+              <div class="ds-item">
+                <small>FOLIO</small>
+                <strong class="mono-text">{{ rev.folio }}</strong>
+              </div>
+              <div class="ds-item">
+                <small>FECHA DE REVOCACIÓN</small>
+                <strong>{{ rev.fechaRevocacion | date: 'dd/MM/yyyy HH:mm' }}</strong>
+              </div>
+              <div class="ds-item full-span">
+                <small>DOCUMENTO ORIGINAL</small>
+                <strong>{{ rev.tituloDocumento }} ({{ rev.codigoFormatoIso }})</strong>
+              </div>
+              <div class="ds-item full-span alert-reason">
+                <small>MOTIVO OFICIAL DE REVOCACIÓN</small>
+                <strong>{{ rev.motivoRevocacion }}</strong>
+              </div>
+            </div>
+          }
+        }
+
+        <!-- 4. NO VÁLIDO / ALTERADO (404) O RATE LIMIT (429) O RED -->
+        @case ('NO_VALIDO') {
+          <div class="verdict-banner verdict-invalid">
+            <i class="bi bi-shield-x"></i>
+            <div>
+              <strong>DOCUMENTO NO VERIFICADO O SELLO ALTERADO</strong>
+              <span>{{ mensajeError() }}</span>
+            </div>
+          </div>
+          <p class="helper-note">
+            Si consideras que existe un error, solicita una reimpresión oficial directamente en el
+            Departamento de Servicios Escolares del Instituto Tecnológico de Durango.
+          </p>
+        }
+
+        @case ('RATE_LIMIT') {
+          <div class="verdict-banner verdict-revoked">
+            <i class="bi bi-hourglass-split"></i>
+            <div>
+              <strong>LÍMITE TEMPORAL DE CONSULTAS ALCANZADO</strong>
+              <span>{{ mensajeError() }}</span>
+            </div>
+          </div>
+        }
+
+        @case ('ERROR_RED') {
+          <div class="verdict-banner verdict-invalid">
+            <i class="bi bi-wifi-off"></i>
+            <div>
+              <strong>SIN CONEXIÓN CON EL SERVIDOR</strong>
+              <span>{{ mensajeError() }}</span>
+            </div>
+          </div>
+        }
+
+        <!-- 5. CONSULTA MANUAL (SIN PARÁMETROS EN URL) -->
+        @default {
+          <form class="manual-lookup-form" (ngSubmit)="consultarManual()">
+            <p class="intro-copy">
+              Escanea el código QR impreso en el documento oficial del ITD o captura manualmente su
+              folio y sello criptográfico de 64 caracteres para validar su autenticidad.
+            </p>
+
+            <div class="form-group">
+              <label for="folioQr">Folio Oficial del Documento</label>
+              <input
+                id="folioQr"
+                name="folioQr"
+                type="text"
+                [(ngModel)]="folioInput"
+                placeholder="Ej. FINOPS-ITD-2026-4821"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label for="hashQr">Sello Criptográfico HMAC-SHA256 (64 caracteres)</label>
+              <input
+                id="hashQr"
+                name="hashQr"
+                type="text"
+                maxlength="64"
+                [(ngModel)]="hashInput"
+                placeholder="Ej. 9F8A4C..."
+                required />
+            </div>
+
+            <button
+              type="submit"
+              class="btn-verify-primary"
+              [disabled]="!folioInput.trim() || hashInput.trim().length < 64">
+              <i class="bi bi-search"></i>
+              <span>Verificar Autenticidad</span>
+            </button>
+          </form>
+        }
+      }
+    </div>
+
+    <footer class="verify-footer">
+      @if (estado() !== 'INICIAL' && estado() !== 'CARGANDO') {
+        <button type="button" class="btn-secondary-link" (click)="nuevaConsulta()">
+          <i class="bi bi-qr-code-scan"></i>
+          <span>Verificar otro documento</span>
+        </button>
+      }
+      <a routerLink="/iniciar-sesion" class="portal-link">
+        Acceso Institucional <i class="bi bi-box-arrow-in-right"></i>
+      </a>
+    </footer>
+  </section>
+</main>

@@ -1,0 +1,512 @@
+@use '../panel-no-inconveniencia/panel-no-inconveniencia.scss';
+
+$guinda: #5a121c;
+$guinda-dark: #3b070f;
+$gold: #c5a059;
+$green: #059669;
+$blue: #2563eb;
+$amber: #d97706;
+$red: #ef4444;
+
+/* =========================================================
+   1. TOOLBAR EN 2 NIVELES BIEN PROPORCIONADOS
+   ========================================================= */
+.toolbar-row-search {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: nowrap;
+
+  @media (max-width: 1080px) {
+    flex-wrap: wrap;
+  }
+}
+
+.search-box-wide {
+  flex: 1 1 460px;
+  min-width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--bg-app, #f8fafc);
+  border-radius: 28px;
+  padding: 0.65rem 0.75rem 0.65rem 1.35rem;
+  border: 1.5px solid var(--border-color, #e2e8f0);
+  transition: all 0.25s ease;
+
+  i {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+  }
+
+  input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .btn-clear-search {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    &:hover { background: rgba($red, 0.1); color: $red; }
+  }
+
+  &:focus-within {
+    background: var(--bg-card);
+    border-color: $guinda;
+    box-shadow: 0 0 0 3px rgba($guinda, 0.1);
+    i { color: $guinda; }
+  }
+
+  &.scanner-mode-active {
+    border-color: $gold;
+    background: rgba(197, 160, 89, 0.06);
+  }
+}
+
+.btn-book-registry {
+  padding: 0.75rem 1.3rem;
+  border-radius: 26px;
+  border: 1.5px solid rgba($gold, 0.7);
+  background: rgba(197, 160, 89, 0.14);
+  color: #78350f;
+  font-weight: 800;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.25s ease;
+
+  &:hover {
+    background: $gold;
+    color: $guinda-dark;
+    transform: translateY(-2px);
+  }
+}
+
+.toolbar-row-filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-top: 1px dashed var(--border-color);
+  margin-top: 1.15rem;
+  padding-top: 1.15rem;
+
+  .filters-dropdowns-group {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .pill-triage-inline {
+    border-color: rgba($red, 0.35) !important;
+    color: $red !important;
+    background: rgba($red, 0.06) !important;
+
+    &.active {
+      background: $red !important;
+      color: #ffffff !important;
+    }
+  }
+}
+
+/* =========================================================
+   2. CÁPSULA ANALÍTICA DE HISTORIAL SINODAL POR DOCENTE
+   ========================================================= */
+.teacher-participation-banner {
+  margin-top: 1.15rem;
+  padding: 1rem 1.35rem;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba($guinda, 0.05) 0%, rgba($gold, 0.12) 100%);
+  border: 1.5px solid rgba($gold, 0.55);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+
+  .tp-left {
+    display: flex;
+    align-items: center;
+    gap: 0.95rem;
+
+    .tp-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: $guinda;
+      color: #fde68a;
+      display: grid;
+      place-items: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .tp-info {
+      display: flex;
+      flex-direction: column;
+      .tp-kicker {
+        font-size: 0.64rem;
+        font-weight: 900;
+        color: $guinda;
+        letter-spacing: 0.5px;
+      }
+      h4 {
+        margin: 2px 0;
+        font-size: 1rem;
+        font-weight: 900;
+        color: var(--text-primary);
+      }
+      small {
+        font-size: 0.76rem;
+        color: var(--text-secondary);
+      }
+    }
+  }
+
+  .tp-roles-pills {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+
+    .role-stat-box {
+      min-width: 86px;
+      padding: 0.5rem 0.85rem;
+      border-radius: 14px;
+      background: var(--bg-card, #ffffff);
+      border: 1px solid var(--border-color);
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+
+      span {
+        display: block;
+        font-size: 0.6rem;
+        font-weight: 900;
+        color: var(--text-secondary);
+      }
+      strong {
+        font-size: 1rem;
+        font-weight: 900;
+        color: $guinda;
+      }
+    }
+  }
+
+  .btn-close-tp {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    &:hover { background: $red; color: #ffffff; border-color: $red; }
+  }
+}
+
+/* =========================================================
+   3. AJUSTES EN TARJETAS PARA EVITAR EMPALMES DE FOLIO/LIBRO
+   ========================================================= */
+.book-clean-chip {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border-radius: 10px;
+  background: rgba(197, 160, 89, 0.16);
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  color: #78350f;
+  font-family: monospace;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.teacher-match-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: rgba($guinda, 0.1);
+  border: 1px solid rgba($guinda, 0.25);
+  color: $guinda;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.exam-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 16px;
+  background: rgba(37, 99, 235, 0.08);
+  color: $blue;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.quorum-card-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: var(--bg-app, #f8fafc);
+  border: 1px solid var(--border-color, #e2e8f0);
+
+  .q-lbl {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--text-secondary);
+  }
+
+  .quorum-pills-mini {
+    display: inline-flex;
+    gap: 4px;
+
+    .q-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-secondary);
+
+      &.signed {
+        background: rgba($green, 0.14);
+        border-color: $green;
+        color: $green;
+      }
+    }
+  }
+}
+
+/* =========================================================
+   4. MODAL EXCLUSIVO DE LIBRO DE ACTAS Y TÍTULO HISTÓRICO
+   ========================================================= */
+.book-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1650;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.book-modal-card {
+  width: 100%;
+  max-width: 720px;
+  background: var(--bg-card, #ffffff);
+  border-radius: 30px;
+  border: 1px solid rgba($gold, 0.5);
+  box-shadow: 0 32px 70px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .bm-header {
+    padding: 1.5rem 2rem;
+    background: linear-gradient(135deg, $guinda 0%, $guinda-dark 100%);
+    color: #ffffff;
+    border-bottom: 3px solid rgba($gold, 0.5);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+
+    .bm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fde68a;
+      font-size: 0.66rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    h2 { margin: 0 0 4px 0; font-size: 1.3rem; font-weight: 900; }
+    p { margin: 0; font-size: 0.8rem; opacity: 0.88; }
+
+    .btn-close-bm {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      &:hover { background: $red; border-color: $red; transform: rotate(90deg); }
+    }
+  }
+
+  .bm-mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0.85rem 2rem;
+    background: var(--bg-app, #f8fafc);
+    border-bottom: 1px solid var(--border-color);
+
+    .bmt-btn {
+      height: 40px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.2s;
+
+      &.active {
+        background: $guinda;
+        border-color: $guinda;
+        color: #ffffff;
+      }
+    }
+  }
+
+  .bm-body {
+    padding: 1.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .bm-student-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.9rem 1.15rem;
+    border-radius: 18px;
+    background: rgba($guinda, 0.05);
+    border: 1px solid rgba($guinda, 0.18);
+
+    .bms-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: $guinda;
+      color: #ffffff;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+    }
+
+    .bms-info {
+      display: flex;
+      flex-direction: column;
+      strong { font-size: 0.92rem; color: var(--text-primary); }
+      span { font-size: 0.76rem; color: var(--text-secondary); }
+    }
+  }
+
+  .historical-notice-box {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.1rem;
+    border-radius: 16px;
+    background: rgba($gold, 0.14);
+    border: 1px solid rgba($gold, 0.5);
+    font-size: 0.78rem;
+    color: #78350f;
+    i { font-size: 1.2rem; }
+  }
+
+  .bm-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+
+    .bm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+
+      label {
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+      }
+
+      .bm-input {
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 14px;
+        border: 1.5px solid var(--border-color);
+        background: var(--bg-app);
+        color: var(--text-primary);
+        font-size: 0.86rem;
+        font-weight: 700;
+        outline: none;
+        &:focus { border-color: $guinda; background: var(--bg-card); }
+      }
+    }
+  }
+
+  .bm-footer {
+    padding: 1.15rem 2rem;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+
+    .btn-ghost {
+      height: 42px;
+      padding: 0 1.4rem;
+      border-radius: 20px;
+      border: 1.5px solid var(--border-color);
+      background: transparent;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-success-finish {
+      background: linear-gradient(135deg, $green, #047857) !important;
+    }
+  }
+}

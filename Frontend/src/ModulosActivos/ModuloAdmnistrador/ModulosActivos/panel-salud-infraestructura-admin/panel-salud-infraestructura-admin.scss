@@ -1,0 +1,1181 @@
+@use '../panel-gobernanza-operativa/panel-gobernanza-operativa.scss' as *;
+
+$guinda: #5a121c;
+$guinda-dark: #3b070f;
+$gold: #c5a059;
+$green: #059669;
+$blue: #2563eb;
+$amber: #d97706;
+$red: #ef4444;
+
+/* =========================================================
+   ALERTAS PREVENTIVAS SRE
+   ========================================================= */
+.sre-alerts-card {
+  border: 1.5px solid rgba($amber, 0.45);
+  background: linear-gradient(180deg, rgba($amber, 0.06) 0%, var(--bg-card, #ffffff) 100%);
+}
+
+.sre-alerts-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #b45309;
+  font-size: 0.88rem;
+  margin-bottom: 0.75rem;
+}
+
+.sre-alerts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.sre-alert-pill-card {
+  padding: 0.8rem 1rem;
+  border-radius: 16px;
+  background: var(--bg-card, #ffffff);
+  border: 1px solid rgba($amber, 0.35);
+
+  &.critica {
+    border-color: rgba($red, 0.45);
+    .sap-sev {
+      background: $red;
+    }
+  }
+
+  .sap-top {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .sap-sev,
+  .sap-sub {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.65rem;
+    font-weight: 900;
+  }
+
+  .sap-sev {
+    background: $amber;
+    color: #ffffff;
+  }
+
+  .sap-sub {
+    background: var(--bg-app, #f1f5f9);
+    color: var(--text-primary);
+  }
+
+  .sap-msg {
+    margin: 0 0 4px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .sap-rec {
+    font-size: 0.73rem;
+    color: var(--text-secondary);
+    i {
+      color: $gold;
+    }
+  }
+}
+
+/* =========================================================
+   MINI MÉTRICAS DENTRO DE LAS 4 TARJETAS RADIALES
+   ========================================================= */
+.sre-mini-metrics {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+
+  .smm-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    gap: 8px;
+
+    span {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    strong {
+      color: var(--text-primary);
+      font-weight: 800;
+      text-align: right;
+      word-break: break-word;
+    }
+  }
+}
+
+.status-dot.dot-warn {
+  background: $amber;
+  box-shadow: 0 0 0 4px rgba($amber, 0.22);
+}
+
+/* =========================================================
+   GRÁFICA REPRESENTATIVA DE CAPACIDAD Y SATURACIÓN
+   ========================================================= */
+.sre-capacity-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cap-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cap-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+
+  .cap-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 800;
+    color: var(--text-primary);
+
+    i {
+      color: $guinda;
+    }
+  }
+
+  .cap-meta {
+    strong {
+      color: var(--text-primary);
+      font-weight: 800;
+    }
+    small {
+      margin-left: 4px;
+      color: var(--text-secondary);
+      font-size: 0.73rem;
+    }
+  }
+}
+
+.cap-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-app, #f1f5f9);
+  border: 1px solid var(--border-color, #e2e8f0);
+  overflow: hidden;
+}
+
+.cap-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.ok {
+    background: linear-gradient(90deg, $green 0%, #34d399 100%);
+  }
+  &.alerta {
+    background: linear-gradient(90deg, $amber 0%, #fbbf24 100%);
+  }
+  &.critico {
+    background: linear-gradient(90deg, $guinda 0%, $red 100%);
+  }
+}
+
+/* =========================================================
+   ESTACIÓN 2: COLAS BULLMQ Y CONSOLA FORENSE DLQ
+   ========================================================= */
+.sre-queues-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+  gap: 1rem;
+}
+
+.sre-queue-card {
+  padding: 1rem 1.15rem;
+  border-radius: 20px;
+  background: var(--bg-app, #f8fafc);
+  border: 1.5px solid var(--border-color, #e2e8f0);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: all 0.22s ease;
+
+  &:hover {
+    border-color: $gold;
+    transform: translateY(-2px);
+  }
+
+  &.con-dlq {
+    border-color: rgba($amber, 0.65);
+    background: linear-gradient(180deg, rgba($amber, 0.06) 0%, var(--bg-card, #ffffff) 100%);
+  }
+
+  &.selected {
+    border: 2px solid $guinda;
+    box-shadow: 0 10px 24px rgba($guinda, 0.08);
+  }
+}
+
+.sqc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+
+  .sqc-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    color: var(--text-primary);
+    word-break: break-word;
+  }
+
+  .sqc-pill {
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 0.66rem;
+    font-weight: 900;
+    background: rgba($green, 0.14);
+    color: $green;
+    white-space: nowrap;
+
+    &.fallo {
+      background: $red;
+      color: #ffffff;
+    }
+  }
+}
+
+.sqc-stacked-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-color, #e2e8f0);
+  overflow: hidden;
+
+  .sb-ok {
+    background: $green;
+  }
+  .sb-wait {
+    background: $blue;
+  }
+  .sb-fail {
+    background: $red;
+  }
+}
+
+.sqc-counters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  text-align: center;
+  padding: 0.5rem 0.35rem;
+  border-radius: 14px;
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+
+  small {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  strong {
+    font-size: 0.88rem;
+    font-weight: 900;
+    color: var(--text-primary);
+  }
+}
+
+.sqc-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+
+  .btn-sm-requeue {
+    padding: 6px 12px;
+    font-size: 0.74rem;
+    border-radius: 14px;
+  }
+}
+
+.sre-dlq-console {
+  margin-top: 1.2rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 20px;
+  background: var(--bg-app, #f8fafc);
+  border: 1.5px solid rgba($guinda, 0.25);
+
+  .sdc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.85rem;
+  }
+
+  .sdc-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 900;
+    color: $guinda;
+  }
+
+  .sdc-jobs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .sdc-job-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.9rem 1.05rem;
+    border-radius: 16px;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+  }
+
+  .sdc-job-info {
+    flex: 1;
+    min-width: 240px;
+  }
+
+  .sdc-job-chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+    font-size: 0.76rem;
+
+    .chip-tries {
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba($red, 0.12);
+      color: $red;
+      font-weight: 800;
+      font-size: 0.68rem;
+    }
+  }
+
+  .sdc-error-log {
+    margin: 0 0 6px;
+    padding: 0.6rem 0.85rem;
+    border-radius: 12px;
+    background: #1b1720;
+    color: #fecaca;
+    font-size: 0.74rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .sdc-meta {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+  }
+
+  .sdc-job-btns {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.btn-purge-dlq {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1.5px solid rgba($red, 0.35);
+  background: rgba($red, 0.08);
+  color: $red;
+  font-size: 0.76rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+
+  &.confirmando {
+    background: $red;
+    color: #ffffff;
+    border-color: $red;
+  }
+}
+
+.sdc-empty {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &.ok {
+    color: $green;
+  }
+}
+
+/* =========================================================
+   ESTACIÓN 3: GRÁFICA DUAL DE LATENCIAS HTTP Y TABLA
+   ========================================================= */
+.sre-latency-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem 1.15rem;
+  border-radius: 18px;
+  background: var(--bg-app, #f8fafc);
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.lat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+
+  strong {
+    color: var(--text-primary);
+  }
+
+  .lat-values {
+    display: flex;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 0.72rem;
+
+    .lv-avg { color: $blue; }
+    .lv-p95 { color: $guinda; }
+    .lv-fpy { color: $green; }
+  }
+}
+
+.lat-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lb-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-color, #e2e8f0);
+  overflow: hidden;
+}
+
+.lb-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s ease;
+
+  &.avg {
+    background: linear-gradient(90deg, $blue, #60a5fa);
+  }
+  &.p95 {
+    background: linear-gradient(90deg, $guinda, $gold);
+  }
+  &.p95.lento {
+    background: linear-gradient(90deg, $amber, $red);
+  }
+}
+
+.lat-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 4px;
+
+  i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .dot-avg { background: $blue; }
+  .dot-p95 { background: $guinda; }
+  .dot-slow { background: $red; }
+}
+
+.sre-table-scroll {
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.sre-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.79rem;
+
+  thead th {
+    padding: 0.7rem 0.85rem;
+    text-align: left;
+    font-size: 0.69rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: $guinda;
+    background: rgba($guinda, 0.05);
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+  }
+
+  tbody td {
+    padding: 0.68rem 0.85rem;
+    border-bottom: 1px solid var(--border-color, #f1f5f9);
+    color: var(--text-primary);
+  }
+}
+
+.sre-mod-pill {
+  padding: 2px 9px;
+  border-radius: 10px;
+  font-size: 0.67rem;
+  font-weight: 900;
+
+  &.optimo { background: rgba($green, 0.14); color: $green; }
+  &.degradado { background: rgba($amber, 0.16); color: #b45309; }
+  &.critico { background: rgba($red, 0.14); color: $red; }
+}
+
+.sre-incidents-block {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--border-color, #e2e8f0);
+
+  h4 {
+    margin: 0 0 0.7rem;
+    font-size: 0.84rem;
+    font-weight: 900;
+    color: var(--text-primary);
+  }
+}
+
+.sre-incidents-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sre-inc-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.85rem;
+  border-radius: 14px;
+  background: var(--bg-app, #f8fafc);
+  border: 1px solid var(--border-color, #e2e8f0);
+  font-size: 0.76rem;
+
+  code {
+    flex: 1;
+    min-width: 180px;
+    color: var(--text-primary);
+  }
+
+  .inc-status {
+    padding: 2px 7px;
+    border-radius: 8px;
+    font-weight: 900;
+    background: rgba($amber, 0.16);
+    color: #b45309;
+
+    &.err5xx {
+      background: rgba($red, 0.14);
+      color: $red;
+    }
+  }
+
+  .inc-ms {
+    font-weight: 800;
+    color: var(--text-secondary);
+  }
+}
+
+.sre-loading-box,
+.sre-error-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.spin-icon {
+  display: inline-block;
+  animation: sreSpin 0.9s linear infinite;
+}
+
+@keyframes sreSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================================
+   ESTACIÓN 4: INTELIGENCIA DMAIC, RECONCILIACIÓN Y CIRCUITOS
+   ========================================================= */
+.dmaic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.dmaic-subtitle-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.dmaic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 1px solid transparent;
+
+  &.sigma {
+    background: rgba($gold, 0.16);
+    color: #92400e;
+    border-color: rgba($gold, 0.4);
+  }
+  &.ok {
+    background: rgba($green, 0.13);
+    color: $green;
+    border-color: rgba($green, 0.28);
+  }
+  &.alerta {
+    background: rgba($amber, 0.15);
+    color: #b45309;
+    border-color: rgba($amber, 0.35);
+  }
+  &.critico {
+    background: rgba($red, 0.12);
+    color: #b91c1c;
+    border-color: rgba($red, 0.3);
+  }
+  &.neutral {
+    background: var(--bg-app, #f1f5f9);
+    color: var(--text-secondary);
+    border-color: var(--border-color, #e2e8f0);
+  }
+}
+
+.dmaic-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.btn-sre-outline,
+.btn-sre-guinda {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+.btn-sre-outline {
+  border: 1.5px solid rgba($guinda, 0.32);
+  background: rgba($guinda, 0.05);
+  color: $guinda;
+
+  &:hover:not(:disabled) {
+    background: rgba($guinda, 0.12);
+    border-color: $guinda;
+    transform: translateY(-2px);
+  }
+}
+
+.btn-sre-guinda {
+  border: 1.5px solid $guinda;
+  background: linear-gradient(135deg, $guinda 0%, $guinda-dark 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba($guinda, 0.26);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba($guinda, 0.34);
+  }
+}
+
+.dmaic-body-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+/* 1. Tira de 4 Mini-KPIs DMAIC */
+.dmaic-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.9rem;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 580px) {
+    grid-template-columns: 1fr;
+  }
+
+  .dks-card {
+    padding: 0.95rem 1.05rem;
+    border-radius: 18px;
+    background: var(--bg-app, #f8fafc);
+    border: 1px solid var(--border-color, #e2e8f0);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+
+    &:hover {
+      border-color: rgba($gold, 0.7);
+      transform: translateY(-2px);
+    }
+
+    .dks-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      i { color: $guinda; }
+    }
+
+    .dks-value {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .dks-sub {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+  }
+}
+
+/* 2. Banner de Reconciliación Forense SHA-256 */
+.dmaic-reconciliacion-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.95rem 1.15rem;
+  border-radius: 18px;
+  border: 1.5px solid rgba($green, 0.35);
+  background: rgba($green, 0.06);
+
+  &.atencion {
+    border-color: rgba($amber, 0.45);
+    background: rgba($amber, 0.08);
+    .drb-icon { background: $amber; }
+  }
+  &.critico {
+    border-color: rgba($red, 0.45);
+    background: rgba($red, 0.08);
+    .drb-icon { background: $red; }
+  }
+
+  .drb-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .drb-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: $green;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    strong {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+    p {
+      margin: 2px 0 0;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+  }
+
+  .drb-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .drb-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+
+    &.ok { background: rgba($green, 0.14); color: $green; }
+    &.warn { background: rgba($amber, 0.16); color: #b45309; }
+    &.danger { background: rgba($red, 0.14); color: #b91c1c; }
+  }
+}
+
+/* 3. Circuit Breakers Grid Balanceado */
+.dmaic-cb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+
+  @media (max-width: 780px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dmaic-cb-card {
+  padding: 1.1rem 1.2rem;
+  border-radius: 20px;
+  background: var(--bg-app, #f8fafc);
+  border: 1.5px solid var(--border-color, #e2e8f0);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  transition: all 0.22s ease;
+
+  &:hover {
+    border-color: rgba($gold, 0.75);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+  }
+
+  &.cb-alerta {
+    border-color: rgba($red, 0.5);
+    background: linear-gradient(180deg, rgba($red, 0.05) 0%, var(--bg-card, #ffffff) 100%);
+  }
+
+  .dcb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dcb-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .dcb-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba($guinda, 0.1);
+      color: $guinda;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+
+    h4 {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    small {
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+    }
+  }
+
+  .dcb-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba($green, 0.14);
+    color: $green;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+
+    .dcb-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 3px rgba($green, 0.2);
+    }
+
+    &.abierto {
+      background: rgba($red, 0.15);
+      color: #b91c1c;
+      .dcb-dot { box-shadow: 0 0 0 3px rgba($red, 0.25); }
+    }
+  }
+
+  .dcb-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 0.7rem 0.6rem;
+    border-radius: 14px;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+  }
+
+  .dcb-metric-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+
+    span {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    strong {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+  }
+}
+
+/* 4. Panel Data Quality Score */
+.dmaic-dq-panel {
+  padding: 1.15rem 1.25rem;
+  border-radius: 20px;
+  background: var(--bg-app, #f8fafc);
+  border: 1px solid var(--border-color, #e2e8f0);
+
+  .ddq-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px dashed var(--border-color, #cbd5e1);
+
+    h4 {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+    p {
+      margin: 3px 0 0;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+  }
+
+  .ddq-score-badge {
+    padding: 6px 14px;
+    border-radius: 14px;
+    font-size: 0.95rem;
+    font-weight: 900;
+    font-family: monospace;
+
+    &.ok { background: rgba($green, 0.14); color: $green; }
+    &.alerta { background: rgba($amber, 0.16); color: #b45309; }
+    &.critico { background: rgba($red, 0.13); color: #b91c1c; }
+  }
+}
+
+/* 5. Tabla Kaizen Pulida */
+.dmaic-kaizen-section {
+  .dks-table-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+
+    h4 {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    p {
+      margin: 2px 0 0;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+  }
+}
+
+.dmaic-kaizen-table {
+  tbody tr {
+    transition: background-color 0.16s ease;
+    &:hover {
+      background: rgba($guinda, 0.03);
+    }
+  }
+
+  .text-center { text-align: center; }
+  .text-right { text-align: right; }
+
+  .kaizen-matricula {
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--bg-app, #f1f5f9);
+    border: 1px solid var(--border-color, #e2e8f0);
+    font-weight: 800;
+    font-size: 0.75rem;
+    color: var(--text-primary);
+  }
+
+  .kaizen-titular {
+    display: flex;
+    flex-direction: column;
+    strong { font-size: 0.8rem; font-weight: 800; }
+    small { font-size: 0.69rem; color: var(--text-secondary); }
+  }
+
+  .kaizen-score-pill {
+    display: inline-block;
+    min-width: 48px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 900;
+
+    &.ok { background: rgba($green, 0.14); color: $green; }
+    &.alerta { background: rgba($amber, 0.16); color: #b45309; }
+    &.critico { background: rgba($red, 0.13); color: #b91c1c; }
+  }
+
+  .kaizen-brechas-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .brecha-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    background: rgba($amber, 0.12);
+    border: 1px solid rgba($amber, 0.28);
+    color: #92400e;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .btn-kaizen-go {
+    padding: 5px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba($guinda, 0.28);
+    background: rgba($guinda, 0.06);
+    color: $guinda;
+    font-size: 0.73rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+
+    &:hover {
+      background: $guinda;
+      color: #ffffff;
+      transform: translateX(2px);
+    }
+  }
+}
+
+/* Ajustes para Modo Oscuro */
+:host-context(.dark-theme) {
+  .btn-sre-outline,
+  .dmaic-kaizen-table .btn-kaizen-go {
+    color: #f8d7da;
+    border-color: rgba($gold, 0.45);
+    background: rgba($guinda, 0.28);
+  }
+  .dmaic-chip.sigma,
+  .dmaic-kaizen-table .brecha-tag {
+    color: #fde68a;
+  }
+  .dmaic-chip.critico,
+  .dmaic-dq-panel .ddq-score-badge.critico,
+  .dmaic-kaizen-table .kaizen-score-pill.critico {
+    color: #fca5a5;
+  }
+}

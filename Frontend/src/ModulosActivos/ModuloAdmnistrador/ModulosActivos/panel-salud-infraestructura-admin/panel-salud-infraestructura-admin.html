@@ -1,0 +1,1582 @@
+<div class="dashboard-page custom-scroll">
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO (MISMA LÍNEA QUE TORRE SOPORTE)   -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+          <span>{{ today | date: "EEEE, dd 'De' MMMM" }}</span>
+        </span>
+
+        <span class="authority-seal-pill">
+          <i class="bi bi-shield-fill-check"></i>
+          <span>OBSERVABILIDAD SRE • LEAN SIX SIGMA • COLAS BULLMQ DLQ • ZERO-TRUST</span>
+        </span>
+      </div>
+
+      <h1 class="titulo-principal">
+        Salud de Infraestructura, Colas DLQ y Telemetría del Servidor
+      </h1>
+      <p class="subtitulo">
+        Diagnóstico en Tiempo Real de PostgreSQL, Runtime Node.js/V8, Almacenamiento Bóveda,
+        Recuperación de Colas BullMQ y Rendimiento HTTP
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi bi-activity"></i>
+        </div>
+        @if (salud(); as s) {
+          <p>
+            <strong>Dictamen Actual del Servidor:</strong> Estado global
+            <span
+              class="font-bold"
+              [ngClass]="{
+                'text-success': s.estadoGlobal === 'OPTIMO',
+                'text-warning': s.estadoGlobal === 'DEGRADADO',
+                'text-guinda': s.estadoGlobal === 'CRITICO',
+              }"
+              >{{ s.estadoGlobal }} ({{ indiceSaludGlobalPct() }}%)</span
+            >, PostgreSQL operando con
+            <span class="text-blue font-bold"
+              >{{ s.infraestructura.postgresql.estadisticasBd?.cacheHitRatioPct ?? '—' }}% de Cache
+              Hit</span
+            >, <span class="text-guinda font-bold">{{ totalJobsDlq() }} trabajo(s) en DLQ</span> y
+            una calidad de servicio HTTP de
+            <span class="text-success font-bold"
+              >{{ s.traficoHttp.resumenEjecutivo.firstPassYieldPorcentaje }}% First Pass Yield</span
+            >.
+          </p>
+        } @else {
+          <p>
+            <strong>Ejecutando sondas de infraestructura:</strong> Recolectando métricas de
+            PostgreSQL, memoria V8, Event Loop y colas asíncronas BullMQ...
+          </p>
+        }
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS                      -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva() === 'SENSORES_INFRAESTRUCTURA'"
+      (click)="cambiarEstacion('SENSORES_INFRAESTRUCTURA')"
+    >
+      <app-tarjeta-stadistic
+        titulo="Salud Global Servidor"
+        [valor]="kpisAnimados().indiceSaludPct + '%'"
+        [tendenciaTexto]="
+          (salud()?.estadoGlobal || 'SONDEANDO') + ' • Uptime ' + uptimeFormateado()
+        "
+        icono="bi-shield-fill-check"
+        claseFondoIcono="bg-green-light"
+        claseColorIcono="text-success"
+        iconoMarcaAgua="bi-activity"
+        delayAnimacion="delay-100"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva() === 'SENSORES_INFRAESTRUCTURA'"
+      (click)="cambiarEstacion('SENSORES_INFRAESTRUCTURA')"
+    >
+      <app-tarjeta-stadistic
+        titulo="PostgreSQL Cache Hit"
+        [valor]="kpisAnimados().cacheHitPgPct + '%'"
+        [tendenciaTexto]="
+          'Ping ' +
+          (salud()?.infraestructura?.postgresql?.latenciaPingMs ?? 0) +
+          ' ms • Locks: ' +
+          (salud()?.infraestructura?.postgresql?.estadisticasBd?.consultasBloqueadas ?? 0)
+        "
+        icono="bi-database-fill-check"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-hdd-network-fill"
+        delayAnimacion="delay-200"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva() === 'COLAS_BULLMQ_DLQ'"
+      (click)="cambiarEstacion('COLAS_BULLMQ_DLQ')"
+    >
+      <app-tarjeta-stadistic
+        titulo="Colas BullMQ y DLQ"
+        [valor]="
+          totalJobsDlq() > 0
+            ? totalJobsDlq() + ' en DLQ'
+            : kpisAnimados().jobsCompletadosTotal + ' OK'
+        "
+        [tendenciaTexto]="
+          totalJobsDlq() > 0
+            ? 'Clic para inspeccionar y reencolar'
+            : (salud()?.infraestructura?.redisBullmq?.colas?.length ?? 0) +
+              ' colas limpias en Redis'
+        "
+        icono="bi-layers-fill"
+        [claseFondoIcono]="totalJobsDlq() > 0 ? 'bg-gold-light' : 'bg-guinda-light'"
+        [claseColorIcono]="totalJobsDlq() > 0 ? 'text-warning' : 'text-guinda'"
+        iconoMarcaAgua="bi-cpu-fill"
+        delayAnimacion="delay-300"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva() === 'TELEMETRIA_HTTP_Y_SEGURIDAD'"
+      (click)="cambiarEstacion('TELEMETRIA_HTTP_Y_SEGURIDAD')"
+    >
+      <app-tarjeta-stadistic
+        titulo="First Pass Yield HTTP"
+        [valor]="kpisAnimados().firstPassYieldPct + '%'"
+        [tendenciaTexto]="
+          'p95: ' +
+          (salud()?.traficoHttp?.resumenEjecutivo?.latenciaGlobalP95Ms ?? 0) +
+          ' ms • ' +
+          (salud()?.traficoHttp?.resumenEjecutivo?.totalPeticionesMonitoreadas ?? 0) +
+          ' req.'
+        "
+        icono="bi-speedometer2"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-graph-up-arrow"
+        delayAnimacion="delay-400"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO (2.35fr Izquierda / 1fr Derecha)        -->
+  <!-- ========================================================= -->
+  <div class="main-layout">
+    <!-- COLUMNA PRINCIPAL IZQUIERDA -->
+    <div class="col-primary">
+      <!-- 1. BARRA DINÁMICA SUPERIOR TIPO CÓRTEX -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          <div class="flex-row-between">
+            <div class="health-info">
+              <div class="dynamic-student-chips">
+                <span class="chip-guinda">
+                  {{ salud()?.estadoGlobal || 'VERIFICANDO' }}
+                </span>
+                <span class="chip-folio">
+                  NODE {{ salud()?.infraestructura?.node?.nodeVersion || 'v22' }} • UPTIME
+                  {{ uptimeFormateado() }}
+                </span>
+                <span class="chip-career">
+                  Última lectura:
+                  {{ (salud()?.generadoEn | date: 'HH:mm:ss') || 'En curso...' }}
+                </span>
+              </div>
+
+              <h3>Índice Compuesto de Salud Operativa y Continuidad del Servicio</h3>
+              <p>
+                <i
+                  class="bi"
+                  [ngClass]="
+                    (salud()?.alertasPreventivas?.length ?? 0) === 0
+                      ? 'bi-shield-fill-check text-success'
+                      : 'bi-exclamation-triangle-fill text-warning'
+                  "
+                ></i>
+                @if ((salud()?.alertasPreventivas?.length ?? 0) === 0) {
+                  Cero alertas preventivas activas. Todos los subsistemas responden dentro de sus
+                  umbrales institucionales.
+                } @else {
+                  Se detectaron
+                  <strong>{{ salud()?.alertasPreventivas?.length }} alerta(s) preventiva(s)</strong>
+                  que requieren revisión operativa.
+                }
+              </p>
+            </div>
+
+            <div class="progress-section">
+              <div class="progress-labels">
+                <span>Índice de Confiabilidad SRE</span>
+                <div class="right-lbl-group">
+                  <strong>{{ indiceSaludGlobalPct() }}%</strong>
+                  <button type="button" class="btn-reset-global" (click)="alternarAutoRefresco()">
+                    <i
+                      class="bi"
+                      [ngClass]="
+                        autoRefrescoActivo()
+                          ? 'bi-broadcast-pin text-success'
+                          : 'bi-pause-circle text-warning'
+                      "
+                    ></i>
+                    {{ autoRefrescoActivo() ? 'Auto 30s ON' : 'Auto OFF' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-reset-global"
+                    (click)="emitirHojaEstadoSistemaPdf()"
+                    [disabled]="!salud() || imprimiendoPdf()"
+                  >
+                    <i class="bi bi-printer-fill text-guinda"></i>
+                    {{ imprimiendoPdf() ? 'Generando...' : 'Hoja PDF' }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="progress-bar-container">
+                <div
+                  class="progress-fill shimmer-effect"
+                  [style.width.%]="indiceSaludGlobalPct()"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ALERTAS PREVENTIVAS (SOLO SI EXISTEN ANOMALÍAS) -->
+      @if (salud(); as s) {
+        @if (s.alertasPreventivas.length > 0) {
+          <article class="widget-card sre-alerts-card animate-slide-up delay-200">
+            <div class="widget-body">
+              <div class="sre-alerts-head">
+                <i class="bi bi-bell-fill"></i>
+                <strong>Alertas Preventivas Activas ({{ s.alertasPreventivas.length }})</strong>
+              </div>
+              <div class="sre-alerts-grid">
+                @for (alerta of s.alertasPreventivas; track alerta.mensaje) {
+                  <div class="sre-alert-pill-card" [class.critica]="alerta.severidad === 'CRITICA'">
+                    <div class="sap-top">
+                      <span class="sap-sev">{{ alerta.severidad }}</span>
+                      <span class="sap-sub">{{ alerta.subsistema }}</span>
+                    </div>
+                    <p class="sap-msg">{{ alerta.mensaje }}</p>
+                    <small class="sap-rec">
+                      <i class="bi bi-lightbulb-fill"></i> {{ alerta.accionRecomendada }}
+                    </small>
+                  </div>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      }
+
+      <!-- 2. TOOLBAR UNIFICADA EN 2 NIVELES -->
+      <div class="toolbar-section animate-slide-up delay-300">
+        <div class="toolbar-top">
+          <div class="search-box">
+            <i class="bi bi-search text-guinda"></i>
+            <input
+              type="text"
+              [placeholder]="
+                estacionActiva() === 'COLAS_BULLMQ_DLQ'
+                  ? 'Filtrar colas BullMQ por nombre (ej. digitalizacion-queue, titulacion-queue)...'
+                  : estacionActiva() === 'TELEMETRIA_HTTP_Y_SEGURIDAD'
+                    ? 'Buscar dominio funcional, ruta HTTP o código X-Correlation-ID...'
+                    : 'Buscar en colas BullMQ o dominios HTTP monitoreados...'
+              "
+              [ngModel]="terminoBusqueda()"
+              (ngModelChange)="terminoBusqueda.set($event)"
+            />
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-ghost-pdf"
+              (click)="emitirHojaEstadoSistemaPdf()"
+              [disabled]="!salud() || imprimiendoPdf()"
+              title="Emitir Hoja Oficial del Estado Actual del Sistema en PDF (ITD-SE-SRE-001)"
+            >
+              <i class="bi bi-file-earmark-pdf-fill"></i>
+              <span>{{ imprimiendoPdf() ? 'Sellando PDF...' : 'Imprimir Hoja PDF' }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              (click)="cargarDiagnostico(true)"
+              [disabled]="refrescando() || cargando()"
+            >
+              <i
+                class="bi"
+                [ngClass]="
+                  refrescando() || cargando() ? 'bi-arrow-repeat spin-icon' : 'bi-arrow-clockwise'
+                "
+              ></i>
+              <span>{{ refrescando() ? 'Sondeando...' : 'Forzar Diagnóstico' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Estación:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva() === 'SENSORES_INFRAESTRUCTURA'"
+              (click)="cambiarEstacion('SENSORES_INFRAESTRUCTURA')"
+            >
+              <i class="bi bi-cpu-fill"></i>
+              <span>1. Sensores y Capacidad (4 Nodos)</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva() === 'COLAS_BULLMQ_DLQ'"
+              (click)="cambiarEstacion('COLAS_BULLMQ_DLQ')"
+            >
+              <i class="bi bi-layers-fill"></i>
+              <span>
+                2. Colas BullMQ y DLQ
+                @if (totalJobsDlq() > 0) {
+                  ({{ totalJobsDlq() }} alerta)
+                }
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva() === 'TELEMETRIA_HTTP_Y_SEGURIDAD'"
+              (click)="cambiarEstacion('TELEMETRIA_HTTP_Y_SEGURIDAD')"
+            >
+              <i class="bi bi-bar-chart-line-fill"></i>
+              <span>3. Gráficas HTTP, Latencias y Seguridad</span>
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva() === 'CALIDAD_DMAIC_Y_BOVEDA'"
+              (click)="cambiarEstacion('CALIDAD_DMAIC_Y_BOVEDA')"
+            >
+              <i class="bi bi-award-fill"></i>
+              <span>4. Calidad DMAIC, Bóveda y Circuitos</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESTADOS DE CARGA / ERROR -->
+      @if (cargando()) {
+        <article class="widget-card animate-slide-up">
+          <div class="widget-body sre-loading-box">
+            <i class="bi bi-arrow-repeat spin-icon text-guinda"></i>
+            <span>Ejecutando sondas de PostgreSQL, Node.js/V8, Disco y Redis/BullMQ...</span>
+          </div>
+        </article>
+      } @else if (errorCarga(); as errMsg) {
+        <article class="widget-card sre-error-card animate-slide-up">
+          <div class="widget-body sre-error-body">
+            <div>
+              <strong>No fue posible recuperar la telemetría del servidor</strong>
+              <p>{{ errMsg }}</p>
+            </div>
+            <button type="button" class="btn-guinda" (click)="cargarDiagnostico(true)">
+              Reintentar
+            </button>
+          </div>
+        </article>
+      } @else if (salud(); as s) {
+        <!-- ======================================================= -->
+        <!-- ESTACIÓN 1: 4 NODOS RADIALES + GRÁFICA DE CAPACIDAD     -->
+        <!-- ======================================================= -->
+        @if (estacionActiva() === 'SENSORES_INFRAESTRUCTURA') {
+          <article
+            class="widget-card animate-slide-up delay-400"
+            [class.re-animating-view]="animandoCambioEstacion()"
+          >
+            <div class="widget-header-premium">
+              <div class="title-group">
+                <h3>Nodos de Infraestructura en Tiempo Real</h3>
+                <p>
+                  Pasa el cursor sobre cualquier tarjeta para forzar sondeo, inspeccionar DLQ o
+                  emitir la Hoja de Estado PDF
+                </p>
+              </div>
+              <span class="badge-count">{{ nodosSensores().length }} Sensores</span>
+            </div>
+
+            <div class="widget-body">
+              <div class="governance-cards-grid">
+                @for (nodo of nodosSensores(); track nodo.idNodo) {
+                  <div class="gov-card-wrapper" [ngClass]="nodo.tonoColor">
+                    <div class="gov-clean-card">
+                      <div class="gcard-top-bar">
+                        <span class="role-pill">
+                          <i class="bi" [ngClass]="nodo.icono"></i>
+                          <strong>{{ nodo.codigo }}</strong>
+                        </span>
+                        <span
+                          class="status-dot"
+                          [ngClass]="nodo.esSaludable ? 'dot-ready' : 'dot-warn'"
+                        ></span>
+                      </div>
+
+                      <div class="radial-avatar-container">
+                        <svg class="radial-progress-svg" viewBox="0 0 84 84">
+                          <circle class="radial-bg" cx="42" cy="42" r="37"></circle>
+                          <circle
+                            class="radial-meter meter-complete"
+                            cx="42"
+                            cy="42"
+                            r="37"
+                            [style.stroke-dashoffset]="calcularOffsetRadial(nodo.porcentajeSalud)"
+                          ></circle>
+                        </svg>
+
+                        <div class="avatar-inner-circle" [ngClass]="nodo.tonoColor">
+                          <i class="bi" [ngClass]="nodo.icono"></i>
+                        </div>
+
+                        <span class="radial-score-pill score-ok">
+                          {{ nodo.metricaPrincipal }}
+                        </span>
+                      </div>
+
+                      <div class="gcard-identity-block">
+                        <h4 class="gcard-title">{{ nodo.titulo }}</h4>
+                        <span class="gcard-subtitle">{{ nodo.subtitulo }}</span>
+                        <div class="gcard-meta-line">
+                          <i class="bi bi-shield-check"></i>
+                          <span>{{ nodo.detalleInferior }}</span>
+                        </div>
+                      </div>
+
+                      <div class="gcard-dashed-divider"></div>
+
+                      <div class="sre-mini-metrics">
+                        @for (m of nodo.metricasDetalle; track m.etiqueta) {
+                          <div class="smm-row">
+                            <span>{{ m.etiqueta }}</span>
+                            <strong
+                              [ngClass]="{
+                                'text-success': m.alerta === 'ok',
+                                'text-warning': m.alerta === 'alerta',
+                                'text-guinda': m.alerta === 'critico',
+                              }"
+                              >{{ m.valor }}</strong
+                            >
+                          </div>
+                        }
+                      </div>
+
+                      <div class="gcard-bottom-pill mt-2">
+                        <span class="summary-chip chip-ok">
+                          <i class="bi bi-check2-circle"></i>
+                          <span>{{ nodo.estadoEtiqueta }}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Forzar sondeo en vivo"
+                          (click)="cargarDiagnostico(true); $event.stopPropagation()"
+                        >
+                          <i class="bi bi-arrow-clockwise text-blue"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Abrir Colas BullMQ y DLQ"
+                          (click)="abrirPrimeraColaConDlq(); $event.stopPropagation()"
+                        >
+                          <i class="bi bi-layers-fill text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Ver Gráficas HTTP y Latencias"
+                          (click)="
+                            cambiarEstacion('TELEMETRIA_HTTP_Y_SEGURIDAD'); $event.stopPropagation()
+                          "
+                        >
+                          <i class="bi bi-bar-chart-line-fill text-success"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Imprimir Hoja Oficial del Sistema (PDF)"
+                          (click)="emitirHojaEstadoSistemaPdf(); $event.stopPropagation()"
+                        >
+                          <i class="bi bi-file-earmark-pdf-fill text-guinda"></i>
+                        </button>
+                      </div>
+
+                      <span class="overlay-caption">
+                        {{ nodo.codigo }} • Acciones rápidas SRE
+                      </span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </article>
+
+          <!-- GRÁFICA REPRESENTATIVA DE CAPACIDAD Y UMBRALES -->
+          <article class="widget-card animate-slide-up delay-500">
+            <div class="widget-header-premium">
+              <div class="title-group">
+                <h3>Gráfica Comparativa de Capacidad, Saturación y Eficiencia</h3>
+                <p>Indicadores clave frente a umbrales preventivos de ingeniería SRE</p>
+              </div>
+              <span class="badge-count">5 Sensores</span>
+            </div>
+
+            <div class="widget-body">
+              <div class="sre-capacity-chart">
+                @for (barra of barrasCapacidad(); track barra.etiqueta) {
+                  <div class="cap-row">
+                    <div class="cap-label-row">
+                      <span class="cap-title">
+                        <i class="bi" [ngClass]="barra.icono"></i>
+                        {{ barra.etiqueta }}
+                      </span>
+                      <span class="cap-meta">
+                        <strong>{{ barra.valorTexto }}</strong>
+                        <small>• {{ barra.umbralTexto }}</small>
+                      </span>
+                    </div>
+                    <div class="cap-track">
+                      <div
+                        class="cap-fill"
+                        [ngClass]="barra.estado"
+                        [style.width.%]="barra.porcentajeVisual"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </article>
+        }
+
+        <!-- ======================================================= -->
+        <!-- ESTACIÓN 2: COLAS BULLMQ Y CONSOLA FORENSE DLQ          -->
+        <!-- ======================================================= -->
+        @if (estacionActiva() === 'COLAS_BULLMQ_DLQ') {
+          <article
+            class="widget-card animate-slide-up delay-400"
+            [class.re-animating-view]="animandoCambioEstacion()"
+          >
+            <div class="widget-header-premium">
+              <div class="title-group">
+                <h3>Colas Asíncronas BullMQ (Redis) y Recuperación de Dead-Letter Queue</h3>
+                <p>
+                  RAM Redis:
+                  <strong>{{ s.infraestructura.redisBullmq.memoriaUsadaMb ?? '—' }} MB</strong> •
+                  Ping: <strong>{{ s.infraestructura.redisBullmq.latenciaPingMs }} ms</strong> •
+                  Llaves expulsadas:
+                  <strong>{{ s.infraestructura.redisBullmq.evictedKeys }}</strong>
+                </p>
+              </div>
+              <span class="badge-count">{{ colasFiltradas().length }} Cola(s)</span>
+            </div>
+
+            <div class="widget-body">
+              <div class="sre-queues-grid">
+                @for (cola of colasFiltradas(); track cola.nombre) {
+                  <div
+                    class="sre-queue-card"
+                    [class.con-dlq]="cola.failedDlq > 0"
+                    [class.selected]="colaInspeccionada() === cola.nombre"
+                  >
+                    <div class="sqc-head">
+                      <span class="sqc-name">
+                        <i class="bi bi-box-seam-fill text-guinda"></i>
+                        <strong>{{ cola.nombre }}</strong>
+                      </span>
+                      <span class="sqc-pill" [class.fallo]="cola.failedDlq > 0">
+                        {{ cola.failedDlq > 0 ? cola.failedDlq + ' en DLQ' : 'Limpia' }}
+                      </span>
+                    </div>
+
+                    <!-- Mini barra apilada representativa de proporción de jobs -->
+                    <div class="sqc-stacked-bar" title="Proporción Completados / Activos / DLQ">
+                      <span
+                        class="sb-ok"
+                        [style.width.%]="calcularPorcentajeCola(cola.completed, cola)"
+                      ></span>
+                      <span
+                        class="sb-wait"
+                        [style.width.%]="calcularPorcentajeCola(cola.waiting + cola.active, cola)"
+                      ></span>
+                      <span
+                        class="sb-fail"
+                        [style.width.%]="calcularPorcentajeCola(cola.failedDlq, cola)"
+                      ></span>
+                    </div>
+
+                    <div class="sqc-counters">
+                      <div>
+                        <small>Espera</small><strong>{{ cola.waiting }}</strong>
+                      </div>
+                      <div>
+                        <small>Activos</small><strong>{{ cola.active }}</strong>
+                      </div>
+                      <div>
+                        <small>OK</small><strong class="text-success">{{ cola.completed }}</strong>
+                      </div>
+                      <div>
+                        <small>DLQ</small>
+                        <strong [class.text-guinda]="cola.failedDlq > 0">{{
+                          cola.failedDlq
+                        }}</strong>
+                      </div>
+                    </div>
+
+                    <div class="sqc-actions">
+                      <button
+                        type="button"
+                        class="btn-reset-global"
+                        (click)="inspeccionarCola(cola.nombre)"
+                      >
+                        <i
+                          class="bi"
+                          [ngClass]="
+                            colaInspeccionada() === cola.nombre ? 'bi-chevron-up' : 'bi-search'
+                          "
+                        ></i>
+                        {{ colaInspeccionada() === cola.nombre ? 'Ocultar' : 'Inspeccionar' }}
+                      </button>
+
+                      @if (cola.failedDlq > 0) {
+                        <button
+                          type="button"
+                          class="btn-guinda btn-sm-requeue"
+                          (click)="reencolarCola(cola.nombre)"
+                          [disabled]="accionDlqEnCurso() !== null"
+                        >
+                          <i class="bi bi-arrow-repeat"></i>
+                          Reencolar todos
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- INSPECTOR FORENSE DE TRABAJOS FALLIDOS (DLQ) -->
+              @if (colaInspeccionada(); as nombreCola) {
+                <div class="sre-dlq-console animate-slide-up">
+                  <div class="sdc-header">
+                    <div class="sdc-title">
+                      <i class="bi bi-terminal-fill"></i>
+                      <span
+                        >Consola Forense DLQ: <code>{{ nombreCola }}</code></span
+                      >
+                    </div>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="inspeccionarCola(nombreCola)"
+                    >
+                      <i class="bi bi-x-lg"></i> Cerrar
+                    </button>
+                  </div>
+
+                  @if (cargandoDlq()) {
+                    <p class="sdc-empty">
+                      <i class="bi bi-arrow-repeat spin-icon"></i> Consultando fallos en Redis...
+                    </p>
+                  } @else if (jobsDlq().length === 0) {
+                    <p class="sdc-empty ok">
+                      <i class="bi bi-check-circle-fill"></i>
+                      La cola <strong>{{ nombreCola }}</strong> opera sin trabajos fallidos
+                      pendientes.
+                    </p>
+                  } @else {
+                    <div class="sdc-jobs-list">
+                      @for (job of jobsDlq(); track job.idJob) {
+                        <div class="sdc-job-item">
+                          <div class="sdc-job-info">
+                            <div class="sdc-job-chips">
+                              <span class="chip-guinda">Job #{{ job.idJob }}</span>
+                              <strong>{{ job.nombre }}</strong>
+                              <span class="chip-tries">{{ job.intentosRealizados }} intentos</span>
+                              @if (job.fallidoEn) {
+                                <small>{{ job.fallidoEn | date: 'dd/MM/yyyy HH:mm' }}</small>
+                              }
+                            </div>
+                            <pre class="sdc-error-log">{{ job.motivoFallo }}</pre>
+                            @if (job.resumenSeguro?.expediente || job.resumenSeguro?.destinatario) {
+                              <small class="sdc-meta">
+                                @if (job.resumenSeguro?.expediente) {
+                                  Expediente: <code>{{ job.resumenSeguro?.expediente }}</code>
+                                }
+                                @if (job.resumenSeguro?.destinatario) {
+                                  Destinatario:
+                                  <strong>{{ job.resumenSeguro?.destinatario }}</strong>
+                                }
+                              </small>
+                            }
+                          </div>
+
+                          <div class="sdc-job-btns">
+                            <button
+                              type="button"
+                              class="btn-mark-resolved"
+                              (click)="reencolarCola(nombreCola, job.idJob)"
+                              [disabled]="accionDlqEnCurso() !== null"
+                            >
+                              <i class="bi bi-play-fill"></i> Reintentar
+                            </button>
+
+                            <button
+                              type="button"
+                              class="btn-purge-dlq"
+                              [class.confirmando]="confirmandoDescarteId() === job.idJob"
+                              (click)="solicitarODescartarJob(nombreCola, job.idJob)"
+                              [disabled]="accionDlqEnCurso() !== null"
+                            >
+                              <i class="bi bi-trash3-fill"></i>
+                              {{
+                                confirmandoDescarteId() === job.idJob ? '¿Confirmar?' : 'Descartar'
+                              }}
+                            </button>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </article>
+        }
+
+        <!-- ======================================================= -->
+        <!-- ESTACIÓN 3: GRÁFICAS DE LATENCIA HTTP, TABLA Y SEGURIDAD -->
+        <!-- ======================================================= -->
+        @if (estacionActiva() === 'TELEMETRIA_HTTP_Y_SEGURIDAD') {
+          <article
+            class="widget-card animate-slide-up delay-400"
+            [class.re-animating-view]="animandoCambioEstacion()"
+          >
+            <div class="widget-header-premium">
+              <div class="title-group">
+                <h3>Gráfica Comparativa de Latencias por Dominio Funcional (Promedio vs p95)</h3>
+                <p>
+                  Umbral de alerta lenta:
+                  <strong>&gt; {{ s.traficoHttp.umbralAlertaLentaMs }} ms</strong> • Total
+                  monitoreado:
+                  <strong>{{ s.traficoHttp.resumenEjecutivo.totalPeticionesMonitoreadas }}</strong>
+                </p>
+              </div>
+              <span class="badge-count">{{ modulosFiltrados().length }} Módulo(s)</span>
+            </div>
+
+            <div class="widget-body">
+              @if (modulosFiltrados().length === 0) {
+                <p class="sdc-empty">
+                  Aún no se registran peticiones operativas HTTP desde el arranque del servidor.
+                </p>
+              } @else {
+                <!-- GRÁFICA DE BARRAS DUALES (PROMEDIO VS P95) -->
+                <div class="sre-latency-chart">
+                  @for (mod of modulosFiltrados(); track mod.dominio) {
+                    <div class="lat-row">
+                      <div class="lat-head">
+                        <strong>{{ formatearEtiquetaModulo(mod.dominio) }}</strong>
+                        <span class="lat-values">
+                          <span class="lv-avg">Prom: {{ mod.latenciaPromedioMs }} ms</span>
+                          <span class="lv-p95">p95: {{ mod.latenciaP95Ms }} ms</span>
+                          <span class="lv-fpy">FPY: {{ mod.tasaExitoPorcentaje }}%</span>
+                        </span>
+                      </div>
+                      <div class="lat-bars">
+                        <div class="lb-track">
+                          <div
+                            class="lb-bar avg"
+                            [style.width.%]="
+                              calcularPorcentajeLatenciaBarra(mod.latenciaPromedioMs)
+                            "
+                          ></div>
+                        </div>
+                        <div class="lb-track">
+                          <div
+                            class="lb-bar p95"
+                            [class.lento]="mod.latenciaP95Ms >= s.traficoHttp.umbralAlertaLentaMs"
+                            [style.width.%]="calcularPorcentajeLatenciaBarra(mod.latenciaP95Ms)"
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                  <div class="lat-legend">
+                    <span><i class="dot-avg"></i> Latencia Promedio</span>
+                    <span><i class="dot-p95"></i> Percentil p95</span>
+                    <span
+                      ><i class="dot-slow"></i> Supera Umbral ({{
+                        s.traficoHttp.umbralAlertaLentaMs
+                      }}
+                      ms)</span
+                    >
+                  </div>
+                </div>
+
+                <!-- TABLA EJECUTIVA DE DOMINIOS -->
+                <div class="sre-table-scroll mt-3">
+                  <table class="sre-table">
+                    <thead>
+                      <tr>
+                        <th>Dominio Funcional</th>
+                        <th>Estado</th>
+                        <th>Peticiones</th>
+                        <th>FPY %</th>
+                        <th>Prom / p95</th>
+                        <th>Lentas / 5xx</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (mod of modulosFiltrados(); track mod.dominio) {
+                        <tr>
+                          <td>
+                            <strong>{{ formatearEtiquetaModulo(mod.dominio) }}</strong>
+                          </td>
+                          <td>
+                            <span class="sre-mod-pill" [ngClass]="mod.estadoSalud.toLowerCase()">
+                              {{ mod.estadoSalud }}
+                            </span>
+                          </td>
+                          <td>{{ mod.totalPeticiones }}</td>
+                          <td>
+                            <strong>{{ mod.tasaExitoPorcentaje }}%</strong>
+                          </td>
+                          <td>
+                            {{ mod.latenciaPromedioMs }} /
+                            <strong>{{ mod.latenciaP95Ms }} ms</strong>
+                          </td>
+                          <td>
+                            <span [class.text-warning]="mod.peticionesLentas > 0">{{
+                              mod.peticionesLentas
+                            }}</span>
+                            /
+                            <span [class.text-guinda]="mod.errores5xx > 0">{{
+                              mod.errores5xx
+                            }}</span>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+
+              <!-- BITÁCORA DE INCIDENTES Y X-CORRELATION-ID -->
+              @if (incidentesFiltrados().length > 0) {
+                <div class="sre-incidents-block">
+                  <h4>Bitácora Reciente de Incidentes y Consultas Lentas (X-Correlation-ID)</h4>
+                  <div class="sre-incidents-list">
+                    @for (inc of incidentesFiltrados(); track inc.correlationId + inc.timestamp) {
+                      <div class="sre-inc-row">
+                        <span class="inc-status" [class.err5xx]="inc.statusCode >= 500">
+                          {{ inc.statusCode }}
+                        </span>
+                        <strong>{{ inc.metodo }}</strong>
+                        <code>{{ inc.rutaNormalizada }}</code>
+                        <span class="inc-ms">{{ inc.duracionMs }} ms</span>
+                        <button
+                          type="button"
+                          class="btn-reset-global"
+                          (click)="copiarCorrelationId(inc.correlationId)"
+                        >
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              cidCopiado() === inc.correlationId
+                                ? 'bi-check2 text-success'
+                                : 'bi-clipboard'
+                            "
+                          ></i>
+                          {{ inc.correlationId }}
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </article>
+        }
+
+        <!-- ======================================================= -->
+        <!-- ESTACIÓN 4: CALIDAD DMAIC Y BOVEDA ACTIVA -->
+        <!-- ======================================================= -->
+        @if (estacionActiva() === 'CALIDAD_DMAIC_Y_BOVEDA' && tableroDmaic(); as dmaic) {
+          <article
+            class="widget-card dmaic-station-card animate-slide-up delay-400"
+            [class.re-animating-view]="animandoCambioEstacion()"
+          >
+            <!-- ENCABEZADO EJECUTIVO ALINEADO -->
+            <div class="widget-header-premium dmaic-header">
+              <div class="title-group">
+                <h3>
+                  Inteligencia Lean Six Sigma (DMAIC), Reconciliación SHA-256 y Circuit Breakers
+                </h3>
+                <div class="dmaic-subtitle-chips">
+                  <span class="dmaic-chip sigma">
+                    <i class="bi bi-award-fill"></i>
+                    Nivel {{ dmaic.calidadSixSigma.nivelSigmaEstimado }}σ
+                  </span>
+                  <span
+                    class="dmaic-chip"
+                    [ngClass]="obtenerClaseSemaforoDmaic(dmaic.dataQuality.scoreGlobalPct)"
+                  >
+                    <i class="bi bi-bullseye"></i>
+                    Data Quality: {{ dmaic.dataQuality.scoreGlobalPct }}% ({{
+                      dmaic.dataQuality.clasificacion
+                    }})
+                  </span>
+                  <span class="dmaic-chip neutral">
+                    <i class="bi bi-archive-fill"></i>
+                    Acervo: {{ dmaic.ritmoDigitalizacion.totalExpedientesAcervo | number }} /
+                    {{ dmaic.metaInstitucionalAcervo | number }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="dmaic-header-actions">
+                <button
+                  type="button"
+                  class="btn-sre-outline"
+                  (click)="ejecutarReconciliacionForense()"
+                  [disabled]="reconciliandoBoveda()"
+                >
+                  <i
+                    class="bi"
+                    [ngClass]="
+                      reconciliandoBoveda() ? 'bi-arrow-repeat spin-icon' : 'bi-fingerprint'
+                    "
+                  ></i>
+                  <span>{{
+                    reconciliandoBoveda() ? 'Auditando SHA-256...' : 'Reconciliar Bóveda'
+                  }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-sre-guinda"
+                  (click)="emitirReporteDmaicPdf()"
+                  [disabled]="imprimiendoDmaicPdf()"
+                >
+                  <i class="bi bi-file-earmark-pdf-fill"></i>
+                  <span>{{ imprimiendoDmaicPdf() ? 'Sellando PDF...' : 'Reporte DMAIC PDF' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="widget-body dmaic-body-stack">
+              <!-- 1. TIRA DE 4 MINI-KPIs EJECUTIVOS DMAIC -->
+              <div class="dmaic-kpi-strip">
+                <div class="dks-card">
+                  <span class="dks-label"
+                    ><i class="bi bi-hourglass-split"></i> Cycle Time Titulación</span
+                  >
+                  <strong class="dks-value">
+                    {{
+                      dmaic.flujoTitulacion.cycleTimePromedioDias !== null
+                        ? dmaic.flujoTitulacion.cycleTimePromedioDias + ' días'
+                        : 'Sin cierres'
+                    }}
+                  </strong>
+                  <small class="dks-sub">
+                    {{ dmaic.flujoTitulacion.totalTramitesActivos }} activo(s) •
+                    {{ dmaic.flujoTitulacion.totalFinalizados }} concluido(s)
+                  </small>
+                </div>
+
+                <div class="dks-card">
+                  <span class="dks-label"><i class="bi bi-headset"></i> MTTR Soporte Técnico</span>
+                  <strong class="dks-value">
+                    {{
+                      dmaic.soporteOperativo.mttrPromedioHoras !== null
+                        ? dmaic.soporteOperativo.mttrPromedioHoras + ' hrs'
+                        : 'Sin cierres'
+                    }}
+                  </strong>
+                  <small class="dks-sub">
+                    {{ dmaic.soporteOperativo.ticketsAbiertos }} abierto(s) • SLA 24h:
+                    {{ dmaic.soporteOperativo.cumplimientoSla24hPct ?? 100 }}%
+                  </small>
+                </div>
+
+                <div class="dks-card">
+                  <span class="dks-label"
+                    ><i class="bi bi-lightning-charge-fill"></i> Ritmo 30 Días</span
+                  >
+                  <strong class="dks-value"
+                    >{{ dmaic.ritmoDigitalizacion.ritmoDiarioExpedientes }} / día</strong
+                  >
+                  <small class="dks-sub">
+                    {{ dmaic.ritmoDigitalizacion.pdfsUltimos30Dias }} PDF(s) sellados en 30d
+                  </small>
+                </div>
+
+                <div class="dks-card">
+                  <span class="dks-label"
+                    ><i class="bi bi-shield-check"></i> Calidad Compuesta</span
+                  >
+                  <strong class="dks-value"
+                    >{{ dmaic.calidadSixSigma.dpmoEstimado | number }} DPMO</strong
+                  >
+                  <small class="dks-sub">
+                    FPY {{ dmaic.calidadSixSigma.firstPassYieldHttpPct }}% • Bóveda
+                    {{ dmaic.calidadSixSigma.integridadBovedaPct }}%
+                  </small>
+                </div>
+              </div>
+
+              <!-- 2. RESULTADO DE RECONCILIACIÓN FORENSE (SI YA SE EJECUTÓ) -->
+              @if (dmaic.ultimaReconciliacionBoveda; as rec) {
+                <div class="dmaic-reconciliacion-banner" [ngClass]="rec.veredicto.toLowerCase()">
+                  <div class="drb-left">
+                    <div class="drb-icon">
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          rec.veredicto === 'INTEGRO'
+                            ? 'bi-patch-check-fill'
+                            : 'bi-exclamation-octagon-fill'
+                        "
+                      ></i>
+                    </div>
+                    <div>
+                      <strong>
+                        Última Reconciliación Forense SHA-256 — Veredicto: {{ rec.veredicto }} ({{
+                          rec.porcentajeIntegridad
+                        }}%)
+                      </strong>
+                      <p>
+                        Corte: {{ rec.ejecutadoEn | date: 'dd/MM/yyyy HH:mm:ss' }} • Duración:
+                        {{ rec.duracionMs }} ms • Muestra: {{ rec.muestraAuditada }}/{{
+                          rec.totalArchivosActivosBd
+                        }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="drb-pills">
+                    <span class="drb-pill ok">{{ rec.integros }} Íntegros</span>
+                    <span class="drb-pill warn">{{ rec.pendientesSellado }} Pend. Sello</span>
+                    <span class="drb-pill danger">
+                      {{ rec.corruptosHash + rec.desaparecidosDisco }} Anomalías
+                    </span>
+                  </div>
+                </div>
+              }
+
+              <!-- 3. CIRCUIT BREAKERS EXTERNOS (GRID BALANCEADO DE 2 COLUMNAS) -->
+              <div class="dmaic-cb-grid">
+                @for (cb of dmaic.circuitBreakers; track cb.canal) {
+                  @let meta = formatearNombreCircuito(cb.canal);
+                  <div class="dmaic-cb-card" [class.cb-alerta]="cb.estado !== 'CLOSED'">
+                    <div class="dcb-head">
+                      <div class="dcb-identity">
+                        <div class="dcb-icon">
+                          <i class="bi" [ngClass]="meta.icono"></i>
+                        </div>
+                        <div>
+                          <h4>{{ meta.titulo }}</h4>
+                          <small>{{ meta.subtitulo }}</small>
+                        </div>
+                      </div>
+
+                      <span class="dcb-status-badge" [class.abierto]="cb.estado !== 'CLOSED'">
+                        <span class="dcb-dot"></span>
+                        {{ cb.estado }}
+                      </span>
+                    </div>
+
+                    <div class="dcb-metrics">
+                      <div class="dcb-metric-cell">
+                        <span>Fallos consecutivos</span>
+                        <strong>{{ cb.fallosConsecutivos }} / {{ cb.umbralFallos }}</strong>
+                      </div>
+                      <div class="dcb-metric-cell">
+                        <span>Rechazos protegidos</span>
+                        <strong>{{ cb.rechazosCircuitoAbierto }}</strong>
+                      </div>
+                      <div class="dcb-metric-cell">
+                        <span>Estado de enlace</span>
+                        <strong [ngClass]="cb.estado === 'CLOSED' ? 'text-success' : 'text-guinda'">
+                          {{ cb.estado === 'CLOSED' ? 'Operando' : 'Aislado' }}
+                        </strong>
+                      </div>
+                    </div>
+
+                    @if (cb.estado !== 'CLOSED') {
+                      <button
+                        type="button"
+                        class="btn-sre-outline w-full mt-2"
+                        (click)="reiniciarCircuitoExterno(cb.canal)"
+                      >
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        <span>Restablecer circuito a CLOSED</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- 4. BLOQUE DATA QUALITY SCORE (4 DIMENSIONES CON SEMÁFORO REAL) -->
+              <section class="dmaic-dq-panel">
+                <div class="ddq-header">
+                  <div>
+                    <h4>Desglose de Calidad del Dato Archivístico (Data Quality Score)</h4>
+                    <p>
+                      Ponderación: Identidad 30% • Digital SHA-256 30% • Topografía 25% • Metadatos
+                      15%
+                    </p>
+                  </div>
+                  <span
+                    class="ddq-score-badge"
+                    [ngClass]="obtenerClaseSemaforoDmaic(dmaic.dataQuality.scoreGlobalPct)"
+                  >
+                    {{ dmaic.dataQuality.scoreGlobalPct }}%
+                  </span>
+                </div>
+
+                <div class="sre-capacity-chart">
+                  <div class="cap-row">
+                    <div class="cap-label-row">
+                      <span class="cap-title">
+                        <i class="bi bi-person-vcard-fill"></i> Identidad Válida (CURP / Histórico)
+                      </span>
+                      <span class="cap-meta">
+                        <strong>{{ dmaic.dataQuality.dimensiones.identidadValidaPct }}%</strong>
+                        <small>• Peso 30%</small>
+                      </span>
+                    </div>
+                    <div class="cap-track">
+                      <div
+                        class="cap-fill"
+                        [ngClass]="
+                          obtenerClaseSemaforoDmaic(
+                            dmaic.dataQuality.dimensiones.identidadValidaPct
+                          )
+                        "
+                        [style.width.%]="
+                          Math.max(2, dmaic.dataQuality.dimensiones.identidadValidaPct)
+                        "
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div class="cap-row">
+                    <div class="cap-label-row">
+                      <span class="cap-title">
+                        <i class="bi bi-geo-alt-fill"></i> Ubicación Topográfica Física
+                      </span>
+                      <span class="cap-meta">
+                        <strong
+                          >{{ dmaic.dataQuality.dimensiones.ubicacionTopograficaPct }}%</strong
+                        >
+                        <small>• Peso 25%</small>
+                      </span>
+                    </div>
+                    <div class="cap-track">
+                      <div
+                        class="cap-fill"
+                        [ngClass]="
+                          obtenerClaseSemaforoDmaic(
+                            dmaic.dataQuality.dimensiones.ubicacionTopograficaPct
+                          )
+                        "
+                        [style.width.%]="
+                          Math.max(2, dmaic.dataQuality.dimensiones.ubicacionTopograficaPct)
+                        "
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div class="cap-row">
+                    <div class="cap-label-row">
+                      <span class="cap-title">
+                        <i class="bi bi-shield-lock-fill"></i> Respaldo Digital Sellado SHA-256
+                      </span>
+                      <span class="cap-meta">
+                        <strong
+                          >{{ dmaic.dataQuality.dimensiones.respaldoDigitalSelladoPct }}%</strong
+                        >
+                        <small>• Peso 30%</small>
+                      </span>
+                    </div>
+                    <div class="cap-track">
+                      <div
+                        class="cap-fill"
+                        [ngClass]="
+                          obtenerClaseSemaforoDmaic(
+                            dmaic.dataQuality.dimensiones.respaldoDigitalSelladoPct
+                          )
+                        "
+                        [style.width.%]="
+                          Math.max(2, dmaic.dataQuality.dimensiones.respaldoDigitalSelladoPct)
+                        "
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div class="cap-row">
+                    <div class="cap-label-row">
+                      <span class="cap-title">
+                        <i class="bi bi-tags-fill"></i> Metadatos Base (Folio Digital y Generación)
+                      </span>
+                      <span class="cap-meta">
+                        <strong
+                          >{{ dmaic.dataQuality.dimensiones.metadatosBaseCompletosPct }}%</strong
+                        >
+                        <small>• Peso 15%</small>
+                      </span>
+                    </div>
+                    <div class="cap-track">
+                      <div
+                        class="cap-fill"
+                        [ngClass]="
+                          obtenerClaseSemaforoDmaic(
+                            dmaic.dataQuality.dimensiones.metadatosBaseCompletosPct
+                          )
+                        "
+                        [style.width.%]="
+                          Math.max(2, dmaic.dataQuality.dimensiones.metadatosBaseCompletosPct)
+                        "
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 5. TABLA DE SANEAMIENTO RÁPIDO KAIZEN -->
+              @if (dmaic.dataQuality.saneamientoRapido.length > 0) {
+                <section class="dmaic-kaizen-section">
+                  <div class="dks-table-head">
+                    <div>
+                      <h4>
+                        <i class="bi bi-wrench-adjustable-circle-fill text-guinda"></i>
+                        Lista Prioritaria de Saneamiento Rápido (Kaizen)
+                      </h4>
+                      <p>Expedientes ordenados de menor a mayor completitud documental</p>
+                    </div>
+                    <span class="badge-count"
+                      >{{ dmaic.dataQuality.saneamientoRapido.length }} Prioritario(s)</span
+                    >
+                  </div>
+
+                  <div class="sre-table-scroll">
+                    <table class="sre-table dmaic-kaizen-table">
+                      <thead>
+                        <tr>
+                          <th>Matrícula</th>
+                          <th>Titular</th>
+                          <th class="text-center">Score</th>
+                          <th>Brechas Detectadas</th>
+                          <th class="text-right">Acción</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (
+                          item of dmaic.dataQuality.saneamientoRapido;
+                          track item.idExpediente
+                        ) {
+                          <tr>
+                            <td>
+                              <code class="kaizen-matricula">{{ item.numControl }}</code>
+                            </td>
+                            <td>
+                              <div class="kaizen-titular">
+                                <strong>{{ item.titular }}</strong>
+                                <small>{{ item.carrera }}</small>
+                              </div>
+                            </td>
+                            <td class="text-center">
+                              <span
+                                class="kaizen-score-pill"
+                                [ngClass]="obtenerClaseSemaforoDmaic(item.scoreIndividualPct)"
+                              >
+                                {{ item.scoreIndividualPct }}%
+                              </span>
+                            </td>
+                            <td>
+                              <div class="kaizen-brechas-wrap">
+                                @for (brecha of item.brechas; track brecha) {
+                                  <span class="brecha-tag">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ brecha }}
+                                  </span>
+                                }
+                              </div>
+                            </td>
+                            <td class="text-right">
+                              <button
+                                type="button"
+                                class="btn-kaizen-go"
+                                (click)="irASanearExpediente(item.numControl)"
+                                title="Abrir expediente en Acervo para completar brechas"
+                              >
+                                <span>Sanear</span>
+                                <i class="bi bi-arrow-right-short"></i>
+                              </button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              }
+            </div>
+          </article>
+        }
+      }
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: CONTROL CENTER + 2 DONUTS SVG + BACKUP   -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+      <!-- Widget 1: Control Center SRE (estilo iOS idéntico a Torre Soporte) -->
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Control Center SRE</h3>
+            <p>Mando de Infraestructura y Resiliencia</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="cargarDiagnostico(true)"
+              [disabled]="refrescando()"
+            >
+              <i class="bi bi-arrow-clockwise text-guinda"></i>
+              <span>Forzar<br />Sondeo</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-green-light" (click)="alternarAutoRefresco()">
+              <i class="bi bi-broadcast-pin text-success"></i>
+              <span>{{ autoRefrescoActivo() ? 'Auto 30s\nActivo' : 'Auto 30s\nPausado' }}</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-gold-light" (click)="abrirPrimeraColaConDlq()">
+              <i class="bi bi-layers-fill text-warning"></i>
+              <span>Inspeccionar<br />Colas DLQ</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-blue-light"
+              (click)="cambiarEstacion('TELEMETRIA_HTTP_Y_SEGURIDAD')"
+            >
+              <i class="bi bi-bar-chart-line-fill text-blue"></i>
+              <span>Gráficas<br />HTTP p95</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-purple-light"
+              (click)="copiarResumenEjecutivoTexto()"
+              [disabled]="!salud()"
+            >
+              <i class="bi bi-clipboard-data-fill text-purple"></i>
+              <span>Copiar<br />Resumen</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="emitirHojaEstadoSistemaPdf()"
+              [disabled]="!salud() || imprimiendoPdf()"
+            >
+              <i class="bi bi-file-earmark-pdf-fill text-guinda"></i>
+              <span>Hoja PDF<br />del Sistema</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Gráfica de Anillo SVG #1 (Distribución de Memoria Node.js) -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Distribución RAM Node.js</h3>
+            <p>Heap V8 vs RSS y Buffers PDF</p>
+          </div>
+          <span class="badge-count">
+            {{ salud()?.infraestructura?.node?.memoria?.rssMb ?? 0 }} MB
+          </span>
+        </div>
+
+        <div class="widget-body">
+          <div class="interactive-donut-container">
+            <div class="donut-svg-wrapper">
+              <svg viewBox="0 0 150 150" class="donut-svg">
+                <circle cx="75" cy="75" r="58" class="donut-track-bg"></circle>
+                @for (seg of segmentosDonutMemoria(); track seg.etiqueta) {
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r="58"
+                    class="donut-segment"
+                    [attr.stroke]="seg.colorHex"
+                    [attr.stroke-dasharray]="seg.strokeDasharray"
+                    [attr.stroke-dashoffset]="seg.strokeDashoffset"
+                    (mouseenter)="segmentoMemoriaHover.set(seg)"
+                    (mouseleave)="segmentoMemoriaHover.set(null)"
+                  ></circle>
+                }
+              </svg>
+
+              <div class="donut-center-info">
+                @if (segmentoMemoriaHover(); as activo) {
+                  <span class="dc-code" [style.color]="activo.colorHex">MEMORIA</span>
+                  <strong class="dc-val">{{ activo.cantidad }}</strong>
+                  <small class="dc-sub">{{ activo.unidad }} ({{ activo.porcentaje }}%)</small>
+                } @else {
+                  <span class="dc-code">HEAP V8</span>
+                  <strong class="dc-val">
+                    {{ salud()?.infraestructura?.node?.memoria?.heapUsoPorcentaje ?? 0 }}%
+                  </strong>
+                  <small class="dc-sub">Utilizado</small>
+                }
+              </div>
+            </div>
+
+            <div class="donut-legend-list">
+              @for (seg of segmentosDonutMemoria(); track seg.etiqueta) {
+                <div
+                  class="dl-item-pill"
+                  [class.hovered]="segmentoMemoriaHover()?.etiqueta === seg.etiqueta"
+                  (mouseenter)="segmentoMemoriaHover.set(seg)"
+                  (mouseleave)="segmentoMemoriaHover.set(null)"
+                >
+                  <span class="dl-dot" [style.background]="seg.colorHex"></span>
+                  <span class="dl-name">{{ seg.etiqueta }}</span>
+                  <strong class="dl-count">{{ seg.cantidad }} {{ seg.unidad }}</strong>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 3: Gráfica de Anillo SVG #2 (Balance de Colas BullMQ) -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Balance Colas BullMQ</h3>
+            <p>Ejecución Asíncrona y DLQ</p>
+          </div>
+          <span class="badge-count">{{ totalJobsDlq() }} DLQ</span>
+        </div>
+
+        <div class="widget-body">
+          <div class="interactive-donut-container">
+            <div class="donut-svg-wrapper">
+              <svg viewBox="0 0 150 150" class="donut-svg">
+                <circle cx="75" cy="75" r="58" class="donut-track-bg"></circle>
+                @for (seg of segmentosDonutColas(); track seg.etiqueta) {
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r="58"
+                    class="donut-segment"
+                    [attr.stroke]="seg.colorHex"
+                    [attr.stroke-dasharray]="seg.strokeDasharray"
+                    [attr.stroke-dashoffset]="seg.strokeDashoffset"
+                    (mouseenter)="segmentoOperacionHover.set(seg)"
+                    (mouseleave)="segmentoOperacionHover.set(null)"
+                  ></circle>
+                }
+              </svg>
+
+              <div class="donut-center-info">
+                @if (segmentoOperacionHover(); as activo) {
+                  <span class="dc-code" [style.color]="activo.colorHex">COLA</span>
+                  <strong class="dc-val">{{ activo.cantidad }}</strong>
+                  <small class="dc-sub">{{ activo.porcentaje }}%</small>
+                } @else {
+                  <span class="dc-code">JOBS OK</span>
+                  <strong class="dc-val">{{ totalJobsCompletados() }}</strong>
+                  <small class="dc-sub">{{ totalJobsDlq() }} en DLQ</small>
+                }
+              </div>
+            </div>
+
+            <div class="donut-legend-list">
+              @for (seg of segmentosDonutColas(); track seg.etiqueta) {
+                <div
+                  class="dl-item-pill"
+                  [class.hovered]="segmentoOperacionHover()?.etiqueta === seg.etiqueta"
+                  (mouseenter)="segmentoOperacionHover.set(seg)"
+                  (mouseleave)="segmentoOperacionHover.set(null)"
+                >
+                  <span class="dl-dot" [style.background]="seg.colorHex"></span>
+                  <span class="dl-name">{{ seg.etiqueta }}</span>
+                  <strong class="dl-count">{{ seg.cantidad }} ({{ seg.porcentaje }}%)</strong>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 4: Continuidad del Negocio y Emisión de Hoja Oficial -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Certificación del Sistema</h3>
+            <p>Hoja Oficial SRE &amp; Respaldo SHA-256</p>
+          </div>
+        </div>
+
+        <div class="widget-body">
+          <div class="sanitation-cta-box">
+            <div class="scb-icon">
+              <i class="bi bi-file-earmark-check-fill"></i>
+            </div>
+            <div class="scb-texts">
+              <h4>Hoja Oficial del Estado Actual</h4>
+              <p>
+                Genera el corte auditable (<code>ITD-SE-SRE-001</code>) con métricas de servidor,
+                colas BullMQ, FPY HTTP y sello criptográfico <strong>HMAC-SHA256 + QR</strong>.
+              </p>
+              <button
+                type="button"
+                class="btn-guinda w-full mt-2"
+                (click)="emitirHojaEstadoSistemaPdf()"
+                [disabled]="!salud() || imprimiendoPdf()"
+              >
+                <i class="bi bi-printer-fill"></i>
+                <span>{{
+                  imprimiendoPdf() ? 'Generando Hoja PDF...' : 'Imprimir Hoja del Sistema'
+                }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>

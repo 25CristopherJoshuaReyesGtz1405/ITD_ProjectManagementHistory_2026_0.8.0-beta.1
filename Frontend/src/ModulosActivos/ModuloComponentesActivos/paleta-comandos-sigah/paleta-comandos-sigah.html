@@ -1,0 +1,64 @@
+@if (abierta()) {
+  <div class="paleta-backdrop" (click)="cerrar()" role="dialog" aria-modal="true">
+    <div class="paleta-card" (click)="$event.stopPropagation()">
+      <div class="paleta-search-row">
+        <i class="bi bi-search"></i>
+        <input
+          #inputPaleta
+          type="text"
+          [ngModel]="consulta()"
+          (ngModelChange)="alEscribirConsulta($event)"
+          placeholder="Escribe matrícula, nombre, módulo o comando (↑↓ Enter)..." />
+        <kbd>ESC</kbd>
+      </div>
+
+      <div class="paleta-results custom-scroll">
+        @if (comandosFiltrados().length > 0) {
+          <div class="paleta-group-title">Navegación y Acciones Rápidas</div>
+          @for (cmd of comandosFiltrados(); track cmd.id; let i = $index) {
+            <button
+              type="button"
+              class="paleta-item"
+              [class.active]="indiceActivo() === i"
+              (mouseenter)="indiceActivo.set(i)"
+              (click)="ejecutarComando(cmd)">
+              <i class="bi" [ngClass]="cmd.icono"></i>
+              <div class="pi-texts">
+                <strong>{{ cmd.titulo }}</strong>
+                <small>{{ cmd.subtitulo }}</small>
+              </div>
+              <span class="pi-tag">{{ cmd.categoria }}</span>
+            </button>
+          }
+        }
+
+        @if (buscandoExpedientes()) {
+          <div class="paleta-status">Buscando coincidencias en el acervo (+60k)...</div>
+        } @else if (expedientesEncontrados().length > 0) {
+          <div class="paleta-group-title">Expedientes Encontrados</div>
+          @for (exp of expedientesEncontrados(); track exp.idExpediente; let j = $index) {
+            <button
+              type="button"
+              class="paleta-item"
+              [class.active]="indiceActivo() === comandosFiltrados().length + j"
+              (mouseenter)="indiceActivo.set(comandosFiltrados().length + j)"
+              (click)="irAExpediente(exp)">
+              <i class="bi bi-person-vcard-fill"></i>
+              <div class="pi-texts">
+                <strong>{{ exp.numControl }} — {{ exp.persona?.nombre }} {{ exp.persona?.primerApellido }}</strong>
+                <small>{{ exp.folioDigital || 'Sin folio digital' }}</small>
+              </div>
+              <span class="pi-tag exp">EXPEDIENTE</span>
+            </button>
+          }
+        }
+      </div>
+
+      <div class="paleta-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Navegar</span>
+        <span><kbd>Enter</kbd> Ejecutar</span>
+        <span><i class="bi bi-upc-scan"></i> Lector de barras/QR activo</span>
+      </div>
+    </div>
+  </div>
+}

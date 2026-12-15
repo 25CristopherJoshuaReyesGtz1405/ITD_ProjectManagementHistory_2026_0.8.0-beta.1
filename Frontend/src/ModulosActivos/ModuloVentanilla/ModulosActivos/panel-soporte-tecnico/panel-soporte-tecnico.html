@@ -1,0 +1,762 @@
+<div class="dashboard-page custom-scroll">
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO HOMOLOGADO CON ADMIN              -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+          <span>{{ today | date: "EEEE, dd 'de' MMMM" }}</span>
+        </span>
+
+        <span class="authority-seal-pill">
+          <i class="bi bi-headset"></i>
+          <span>MESA DE SERVICIO EN TIEMPO REAL • WEBSOCKET • SIGAH ITD</span>
+        </span>
+      </div>
+
+      <h1 class="titulo-principal">Centro de Soporte Técnico y Acompañamiento</h1>
+      <p class="subtitulo">
+        Línea Directa con la Administración del Sistema SIGAH • Comunicación fluida y resolución
+        asistida
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi bi-headset"></i>
+        </div>
+        <p>
+          <strong>Hola, {{ nombreOperadorActual.split(' ')[0] }}:</strong> Si encuentras un
+          obstáculo técnico o tienes una <strong>idea de mejora Kaizen</strong>, escríbenos aquí. Al
+          abrir una conversación, la vista se expande automáticamente para que el chat fluya sin
+          distracciones, o puedes <strong>acoplarla a una burbuja flotante</strong>.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs DE SERVICIO Y SALUD               -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <app-tarjeta-stadistic
+      titulo="Tickets en Seguimiento"
+      [valor]="ticketsActivosCount"
+      tendenciaTexto="Atención directa del Admin"
+      icono="bi-chat-heart-fill"
+      claseFondoIcono="bg-guinda-light"
+      claseColorIcono="text-guinda"
+      iconoMarcaAgua="bi-headset"
+      delayAnimacion="delay-100"
+    ></app-tarjeta-stadistic>
+
+    <app-tarjeta-stadistic
+      titulo="Tiempo de Respuesta"
+      valor="< 10m"
+      tendenciaTexto="SLA de Soporte Interno ITD"
+      icono="bi-lightning-charge-fill"
+      claseFondoIcono="bg-gold-light"
+      claseColorIcono="text-warning"
+      iconoMarcaAgua="bi-stopwatch"
+      delayAnimacion="delay-200"
+    ></app-tarjeta-stadistic>
+
+    <app-tarjeta-stadistic
+      titulo="Salud de Servicios"
+      valor="100%"
+      [tendenciaTexto]="'Latencia media: ' + latenciaPromedioMs + ' ms'"
+      icono="bi-heart-pulse-fill"
+      claseFondoIcono="bg-blue-light"
+      claseColorIcono="text-blue"
+      iconoMarcaAgua="bi-hdd-network"
+      delayAnimacion="delay-300"
+    ></app-tarjeta-stadistic>
+
+    <app-tarjeta-stadistic
+      titulo="Casos Resueltos"
+      [valor]="ticketsResueltosCount"
+      tendenciaTexto="Mejora continua Kaizen"
+      icono="bi-patch-check-fill"
+      claseFondoIcono="bg-purple-light"
+      claseColorIcono="text-purple"
+      iconoMarcaAgua="bi-shield-check"
+      delayAnimacion="delay-400"
+    ></app-tarjeta-stadistic>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO ADAPTATIVO (SE EXPANDE EN MODO CHAT)    -->
+  <!-- ========================================================= -->
+  <div class="main-layout" [class.focus-wide-layout]="vistaActiva === 'MIS_TICKETS' && modoEnfoqueAncho">
+    <!-- COLUMNA PRINCIPAL -->
+    <div class="col-primary">
+      <!-- Barra Superior de Modos + Plantillas 1 Clic -->
+      <div class="toolbar-section animate-slide-up delay-300">
+        <div class="toolbar-top">
+          <div class="mode-switcher-pills">
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="vistaActiva === 'NUEVO_REPORTE'"
+              (click)="cambiarVista('NUEVO_REPORTE')"
+            >
+              <i class="bi bi-plus-circle-fill"></i>
+              <span>Levantar Reporte o Sugerencia</span>
+            </button>
+
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="vistaActiva === 'MIS_TICKETS'"
+              (click)="cambiarVista('MIS_TICKETS')"
+            >
+              <i class="bi bi-chat-dots-fill"></i>
+              <span>Conversación con el Administrador</span>
+              <span class="mode-badge">{{ misTickets.length }}</span>
+            </button>
+          </div>
+
+          <div class="toolbar-right-tools">
+            @if (vistaActiva === 'MIS_TICKETS') {
+              <button
+                type="button"
+                class="btn-focus-toggle"
+                [class.active]="modoEnfoqueAncho"
+                (click)="toggleModoEnfoqueAncho()"
+                [title]="
+                  modoEnfoqueAncho
+                    ? 'Mostrar panel lateral de Nodos y FAQs'
+                    : 'Expandir chat a pantalla ancha'
+                "
+              >
+                <i
+                  class="bi"
+                  [ngClass]="modoEnfoqueAncho ? 'bi-layout-sidebar-reverse' : 'bi-arrows-angle-expand'"
+                ></i>
+                <span>{{ modoEnfoqueAncho ? 'Mostrar Nodos/FAQ' : 'Pantalla Ancha' }}</span>
+              </button>
+            }
+
+            <div class="admin-online-pill">
+              <span class="online-dot"></span>
+              <span>Admin en línea</span>
+            </div>
+          </div>
+        </div>
+
+        @if (vistaActiva === 'NUEVO_REPORTE') {
+          <div class="toolbar-bottom">
+            <div class="smart-filters">
+              <span class="filter-label">Atajos rápidos:</span>
+
+              <button
+                type="button"
+                class="filter-pill"
+                (click)="seleccionarPlantillaRapida('ESCANER_OCR', 'Apoyo con cámara o escáner PDF en mi estación')"
+              >
+                <i class="bi bi-camera text-guinda"></i>
+                <span>Escáner / OCR</span>
+              </button>
+
+              <button
+                type="button"
+                class="filter-pill"
+                (click)="seleccionarPlantillaRapida('PRESTAMOS_OTP', 'Liberación o ajuste de folio en custodia física')"
+              >
+                <i class="bi bi-key text-warning"></i>
+                <span>Préstamo u OTP</span>
+              </button>
+
+              <button
+                type="button"
+                class="filter-pill"
+                (click)="seleccionarPlantillaRapida('PADRON_EXPEDIENTES', 'Corrección de datos o CURP bloqueada en expediente')"
+              >
+                <i class="bi bi-folder-symlink text-blue"></i>
+                <span>Corrección de Expediente</span>
+              </button>
+
+              <button
+                type="button"
+                class="filter-pill"
+                (click)="seleccionarPlantillaRapida('SUGERENCIA_MEJora', 'Propuesta de mejora para agilizar nuestro trabajo en ventanilla')"
+              >
+                <i class="bi bi-stars text-success"></i>
+                <span>Proponer Mejora</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- ======================================================= -->
+      <!-- VISTA 1: FORMULARIO HUMANO CON TELEMETRÍA AUTOMÁTICA    -->
+      <!-- ======================================================= -->
+      @if (vistaActiva === 'NUEVO_REPORTE') {
+        <article class="widget-card view-stage-enter">
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>¿En qué podemos apoyarte hoy?</h3>
+              <p>
+                Cuéntanos con tus propias palabras qué ocurrió; el sistema adjuntará el diagnóstico
+                técnico por ti.
+              </p>
+            </div>
+          </div>
+
+          <div class="widget-body">
+            <div class="support-form-grid">
+              <div class="form-group-box">
+                <label class="field-lbl">1. ¿Con qué área se relaciona?</label>
+                <select class="glass-select" [(ngModel)]="formReporte.categoria">
+                  <option value="ESCANER_OCR">Digitalización, Cámara Web y Cola BullMQ</option>
+                  <option value="PRESTAMOS_OTP">Préstamos Físicos, Códigos OTP y Devoluciones</option>
+                  <option value="PADRON_EXPEDIENTES">Padrón General, Visor 360° y Carátulas QR</option>
+                  <option value="RED_BOVEDA">Lentitud de Red o Acceso a Bóveda</option>
+                  <option value="SUGERENCIA_MEJora">Idea o Sugerencia de Mejora Continua</option>
+                </select>
+              </div>
+
+              <div class="form-group-box">
+                <label class="field-lbl">2. Nivel de impacto en tu trabajo</label>
+                <div class="priority-pills-row">
+                  <button
+                    type="button"
+                    class="prio-btn"
+                    [class.active-low]="formReporte.prioridad === 'BAJA'"
+                    (click)="formReporte.prioridad = 'BAJA'"
+                  >
+                    <span>Duda / Idea</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="prio-btn"
+                    [class.active-med]="formReporte.prioridad === 'MEDIA'"
+                    (click)="formReporte.prioridad = 'MEDIA'"
+                  >
+                    <span>Normal</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="prio-btn"
+                    [class.active-high]="formReporte.prioridad === 'ALTA'"
+                    (click)="formReporte.prioridad = 'ALTA'"
+                  >
+                    <span>Prioritario</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="prio-btn"
+                    [class.active-urg]="formReporte.prioridad === 'URGENTE'"
+                    (click)="formReporte.prioridad = 'URGENTE'"
+                  >
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>Detiene Ventanilla</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group-box full-span">
+                <label class="field-lbl">3. Resumen breve (Asunto)</label>
+                <input
+                  type="text"
+                  class="glass-input"
+                  placeholder="Ej. Necesito desvincular el folio PR-2026-8021 o sugerencia para el lector PDF..."
+                  [(ngModel)]="formReporte.asunto"
+                />
+              </div>
+
+              <div class="form-group-box full-span">
+                <label class="field-lbl">4. Detalles o pasos de lo ocurrido</label>
+                <textarea
+                  rows="4"
+                  class="glass-textarea"
+                  placeholder="Describe libremente qué estabas haciendo, la matrícula del expediente involucrado o cómo te gustaría que funcionara..."
+                  [(ngModel)]="formReporte.descripcion"
+                ></textarea>
+              </div>
+
+              <div class="telemetry-auto-banner full-span">
+                <div class="tele-left">
+                  <div class="tele-icon"><i class="bi bi-cpu-fill"></i></div>
+                  <div class="tele-texts">
+                    <strong>Diagnóstico Automático de Estación Incluido</strong>
+                    <span>
+                      Adjuntaremos automáticamente el estado de tu sesión, resolución y latencia
+                      ({{ latenciaPromedioMs }} ms) para acelerar la respuesta.
+                    </span>
+                  </div>
+                </div>
+                <span class="tele-badge">Auto-Adjunto</span>
+              </div>
+            </div>
+
+            <div class="form-footer-actions">
+              <button
+                type="button"
+                class="btn-guinda shadow-btn"
+                [disabled]="enviandoTicket"
+                (click)="enviarNuevoReporte()"
+              >
+                <i
+                  class="bi"
+                  [ngClass]="enviandoTicket ? 'bi-arrow-repeat spin-icon' : 'bi-send-check-fill'"
+                ></i>
+                <span>
+                  {{
+                    enviandoTicket
+                      ? 'Enviando al Administrador...'
+                      : 'Enviar Reporte Directo al Administrador'
+                  }}
+                </span>
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+
+      <!-- ======================================================= -->
+      <!-- VISTA 2: CHAT AMPLIO ESTILO WHATSAPP AUTO-COLAPSABLE    -->
+      <!-- ======================================================= -->
+      @if (vistaActiva === 'MIS_TICKETS') {
+        <article class="widget-card chat-workspace-card view-stage-enter">
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>Canal Directo de Soporte Técnico</h3>
+              <p>
+                {{
+                  listaTicketsColapsada
+                    ? 'Conversación expandida • Haz clic en "Ver Tickets" para cambiar de hilo'
+                    : 'Selecciona un ticket para expandir el chat automáticamente'
+                }}
+              </p>
+            </div>
+
+            <div class="ticket-filter-mini">
+              <button
+                type="button"
+                class="mini-pill"
+                [class.active]="filtroEstadoTicket === 'TODOS'"
+                (click)="filtroEstadoTicket = 'TODOS'"
+              >
+                Todos
+              </button>
+              <button
+                type="button"
+                class="mini-pill"
+                [class.active]="filtroEstadoTicket === 'ACTIVOS'"
+                (click)="filtroEstadoTicket = 'ACTIVOS'"
+              >
+                En Seguimiento
+              </button>
+              <button
+                type="button"
+                class="mini-pill"
+                [class.active]="filtroEstadoTicket === 'RESUELTOS'"
+                (click)="filtroEstadoTicket = 'RESUELTOS'"
+              >
+                Resueltos
+              </button>
+            </div>
+          </div>
+
+          <div class="widget-body p-chat">
+            <div
+              class="whatsapp-chat-shell"
+              [class.sidebar-collapsed]="listaTicketsColapsada && ticketSeleccionado"
+            >
+              <!-- PANEL LATERAL DE TICKETS (SE CONTRAE SUAVEMENTE AL ELEGIR HILO) -->
+              <aside class="tickets-drawer-pane">
+                <div class="tdp-search">
+                  <i class="bi bi-search"></i>
+                  <input
+                    type="text"
+                    placeholder="Filtrar por folio o asunto..."
+                    [(ngModel)]="busquedaTicket"
+                  />
+                </div>
+
+                <div class="tickets-list-column custom-scroll">
+                  @for (t of ticketsFiltrados; track t.idTicket) {
+                    <div
+                      class="ticket-item-card"
+                      [class.active]="ticketSeleccionado?.idTicket === t.idTicket"
+                      (click)="seleccionarTicketParaChat(t, true)"
+                    >
+                      <div class="tck-top">
+                        <span class="tck-folio">{{ t.folio }}</span>
+                        <span
+                          class="tck-status"
+                          [ngClass]="{
+                            'st-open': t.estado === 'ABIERTO',
+                            'st-progress': t.estado === 'EN_ATENCION',
+                            'st-resolved': t.estado === 'RESUELTO',
+                          }"
+                        >
+                          {{ t.estado === 'EN_ATENCION' ? 'EN ATENCIÓN' : t.estado }}
+                        </span>
+                      </div>
+                      <h4 class="tck-subject">{{ t.asunto }}</h4>
+                      <div class="tck-meta">
+                        <span>
+                          <i class="bi bi-clock"></i> {{ t.fechaCreacion | date: 'dd/MM HH:mm' }}
+                        </span>
+                        <span><i class="bi bi-chat-text"></i> {{ t.mensajes.length }} msg</span>
+                      </div>
+                    </div>
+                  } @empty {
+                    <div class="empty-tickets-mini">
+                      <i class="bi bi-inbox"></i>
+                      <p>Sin tickets en este filtro.</p>
+                    </div>
+                  }
+                </div>
+              </aside>
+
+              <!-- ESCENARIO PRINCIPAL DE CONVERSACIÓN (MAXIMIZADO) -->
+              <section class="chat-stage-pane">
+                @if (ticketSeleccionado; as activo) {
+                  <!-- Cabecera Sólida del Hilo con Controles de Colapso y Burbuja -->
+                  <div class="chat-thread-header">
+                    <div class="cth-left">
+                      <button
+                        type="button"
+                        class="btn-toggle-tickets"
+                        (click)="toggleListaTickets()"
+                        [title]="
+                          listaTicketsColapsada
+                            ? 'Desplegar lista de tickets'
+                            : 'Contraer lista para ampliar chat'
+                        "
+                      >
+                        <i
+                          class="bi"
+                          [ngClass]="
+                            listaTicketsColapsada ? 'bi-layout-sidebar-inset' : 'bi-chevron-bar-left'
+                          "
+                        ></i>
+                        <span>
+                          {{
+                            listaTicketsColapsada
+                              ? 'Tickets (' + ticketsFiltrados.length + ')'
+                              : 'Contraer'
+                          }}
+                        </span>
+                      </button>
+
+                      <div class="thread-info">
+                        <div class="badges-line">
+                          <span class="folio-tag">{{ activo.folio }}</span>
+                          <span class="prio-tag">{{ activo.prioridad }}</span>
+                          <span
+                            class="tck-status-inline"
+                            [class.resolved]="activo.estado === 'RESUELTO'"
+                          >
+                            {{ activo.estado === 'EN_ATENCION' ? 'EN ATENCIÓN' : activo.estado }}
+                          </span>
+                        </div>
+                        <h4 [title]="activo.asunto">{{ activo.asunto }}</h4>
+                      </div>
+                    </div>
+
+                    <div class="cth-actions">
+                      <button
+                        type="button"
+                        class="btn-dock-bubble"
+                        (click)="acoplarChatABurbuja()"
+                        title="Minimizar esta conversación a burbuja flotante estilo Messenger"
+                      >
+                        <i class="bi bi-chat-right-dots-fill"></i>
+                        <span>Burbuja</span>
+                      </button>
+
+                      @if (activo.estado !== 'RESUELTO') {
+                        <button
+                          type="button"
+                          class="btn-resolve-ticket"
+                          (click)="marcarComoResuelto(activo, $event)"
+                        >
+                          <i class="bi bi-check2-circle"></i>
+                          <span>Marcar Resuelto</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Burbujas de Conversación con Espacio Generoso -->
+                  <div #chatScrollContainer class="chat-messages-box custom-scroll">
+                    @for (msg of activo.mensajes; track msg.idMensaje || $index) {
+                      <div
+                        class="message-bubble-row"
+                        [class.is-operator]="msg.autor === 'OPERADOR'"
+                        [class.is-admin]="msg.autor === 'ADMIN_SISTEMA'"
+                      >
+                        <div class="bubble-avatar">
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              msg.autor === 'ADMIN_SISTEMA'
+                                ? 'bi-shield-fill-check'
+                                : 'bi-person-fill'
+                            "
+                          ></i>
+                        </div>
+
+                        <div class="bubble-card">
+                          <div class="bubble-author">
+                            <strong>{{ msg.nombreAutor }}</strong>
+                            <small>{{ msg.fecha | date: 'dd/MM HH:mm' }}</small>
+                          </div>
+                          <p>{{ msg.texto }}</p>
+                        </div>
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Barra de Respuesta Viva -->
+                  @if (activo.estado !== 'RESUELTO') {
+                    <div class="chat-input-row">
+                      <input
+                        type="text"
+                        placeholder="Escribe tu mensaje para el Administrador y presiona Enter..."
+                        [(ngModel)]="nuevoMensajeChat"
+                        (keyup.enter)="enviarMensajeAlAdministrador()"
+                        [disabled]="enviandoMensaje"
+                      />
+                      <button
+                        type="button"
+                        class="btn-send-msg"
+                        (click)="enviarMensajeAlAdministrador()"
+                        [disabled]="!nuevoMensajeChat.trim() || enviandoMensaje"
+                        title="Enviar mensaje"
+                      >
+                        <i
+                          class="bi"
+                          [ngClass]="enviandoMensaje ? 'bi-arrow-repeat spin-icon' : 'bi-send-fill'"
+                        ></i>
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="resolved-banner">
+                      <i class="bi bi-patch-check-fill"></i>
+                      <span>Este reporte fue marcado como resuelto satisfactoriamente.</span>
+                    </div>
+                  }
+                } @else {
+                  <div class="empty-chat-stage">
+                    <div class="ecs-icon"><i class="bi bi-chat-square-heart-fill"></i></div>
+                    <h4>Selecciona una conversación</h4>
+                    <p>Elige un ticket de tu bandeja para abrir el chat amplio en tiempo real.</p>
+                  </div>
+                }
+              </section>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: MONITOR DE SALUD + SOLUCIONES AL INSTANTE-->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+      <div class="widget-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Salud de la Plataforma</h3>
+            <p>Monitoreo en tiempo real de nodos</p>
+          </div>
+        </div>
+
+        <div class="widget-body">
+          <div class="nodes-status-list">
+            @for (nodo of nodosSistema; track nodo.idNodo) {
+              <div class="node-item">
+                <div class="node-icon">
+                  <i class="bi" [ngClass]="nodo.icono"></i>
+                </div>
+                <div class="node-info">
+                  <h4>{{ nodo.nombre }}</h4>
+                  <p>{{ nodo.descripcion }}</p>
+                </div>
+                <div class="node-ping">
+                  <span class="status-dot" [class.verifying]="nodo.estado === 'VERIFICANDO'"></span>
+                  <small>{{ nodo.estado === 'VERIFICANDO' ? '...' : nodo.latenciaMs + ' ms' }}</small>
+                </div>
+              </div>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="btn-self-diagnostic"
+            [disabled]="ejecutandoDiagnostico"
+            (click)="ejecutarAutodiagnosticoEstacion()"
+          >
+            <i
+              class="bi"
+              [ngClass]="ejecutandoDiagnostico ? 'bi-arrow-repeat spin-icon' : 'bi-activity'"
+            ></i>
+            <span>
+              {{
+                ejecutandoDiagnostico
+                  ? 'Verificando estación...'
+                  : 'Ejecutar Autodiagnóstico de Estación'
+              }}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Soluciones al Instante</h3>
+            <p>Guía rápida para dudas frecuentes</p>
+          </div>
+        </div>
+
+        <div class="widget-body">
+          <div class="faq-accordion-list">
+            @for (g of guiasRapidas; track g.idGuia) {
+              <div
+                class="faq-card"
+                [class.expanded]="guiaExpandidaId === g.idGuia"
+                (click)="toggleGuia(g.idGuia)"
+              >
+                <div class="faq-question">
+                  <i class="bi" [ngClass]="g.icono"></i>
+                  <span>{{ g.pregunta }}</span>
+                  <i class="bi bi-chevron-down arrow-icon"></i>
+                </div>
+                <div class="faq-answer-collapse" [class.open]="guiaExpandidaId === g.idGuia">
+                  <div class="faq-answer-inner">
+                    <p>{{ g.respuesta }}</p>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 4. BURBUJA FLOTANTE Y MINI-CHAT ESTILO MESSENGER (ESQUINA INFERIOR DER.)  -->
+<!-- ========================================================================= -->
+@if (mostrarBurbujaFlotante) {
+  <div class="messenger-dock-wrapper">
+    <!-- Ventana Emergente de Conversación Rápida -->
+    @if (burbujaChatAbierta && ticketSeleccionado; as miniActivo) {
+      <section class="messenger-popup-card" role="dialog" aria-label="Chat rápido con Soporte">
+        <header class="mpc-solid-header">
+          <div class="mpc-head-left">
+            <div class="mpc-emblem"><i class="bi bi-headset"></i></div>
+            <div class="mpc-titles">
+              <span class="mpc-kicker">{{ miniActivo.folio }} • EN VIVO</span>
+              <h4 [title]="miniActivo.asunto">{{ miniActivo.asunto }}</h4>
+            </div>
+          </div>
+
+          <div class="mpc-head-actions">
+            <button
+              type="button"
+              class="mpc-icon-btn"
+              (click)="expandirBurbujaAPantallaCompleta()"
+              title="Expandir a pantalla completa"
+            >
+              <i class="bi bi-arrows-fullscreen"></i>
+            </button>
+            <button
+              type="button"
+              class="mpc-icon-btn"
+              (click)="toggleBurbujaFlotante()"
+              title="Minimizar burbuja (Esc)"
+            >
+              <i class="bi bi-dash-lg"></i>
+            </button>
+          </div>
+        </header>
+
+        <!-- Selector rápido si hay varios tickets -->
+        @if (misTickets.length > 1) {
+          <div class="mpc-ticket-strip custom-scroll">
+            @for (tk of misTickets; track tk.idTicket) {
+              <button
+                type="button"
+                class="mpc-tk-chip"
+                [class.active]="miniActivo.idTicket === tk.idTicket"
+                (click)="seleccionarTicketParaChat(tk, false)"
+              >
+                {{ tk.folio }}
+              </button>
+            }
+          </div>
+        }
+
+        <div #miniChatScrollContainer class="mpc-messages-body custom-scroll">
+          @for (msg of miniActivo.mensajes; track msg.idMensaje || $index) {
+            <div
+              class="mpc-msg-row"
+              [class.is-operator]="msg.autor === 'OPERADOR'"
+              [class.is-admin]="msg.autor === 'ADMIN_SISTEMA'"
+            >
+              <div class="mpc-bubble">
+                <div class="mpc-bubble-meta">
+                  <strong>{{ msg.autor === 'ADMIN_SISTEMA' ? 'Soporte Admin' : 'Tú' }}</strong>
+                  <small>{{ msg.fecha | date: 'HH:mm' }}</small>
+                </div>
+                <p>{{ msg.texto }}</p>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (miniActivo.estado !== 'RESUELTO') {
+          <div class="mpc-input-footer">
+            <input
+              type="text"
+              placeholder="Responder rápido..."
+              [(ngModel)]="nuevoMensajeChat"
+              (keyup.enter)="enviarMensajeAlAdministrador()"
+              [disabled]="enviandoMensaje"
+            />
+            <button
+              type="button"
+              class="mpc-send-btn"
+              (click)="enviarMensajeAlAdministrador()"
+              [disabled]="!nuevoMensajeChat.trim() || enviandoMensaje"
+            >
+              <i class="bi bi-send-fill"></i>
+            </button>
+          </div>
+        } @else {
+          <div class="mpc-resolved-foot">
+            <i class="bi bi-patch-check-fill"></i> Ticket resuelto
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Botón Circular Flotante Guinda y Oro -->
+    <button
+      type="button"
+      class="messenger-fab-bubble"
+      [class.open]="burbujaChatAbierta"
+      (click)="toggleBurbujaFlotante()"
+      [title]="burbujaChatAbierta ? 'Minimizar chat' : 'Abrir chat rápido con Soporte Técnico'"
+    >
+      <span class="fab-live-dot"></span>
+      <i class="bi" [ngClass]="burbujaChatAbierta ? 'bi-x-lg' : 'bi-chat-dots-fill'"></i>
+      @if (mensajesSinLeerBurbuja > 0 && !burbujaChatAbierta) {
+        <span class="fab-unread-badge">{{ mensajesSinLeerBurbuja }}</span>
+      }
+    </button>
+  </div>
+}

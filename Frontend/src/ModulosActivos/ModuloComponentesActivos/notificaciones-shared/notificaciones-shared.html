@@ -1,0 +1,166 @@
+<!-- ========================================================= -->
+<!-- 1. CAPA DE TOASTS (Notificaciones Flotantes Superiores)   -->
+<!-- ========================================================= -->
+<div class="contenedor-toasts">
+  @for (toast of lista(); track toast.id) {
+    <div
+      class="toast-card"
+      [ngClass]="[toast.tipo, toast.cerrando ? 'salida' : 'entrada']"
+      (click)="servicio.cerrar(toast.id)">
+
+      <div class="logo-toast-ring">
+        <img
+          src="/branding/logo-itd.png"
+          class="logo-colegio" />
+      </div>
+
+      <div class="contenido">
+        <div class="titulo">{{ toast.titulo }}</div>
+        <div class="mensaje">{{ toast.mensaje }}</div>
+      </div>
+
+      <div class="icono-estado">
+        <i
+          class="bi"
+          [class.bi-check-circle-fill]="toast.tipo === 'exito'"
+          [class.bi-x-octagon-fill]="toast.tipo === 'error'"
+          [class.bi-info-circle-fill]="toast.tipo === 'info'">
+        </i>
+      </div>
+
+      <button type="button" class="btn-cerrar" title="Cerrar notificación">&times;</button>
+    </div>
+  }
+</div>
+
+<!-- ========================================================= -->
+<!-- 2. CAPA DE MODAL DE CONFIRMACIÓN EJECUTIVO (UX/UI PREMIUM)-->
+<!-- ========================================================= -->
+@if (modalState$ | async; as modal) {
+  <div class="modal-backdrop" (click)="onCancel()">
+    <div
+      class="modal-content confirm-executive-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()">
+
+      <!-- Franja Superior Institucional Guinda y Oro -->
+      <div class="confirm-top-accent"></div>
+
+      <!-- Botón Superior de Cierre Rápido (Esc) -->
+      <button
+        type="button"
+        class="btn-close-corner"
+        (click)="onCancel()"
+        title="Cancelar (Esc)">
+        <i class="bi bi-x-lg"></i>
+      </button>
+
+      <!-- Cuerpo del Modal -->
+      <div class="modal-body">
+        <!-- Anillo de Doble Bisel Institucional -->
+        <div class="icon-wrapper warning">
+          <div class="icon-pulse-halo"></div>
+          <i class="bi bi-shield-fill-exclamation"></i>
+        </div>
+
+        <span class="confirm-kicker-pill">
+          <i class="bi bi-fingerprint"></i>
+          <span>CONFIRMACIÓN DE OPERACIÓN • SIGAH ITD</span>
+        </span>
+
+        <div class="texto-wrapper">
+          <h2 class="titulo">{{ modal.titulo }}</h2>
+          <p class="mensaje">{{ modal.mensaje }}</p>
+        </div>
+
+        <!-- Micro-Aviso de Trazabilidad Forense -->
+        <div class="audit- reassurance-strip">
+          <i class="bi bi-lock-fill"></i>
+          <span>Transacción protegida bajo protocolo ACID y bitácora institucional.</span>
+        </div>
+      </div>
+
+      <!-- Pie de Acciones con Jerarquía Visual Clara (Ley de Fitts) -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secundario" (click)="onCancel()">
+          <i class="bi bi-x-circle"></i>
+          <span>Cancelar</span>
+        </button>
+
+        <button type="button" class="btn btn-primary" (click)="onConfirm(modal)">
+          <i class="bi bi-check2-circle"></i>
+          <span>{{ modal.textoBotonConfirmar }}</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ========================================================= -->
+<!-- 3. CAPA DE MODAL DE CARGA (Escáner Óptico Forense)        -->
+<!-- ========================================================= -->
+@if (loadingState$ | async; as loading) {
+  <div class="modal-backdrop intercept-clicks">
+    <div class="modal-content loading-style" (click)="$event.stopPropagation()">
+      <div class="confirm-top-accent"></div>
+
+      <div class="modal-body">
+        <div class="optical-scanner">
+          <i class="bi bi-upc-scan scanner-icon"></i>
+          <div class="scanner-laser"></div>
+        </div>
+
+        <span class="confirm-kicker-pill">
+          <i class="bi bi-cpu-fill"></i>
+          <span>PROCESAMIENTO TRANSACCIONAL EN CURSO</span>
+        </span>
+
+        <div class="texto-wrapper">
+          <h2 class="titulo">{{ loading.titulo }}</h2>
+          <p class="mensaje">{{ loading.mensaje }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ========================================================= -->
+<!-- 4. CAPA DE VENTANA UNDO (8 SEGUNDOS PARA DESHACER)        -->
+<!-- ========================================================= -->
+@if (servicio.accionesUndo().length > 0) {
+  <div class="contenedor-undo-bar" role="status" aria-live="polite">
+    @for (item of servicio.accionesUndo(); track item.id) {
+      <div class="undo-toast-card">
+        <div class="undo-body">
+          <div class="undo-icon"><i class="bi bi-arrow-counterclockwise"></i></div>
+          <div class="undo-textos">
+            <strong>{{ item.titulo }}</strong>
+            <span>{{ item.mensaje }}</span>
+          </div>
+          <div class="undo-acciones">
+            <button
+              type="button"
+              class="btn-undo-revert"
+              (click)="servicio.deshacerAccion(item.id)">
+              Deshacer
+            </button>
+            <button
+              type="button"
+              class="btn-undo-close"
+              title="Aplicar ahora"
+              (click)="servicio.confirmarAccionUndoAhora(item.id)">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+        </div>
+        <div class="undo-progress-track">
+          <div
+            class="undo-progress-fill"
+            [style.animation-duration.ms]="item.duracionMs"></div>
+        </div>
+      </div>
+    }
+  </div>
+}

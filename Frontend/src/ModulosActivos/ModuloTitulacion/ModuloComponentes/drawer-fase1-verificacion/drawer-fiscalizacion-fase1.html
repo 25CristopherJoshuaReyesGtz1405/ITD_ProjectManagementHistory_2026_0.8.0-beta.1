@@ -1,0 +1,482 @@
+<div class="drawer-backdrop" *ngIf="isOpen" (click)="cerrarDrawer()">
+  <aside class="fiscalizacion-drawer" (click)="$event.stopPropagation()">
+
+    <!-- ========================================================= -->
+    <!-- 1. CABECERA ULTRA-PREMIUM CON CONMUTADOR DE EXPEDIENTE    -->
+    <!-- ========================================================= -->
+    <header class="drawer-header">
+      <div class="ambient-glow"></div>
+
+      <div class="header-top-bar">
+        <span class="phase-pill">
+          <span class="pulse-dot"></span>
+          <i class="bi bi-shield-lock-fill"></i>
+          <span>FASE 1 • FISCALIZACIÓN NORMATIVA</span>
+        </span>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="btn-switch-student"
+            *ngIf="tramite"
+            [class.active]="mostrarSelectorExpediente"
+            (click)="toggleSelectorExpediente()">
+            <i class="bi" [ngClass]="mostrarSelectorExpediente ? 'bi-chevron-up' : 'bi-arrow-left-right'"></i>
+            <span>{{ mostrarSelectorExpediente ? 'Ocultar Lista' : 'Cambiar Expediente' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-close-circle"
+            (click)="cerrarDrawer()"
+            [disabled]="guardando"
+            title="Cerrar cajón (Esc)">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Identidad del Sustentante Activo + Anillo SVG de Avance -->
+      @if (tramite) {
+        <div class="active-student-hero" [class.re-animating-hero]="animandoTransicionAlumno">
+          <div class="student-avatar-ring">
+            <span>{{ obtenerIniciales(tramite) }}</span>
+          </div>
+
+          <div class="student-meta">
+            <div class="chips-line">
+              <span class="matricula-chip">{{ tramite.expediente?.numControl }}</span>
+              <span class="folio-chip">{{ tramite.folio }}</span>
+            </div>
+            <h2>{{ obtenerNombrePorTramite(tramite) }}</h2>
+            <p><i class="bi bi-mortarboard-fill"></i> {{ obtenerCarreraLimpia(tramite) }}</p>
+          </div>
+
+          <div class="progress-ring-widget" title="Porcentaje de requisitos verificados">
+            <svg width="56" height="56" viewBox="0 0 56 56">
+              <circle class="ring-bg" cx="28" cy="28" r="22"></circle>
+              <circle
+                class="ring-fill"
+                cx="28"
+                cy="28"
+                r="22"
+                [style.strokeDashoffset]="strokeDashoffsetAnillo">
+              </circle>
+            </svg>
+            <div class="ring-text">
+              <strong>{{ totalRequisitosMarcados }}/10</strong>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <!-- Encabezado cuando aún no se ha seleccionado un expediente -->
+        <div class="empty-header-intro">
+          <h2>Selecciona un Expediente en Fase 1</h2>
+          <p>Marca con el checkbox el expediente que deseas fiscalizar o inicia un nuevo protocolo de titulación</p>
+        </div>
+      }
+
+      <!-- Cinta Horizontal de Cambio Rápido en 1 Clic (Quick-Queue) -->
+      @if (tramite && colaFase1Rapida.length > 1 && !mostrarSelectorExpediente) {
+        <div class="quick-queue-strip custom-scroll">
+          <span class="queue-lbl">En cola Fase 1:</span>
+          <button
+            type="button"
+            class="queue-chip"
+            *ngFor="let item of colaFase1Rapida"
+            [class.active]="tramite?.idTramite === item.idTramite"
+            (click)="seleccionarTramiteDesdeDrawer(item)">
+            <strong>{{ item.expediente?.numControl }}</strong>
+            <span>{{ obtenerNombrePorTramite(item).split(' ')[0] }}</span>
+          </button>
+        </div>
+      }
+
+      <!-- PANEL DESPLEGABLE INTERNO: BUSCADOR RÁPIDO CUANDO YA HAY ALUMNO ACTIVO -->
+      @if (tramite && mostrarSelectorExpediente) {
+        <div class="in-drawer-selector-panel animate-expand">
+          <div class="selector-search-row">
+            <div class="search-input-box">
+              <i class="bi bi-search"></i>
+              <input
+                type="text"
+                placeholder="Filtrar por número de control o nombre del egresado..."
+                [(ngModel)]="terminoBusquedaInterna"
+                autocomplete="off" />
+            </div>
+
+            <div class="selector-filter-tabs">
+              <button
+                type="button"
+                [class.active]="filtroRapidoSelector === 'FASE_1'"
+                (click)="filtroRapidoSelector = 'FASE_1'">
+                Fase 1 ({{ colaFase1Rapida.length }})
+              </button>
+              <button
+                type="button"
+                [class.active]="filtroRapidoSelector === 'TODOS'"
+                (click)="filtroRapidoSelector = 'TODOS'">
+                Todos ({{ listaTramitesDisponibles.length }})
+              </button>
+            </div>
+          </div>
+
+          <div class="selector-results-list custom-scroll">
+            @if (tramitesFiltradosEnSelector.length > 0) {
+              <div
+                class="selector-option-card"
+                *ngFor="let item of tramitesFiltradosEnSelector"
+                [class.selected]="tramite?.idTramite === item.idTramite"
+                (click)="seleccionarTramiteDesdeDrawer(item)">
+                <div class="opt-avatar">{{ obtenerIniciales(item) }}</div>
+                <div class="opt-texts">
+                  <div class="opt-top">
+                    <strong>{{ item.expediente?.numControl }}</strong>
+                    <span class="opt-status">{{ item.estatusActual }}</span>
+                  </div>
+                  <span class="opt-name">{{ obtenerNombrePorTramite(item) }}</span>
+                </div>
+                <div class="opt-progress">{{ item.progresoPorcentaje }}%</div>
+              </div>
+            } @else {
+              <div class="selector-empty">
+                <p>No hay trámites activos con ese criterio.</p>
+                <button type="button" class="btn-new-gk" (click)="irANuevoGatekeeper()">
+                  <i class="bi bi-plus-circle-fill"></i> Iniciar Nuevo Trámite
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2A. VISTA DE SELECCIÓN CON CHECKBOX (SI NO HAY EXPEDIENTE)-->
+    <!-- ========================================================= -->
+    @if (!tramite) {
+      <div class="drawer-body custom-scroll">
+        <div class="unselected-selection-stage">
+          <div class="stage-search-bar">
+            <div class="search-input-box">
+              <i class="bi bi-search"></i>
+              <input
+                type="text"
+                placeholder="Buscar expediente en Fase 1 por matrícula o nombre..."
+                [(ngModel)]="terminoBusquedaInterna" />
+            </div>
+
+            <button type="button" class="btn-new-gk-outline" (click)="irANuevoGatekeeper()">
+              <i class="bi bi-mortarboard-fill"></i>
+              <span>Nuevo Trámite</span>
+            </button>
+          </div>
+
+          @if (colaFase1Rapida.length > 0) {
+            <div class="checkbox-candidates-list">
+              <div
+                class="checkbox-candidate-card"
+                *ngFor="let item of tramitesFiltradosEnSelector"
+                [class.checked]="idTramiteMarcadoCheckbox === item.idTramite"
+                (click)="toggleCheckboxCandidato(item, $event)">
+
+                <button
+                  type="button"
+                  class="cand-check-btn"
+                  [class.active]="idTramiteMarcadoCheckbox === item.idTramite">
+                  <i
+                    class="bi"
+                    [ngClass]="
+                      idTramiteMarcadoCheckbox === item.idTramite
+                        ? 'bi-check-square-fill'
+                        : 'bi-square'
+                    ">
+                  </i>
+                </button>
+
+                <div class="cand-avatar">{{ obtenerIniciales(item) }}</div>
+
+                <div class="cand-details">
+                  <div class="top-row">
+                    <strong>{{ item.expediente?.numControl }}</strong>
+                    <span class="folio-tag">{{ item.folio }}</span>
+                  </div>
+                  <h4>{{ obtenerNombrePorTramite(item) }}</h4>
+                  <small>{{ obtenerCarreraLimpia(item) }}</small>
+                </div>
+
+                <span class="stage-pill">{{ item.progresoPorcentaje }}%</span>
+              </div>
+            </div>
+          } @else {
+            <!-- Estado Vacío Premium cuando no hay ningún expediente en Fase 1 -->
+            <div class="empty-fase1-card">
+              <div class="empty-icon-ring">
+                <i class="bi bi-folder-plus"></i>
+              </div>
+              <h3>No hay expedientes pendientes en Fase 1</h3>
+              <p>
+                Todos los trámites actuales ya fueron promovidos a la Fase 2 (No Inconveniencia) o aún no se ha registrado una nueva solicitud.
+              </p>
+              <button type="button" class="btn-new-gk" (click)="irANuevoGatekeeper()">
+                <i class="bi bi-plus-circle-fill"></i>
+                <span>Iniciar Nuevo Trámite de Titulación</span>
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+
+      <footer class="drawer-footer">
+        <button type="button" class="btn-ghost" (click)="cerrarDrawer()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="btn-guinda"
+          [disabled]="!idTramiteMarcadoCheckbox"
+          (click)="confirmarSeleccionPorCheckbox()">
+          <i class="bi bi-check2-square"></i>
+          <span>Cargar Expediente Seleccionado</span>
+        </button>
+      </footer>
+    }
+
+    <!-- ========================================================= -->
+    <!-- 2B. CUERPO DE AUDITORÍA (CUANDO YA HAY EXPEDIENTE ACTIVO) -->
+    <!-- ========================================================= -->
+    @if (tramite) {
+      <div class="drawer-body custom-scroll" [class.re-animating-body]="animandoTransicionAlumno">
+
+        <div class="quick-assist-bar stagger-item item-1">
+          <button type="button" class="btn-assist visor-btn" (click)="solicitarAperturaVisor360()">
+            <i class="bi bi-layout-sidebar-inset-reverse"></i>
+            <span>Inspeccionar Bóveda PDF</span>
+          </button>
+
+          <button type="button" class="btn-assist checkall-btn" (click)="marcarTodoVerificado()">
+            <i class="bi bi-check2-all"></i>
+            <span>Acreditar 10 Puntos</span>
+          </button>
+        </div>
+
+        <!-- TARJETA 1: DETECTOR CRONOLÓGICO ANTI-INVASIÓN DE CICLOS -->
+        <section class="audit-section-card stagger-item item-2" [class.card-error]="existeInvasionDeCiclos">
+          <div class="sec-header">
+            <div class="sec-icon"><i class="bi bi-calendar-range-fill"></i></div>
+            <div class="sec-titles">
+              <h4>Prevención Legal Anti-Invasión de Ciclos</h4>
+              <p>Comprobación cronológica: Término de Bachillerato &lt; Ingreso al ITD</p>
+            </div>
+          </div>
+
+          <div class="timeline-dates-comparator">
+            <div class="date-node">
+              <label>Egreso de Bachillerato</label>
+              <input type="date" [(ngModel)]="formFase1.fechaTerminoPrepa" />
+            </div>
+
+            <div class="timeline-connector" [class.invalid]="existeInvasionDeCiclos">
+              <span class="days-badge">
+                {{ existeInvasionDeCiclos ? '¡INVASIÓN!' : '+' + diasDiferenciaCiclos + ' días' }}
+              </span>
+              <div class="connector-line"></div>
+              <i class="bi" [ngClass]="existeInvasionDeCiclos ? 'bi-x-octagon-fill' : 'bi-arrow-right-circle-fill'"></i>
+            </div>
+
+            <div class="date-node">
+              <label>Ingreso Oficial al ITD</label>
+              <input type="date" [(ngModel)]="formFase1.fechaIngresoItd" />
+            </div>
+          </div>
+
+          <div class="verdict-banner" [ngClass]="existeInvasionDeCiclos ? 'verdict-danger' : 'verdict-ok'">
+            <i class="bi" [ngClass]="existeInvasionDeCiclos ? 'bi-shield-fill-exclamation' : 'bi-shield-fill-check'"></i>
+            <span>
+              {{
+                existeInvasionDeCiclos
+                  ? 'BLOQUEO NORMATIVO: La fecha de terminación del bachillerato invade el ciclo de ingreso al Instituto Tecnológico.'
+                  : 'Sucesión Académica Legalmente Válida: Sin invasión de ciclos escolares.'
+              }}
+            </span>
+          </div>
+        </section>
+
+        <!-- TARJETA 2: HISTORIAL ACADÉMICO E IDENTIDAD OFICIAL -->
+        <section class="audit-section-card stagger-item item-3">
+          <div class="sec-header">
+            <div class="sec-icon"><i class="bi bi-person-vcard-fill"></i></div>
+            <div class="sec-titles">
+              <h4>Auditoría del Historial Académico e Identidad</h4>
+              <p>Cotejo de documentos originales y 100% de créditos del plan de estudios</p>
+            </div>
+          </div>
+
+          <div class="tactile-checks-list">
+            <div
+              class="tactile-check-card"
+              [class.checked]="formFase1.tieneActaNacimiento"
+              (click)="formFase1.tieneActaNacimiento = !formFase1.tieneActaNacimiento">
+              <div class="custom-check-indicator">
+                <i class="bi bi-check-lg" *ngIf="formFase1.tieneActaNacimiento"></i>
+              </div>
+              <div class="check-info">
+                <strong>Acta de Nacimiento (Formato QR) y CURP</strong>
+              </div>
+              <span class="status-tag">{{ formFase1.tieneActaNacimiento ? 'Cotejado' : 'Pendiente' }}</span>
+            </div>
+
+            <div
+              class="tactile-check-card"
+              [class.checked]="formFase1.tieneCertificadoPrepa"
+              (click)="formFase1.tieneCertificadoPrepa = !formFase1.tieneCertificadoPrepa">
+              <div class="custom-check-indicator">
+                <i class="bi bi-check-lg" *ngIf="formFase1.tieneCertificadoPrepa"></i>
+              </div>
+              <div class="check-info">
+                <strong>Certificado de Bachillerato Legalizado</strong>
+              </div>
+              <span class="status-tag">{{ formFase1.tieneCertificadoPrepa ? 'Cotejado' : 'Pendiente' }}</span>
+            </div>
+
+            <div
+              class="tactile-check-card"
+              [class.checked]="formFase1.tieneCertificadoLicenciatura"
+              (click)="formFase1.tieneCertificadoLicenciatura = !formFase1.tieneCertificadoLicenciatura">
+              <div class="custom-check-indicator">
+                <i class="bi bi-check-lg" *ngIf="formFase1.tieneCertificadoLicenciatura"></i>
+              </div>
+              <div class="check-info">
+                <strong>Kardex y Certificado de Licenciatura (100% Créditos)</strong>
+              </div>
+              <span class="status-tag">{{ formFase1.tieneCertificadoLicenciatura ? 'Cotejado' : 'Pendiente' }}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- TARJETA 3: LIBERACIONES CO-CURRICULARES Y VINCULACIÓN -->
+        <section class="audit-section-card stagger-item item-4">
+          <div class="sec-header">
+            <div class="sec-icon"><i class="bi bi-award-fill"></i></div>
+            <div class="sec-titles">
+              <h4>Liberaciones Co-curriculares y Vinculación</h4>
+              <p>Constancias oficiales validadas por las jefaturas correspondientes</p>
+            </div>
+          </div>
+
+          <div class="tactile-checks-grid-2">
+            <div
+              class="tactile-check-card compact"
+              [class.checked]="formFase1.servicioSocial"
+              (click)="formFase1.servicioSocial = !formFase1.servicioSocial">
+              <div class="custom-check-indicator">
+                <i class="bi bi-check-lg" *ngIf="formFase1.servicioSocial"></i>
+              </div>
+              <div class="check-info">
+                <strong>Servicio Social</strong>
+              </div>
+            </div>
+
+            <div
+              class="tactile-check-card compact"
+              [class.checked]="formFase1.residenciaProfesional"
+              (click)="formFase1.residenciaProfesional = !formFase1.residenciaProfesional">
+              <div class="custom-check-indicator">
+                <i class="bi bi-check-lg" *ngIf="formFase1.residenciaProfesional"></i>
+              </div>
+              <div class="check-info">
+                <strong>Residencia Profesional</strong>
+              </div>
+            </div>
+
+            <div
+              class="tactile-check-card compact"
+              [class.checked]="formFase1.inglesB1"
+              (click)="formFase1.inglesB1 = !formFase1.inglesB1">
+              <div class="custom-check-indicator">
+                <i class="bi bi-check-lg" *ngIf="formFase1.inglesB1"></i>
+              </div>
+              <div class="check-info">
+                <strong>Lengua Extranjera (B1)</strong>
+              </div>
+            </div>
+
+            <div
+              class="tactile-check-card compact"
+              [class.checked]="formFase1.actividadesComplementarias"
+              (click)="formFase1.actividadesComplementarias = !formFase1.actividadesComplementarias">
+              <div class="custom-check-indicator">
+                <i class="bi bi-check-lg" *ngIf="formFase1.actividadesComplementarias"></i>
+              </div>
+              <div class="check-info">
+                <strong>Créditos Complementarios</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TARJETA 4: GESTIÓN DEL FORMATO DE NO ADEUDO -->
+        <section class="audit-section-card stagger-item item-5">
+          <div class="sec-header">
+            <div class="sec-icon"><i class="bi bi-patch-check-fill"></i></div>
+            <div class="sec-titles">
+              <h4>Formato Institucional de No Adeudo</h4>
+              <p>Liberación de pasivos en laboratorios, biblioteca y finanzas</p>
+            </div>
+          </div>
+
+          <div class="tactile-checks-grid-3">
+            <div
+              class="tactile-check-card pill-mode"
+              [class.checked]="formFase1.noAdeudoLaboratorios"
+              (click)="formFase1.noAdeudoLaboratorios = !formFase1.noAdeudoLaboratorios">
+              <i class="bi" [ngClass]="formFase1.noAdeudoLaboratorios ? 'bi-check-circle-fill' : 'bi-tools'"></i>
+              <span>Laboratorios y Talleres</span>
+            </div>
+
+            <div
+              class="tactile-check-card pill-mode"
+              [class.checked]="formFase1.noAdeudoBiblioteca"
+              (click)="formFase1.noAdeudoBiblioteca = !formFase1.noAdeudoBiblioteca">
+              <i class="bi" [ngClass]="formFase1.noAdeudoBiblioteca ? 'bi-check-circle-fill' : 'bi-book-half'"></i>
+              <span>Centro de Información</span>
+            </div>
+
+            <div
+              class="tactile-check-card pill-mode"
+              [class.checked]="formFase1.noAdeudoFinanzas"
+              (click)="formFase1.noAdeudoFinanzas = !formFase1.noAdeudoFinanzas">
+              <i class="bi" [ngClass]="formFase1.noAdeudoFinanzas ? 'bi-check-circle-fill' : 'bi-cash-coin'"></i>
+              <span>Recursos Financieros</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 3. PIE TRANSACCIONAL DEL DRAWER -->
+      <footer class="drawer-footer">
+        <button type="button" class="btn-ghost" (click)="cerrarDrawer()" [disabled]="guardando">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="btn-guinda"
+          [disabled]="existeInvasionDeCiclos || guardando"
+          (click)="guardarYPromoverFase1()">
+          <i class="bi" [ngClass]="guardando ? 'bi-arrow-repeat spin-icon' : 'bi-shield-fill-check'"></i>
+          <span>
+            {{
+              puedePromoverAFase2
+                ? 'Aprobar 10/10 y Promover a Fase 2 (No Inconveniencia)'
+                : 'Guardar Avance Parcial (' + totalRequisitosMarcados + '/10)'
+            }}
+          </span>
+        </button>
+      </footer>
+    }
+
+  </aside>
+</div>

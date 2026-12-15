@@ -1,0 +1,102 @@
+name: sigah-itd
+
+services:
+  sigah-postgres:
+    image: postgres:15-alpine
+    container_name: sigah_postgres_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres_root_itd}
+      POSTGRES_DB: ${DB_NAME:-sigah_itd}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata_sigah:/var/lib/postgresql/data
+      - ./Backend/docker/postgres:/docker-entrypoint-initdb.d:ro
+    networks:
+      - sigah_internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-sigah_itd}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sigah-redis:
+    image: redis:7-alpine
+    container_name: sigah_redis_queue
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata_sigah:/data
+    networks:
+      - sigah_internal_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sigah-backend:
+    build:
+      context: ./Backend
+      dockerfile: dockerFile
+    container_name: sigah_api_v3
+    restart: unless-stopped
+    depends_on:
+      sigah-postgres:
+        condition: service_healthy
+      sigah-redis:
+        condition: service_healthy
+    env_file:
+      - ./Backend/.env
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: sigah-postgres
+      DB_PORT: 5432
+      REDIS_HOST: sigah-redis
+      REDIS_PORT: 6379
+      STORAGE_TEMP_PATH: /usr/src/app/temp_uploads
+      STORAGE_HOT_PATH: /usr/src/app/boveda_local_itd
+      STORAGE_COLD_PATH: /usr/src/app/boveda_fria_itd
+      FIREBASE_CREDENTIALS_PATH: /usr/src/app/secrets/FirebaseServiceAccount.json
+      GOOGLE_DRIVE_CREDENTIALS_PATH: /usr/src/app/secrets/FirebaseServiceAccount.json
+      PG_BACKUP_DOCKER_CONTAINER: sigah_postgres_db
+      BACKUP_DIR: /usr/src/app/backups
+    volumes:
+      - ./Backend/boveda_local_itd:/usr/src/app/boveda_local_itd
+      - ./Backend/boveda_fria_itd:/usr/src/app/boveda_fria_itd
+      - ./Backend/temp_uploads:/usr/src/app/temp_uploads
+      - ./Backend/backups:/usr/src/app/backups
+      - ./Backend/src/AutenticacionActiva/ConfiguracionActiva/FirebaseServiceAccount.json:/usr/src/app/secrets/FirebaseServiceAccount.json:ro
+    networks:
+      - sigah_internal_net
+
+  sigah-frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: sigah_web_nginx
+    restart: unless-stopped
+    depends_on:
+      sigah-backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    networks:
+      - sigah_internal_net
+
+volumes:
+  pgdata_sigah:
+    external: true
+    name: backend_pgdata_sigah
+  redisdata_sigah:
+
+networks:
+  sigah_internal_net:
+    driver: bridge

@@ -1,0 +1,204 @@
+<div class="acta-backdrop" *ngIf="isOpen" (click)="cerrarModal()">
+  <aside class="acta-modal-card" (click)="$event.stopPropagation()">
+
+    <!-- ========================================================= -->
+    <!-- 1. CABECERA EXCLUSIVA DEL SUSTENTANTE                     -->
+    <!-- ========================================================= -->
+    <header class="am-header">
+      <div class="am-identity">
+        <div class="avatar-ring">{{ obtenerIniciales() }}</div>
+        <div class="am-texts">
+          <div class="top-chips">
+            <span class="chip-gold">LIBRO OFICIAL DE ACTAS PROFESIONALES</span>
+            <span class="chip-mat">{{ tramite?.expediente?.numControl }}</span>
+          </div>
+          <h2>{{ obtenerNombreTitular() }}</h2>
+          <p>{{ obtenerCarreraLimpia() }}</p>
+        </div>
+      </div>
+
+      <div class="am-header-actions">
+        <button
+          type="button"
+          class="btn-autofoliar"
+          (click)="autoGenerarFoliadoConsecutivo()"
+          title="Generar Foja y Número de Acta automáticamente">
+          <i class="bi bi-magic"></i>
+          <span>Auto-Foliar</span>
+        </button>
+
+        <button type="button" class="btn-close-circle" (click)="cerrarModal()" [disabled]="guardando">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. LIENZO INTERACTIVO: VISTA PREVIA DE FOJA + FORMULARIO  -->
+    <!-- ========================================================= -->
+    <main class="am-body custom-scroll" *ngIf="tramite">
+      <div class="am-split-workspace">
+
+        <!-- COLUMNA IZQUIERDA: HOJA INTERACTIVA DEL LIBRO DE ACTAS EN VIVO -->
+        <div class="live-foja-preview-column stagger-1">
+          <div class="foja-paper-sheet" [class.pulse-sheet]="animandoFojaPreview">
+            <div class="foja-spine"></div>
+
+            <div class="foja-top-seal">
+              <div class="seal-circle">ITD</div>
+              <div class="seal-texts">
+                <strong>TECNOLÓGICO NACIONAL DE MÉXICO</strong>
+                <span>LIBRO DE ACTAS DE EXAMEN PROFESIONAL</span>
+              </div>
+            </div>
+
+            <div class="foja-badges-bar">
+              <div class="f-badge" [class.highlight]="campoEnfocado === 'LIBRO'">
+                <small>LIBRO</small>
+                <strong>{{ formActa.libroNumero || 'S/N' }}</strong>
+              </div>
+              <div class="f-badge" [class.highlight]="campoEnfocado === 'FOJA'">
+                <small>FOJA</small>
+                <strong>{{ formActa.fojaNumero || 'S/N' }}</strong>
+              </div>
+              <div class="f-badge" [class.highlight]="campoEnfocado === 'ACTA'">
+                <small>ACTA NO.</small>
+                <strong>{{ formActa.numeroActa || 'S/N' }}</strong>
+              </div>
+            </div>
+
+            <div class="foja-student-box">
+              <span class="fs-lbl">SUSTENTANTE TITULADO(A)</span>
+              <h4>{{ obtenerNombreTitular() }}</h4>
+              <small>{{ tramite.expediente?.numControl }} • {{ obtenerCarreraLimpia() }}</small>
+            </div>
+
+            <div class="foja-jury-summary">
+              <div class="fj-row">
+                <span>Presidente:</span>
+                <strong>{{ tramite.pagosConciliados?.presidenteNombre || 'Dr. Marco Antonio Gurrola' }}</strong>
+              </div>
+              <div class="fj-row">
+                <span>Secretario:</span>
+                <strong>{{ tramite.pagosConciliados?.secretarioNombre || 'M.C. Claudia Elena Vázquez' }}</strong>
+              </div>
+              <div class="fj-row">
+                <span>Vocal:</span>
+                <strong>{{ tramite.pagosConciliados?.vocalNombre || 'Ing. Roberto Carlos Salinas' }}</strong>
+              </div>
+            </div>
+
+            <div class="foja-footer-stamps">
+              <div class="stamp-pill" [class.highlight]="campoEnfocado === 'TITULO'">
+                <i class="bi bi-award-fill"></i>
+                <span>Folio Título: <strong>{{ formActa.folioTitulo || 'Pendiente' }}</strong></span>
+              </div>
+              <div class="stamp-pill" *ngIf="formActa.cedulaProfesional" [class.highlight]="campoEnfocado === 'CEDULA'">
+                <i class="bi bi-patch-check-fill"></i>
+                <span>Cédula SEP: <strong>{{ formActa.cedulaProfesional }}</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: CONTROLES TÁCTILES DE ASENTAMIENTO -->
+        <div class="foja-controls-column">
+
+          <!-- Selector rápido de Libro Oficial -->
+          <div class="presets-bar stagger-1">
+            <span class="preset-lbl">LIBROS ACTIVOS EN BÓVEDA:</span>
+            <div class="preset-chips">
+              <button
+                type="button"
+                class="preset-chip"
+                *ngFor="let lib of librosSugeridos"
+                [class.active]="formActa.libroNumero === lib"
+                (click)="seleccionarLibroPreset(lib)">
+                <i class="bi bi-journal-bookmark-fill"></i>
+                <span>{{ lib }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="fields-grid">
+            <div class="tactile-field-card stagger-2">
+              <label><i class="bi bi-book-half"></i> Número de Libro Oficial *</label>
+              <input
+                type="text"
+                placeholder="Ej. L-2026-IV"
+                [(ngModel)]="formActa.libroNumero"
+                (focus)="campoEnfocado = 'LIBRO'"
+                (blur)="campoEnfocado = null" />
+            </div>
+
+            <div class="tactile-field-card stagger-2">
+              <label><i class="bi bi-file-earmark-ruled"></i> Número de Foja *</label>
+              <input
+                type="text"
+                placeholder="Ej. FJ-0142"
+                [(ngModel)]="formActa.fojaNumero"
+                (focus)="campoEnfocado = 'FOJA'"
+                (blur)="campoEnfocado = null" />
+            </div>
+
+            <div class="tactile-field-card stagger-3">
+              <label><i class="bi bi-hash"></i> Número de Acta Profesional</label>
+              <input
+                type="text"
+                placeholder="Ej. ACTA-2026-089"
+                [(ngModel)]="formActa.numeroActa"
+                (focus)="campoEnfocado = 'ACTA'"
+                (blur)="campoEnfocado = null" />
+            </div>
+
+            <div class="tactile-field-card stagger-3">
+              <label><i class="bi bi-calendar-check"></i> Fecha de Asentamiento</label>
+              <input type="date" [(ngModel)]="formActa.fechaRegistro" />
+            </div>
+
+            <div class="tactile-field-card stagger-4">
+              <label><i class="bi bi-award"></i> Folio de Título Profesional</label>
+              <input
+                type="text"
+                placeholder="Ej. TIT-ITD-2026-0042"
+                [(ngModel)]="formActa.folioTitulo"
+                (focus)="campoEnfocado = 'TITULO'"
+                (blur)="campoEnfocado = null" />
+            </div>
+
+            <div class="tactile-field-card stagger-4">
+              <label><i class="bi bi-patch-check"></i> Cédula Profesional SEP (Opcional)</label>
+              <input
+                type="text"
+                placeholder="8 dígitos oficiales..."
+                [(ngModel)]="formActa.cedulaProfesional"
+                (focus)="campoEnfocado = 'CEDULA'"
+                (blur)="campoEnfocado = null" />
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 3. PIE CON TRANSICIÓN FLUIDA                              -->
+    <!-- ========================================================= -->
+    <footer class="am-footer">
+      <button type="button" class="btn-ghost" (click)="cerrarModal()" [disabled]="guardando">
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn-guinda"
+        [disabled]="guardando || !formActa.libroNumero.trim() || !formActa.fojaNumero.trim()"
+        (click)="guardarAsentamientoActa()">
+        <i class="bi" [ngClass]="guardando ? 'bi-arrow-repeat spin-icon' : 'bi-journal-check'"></i>
+        <span>{{ guardando ? 'Asentando en Libro...' : 'Asentar Foja y Guardar en Libro de Actas' }}</span>
+      </button>
+    </footer>
+
+  </aside>
+</div>

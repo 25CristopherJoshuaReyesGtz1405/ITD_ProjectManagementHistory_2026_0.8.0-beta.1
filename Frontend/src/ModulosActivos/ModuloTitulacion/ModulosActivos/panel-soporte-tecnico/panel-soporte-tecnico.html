@@ -1,0 +1,405 @@
+<div class="dashboard-page custom-scroll">
+
+  <!-- 1. ENCABEZADO EXCLUSIVO DE SOPORTE PARA TITULACIÓN -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <span class="badge-date">
+        <i class="bi bi-calendar3"></i>
+        <span>{{ today | date: "EEEE, dd 'De' MMMM" }}</span>
+      </span>
+
+      <h1 class="titulo-principal">
+        Soporte Técnico y Mesa de Ayuda de Titulación
+      </h1>
+      <p class="subtitulo">
+        Canal Directo en Tiempo Real (WebSockets) con el Administrador del Sistema • Especializado en Fiscalización, Constancias 006-02 y Libro de Actas
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi bi-mortarboard-fill"></i>
+        </div>
+        <p>
+          <strong>Hola, {{ nombreOperadorActual.split(' ')[0] }}:</strong> Si necesitas corregir un trámite de titulación, liberar una validación de CURP en RENAPO o ajustar una foja en el Libro de Actas, envíanos un mensaje aquí; el Administrador recibe tu solicitud con la etiqueta <strong>[TITULACIÓN]</strong> en tiempo real.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. CUADRÍCULA DE 4 KPIs -->
+  <section class="kpi-grid">
+    <app-tarjeta-stadistic
+      titulo="Tickets de Titulación"
+      [valor]="ticketsActivosCount"
+      tendenciaTexto="Atención en vivo WebSocket"
+      icono="bi-chat-heart-fill"
+      claseFondoIcono="bg-guinda-light"
+      claseColorIcono="text-guinda"
+      iconoMarcaAgua="bi-headset"
+      delayAnimacion="delay-100">
+    </app-tarjeta-stadistic>
+
+    <app-tarjeta-stadistic
+      titulo="Tiempo de Respuesta"
+      valor="En Vivo"
+      tendenciaTexto="Conexión directa con Admin"
+      icono="bi-lightning-charge-fill"
+      claseFondoIcono="bg-gold-light"
+      claseColorIcono="text-warning"
+      iconoMarcaAgua="bi-stopwatch"
+      delayAnimacion="delay-200">
+    </app-tarjeta-stadistic>
+
+    <app-tarjeta-stadistic
+      titulo="Nodos de Titulación"
+      valor="100%"
+      [tendenciaTexto]="'Latencia media: ' + latenciaPromedioMs + ' ms'"
+      icono="bi-heart-pulse-fill"
+      claseFondoIcono="bg-blue-light"
+      claseColorIcono="text-blue"
+      iconoMarcaAgua="bi-hdd-network"
+      delayAnimacion="delay-300">
+    </app-tarjeta-stadistic>
+
+    <app-tarjeta-stadistic
+      titulo="Casos Resueltos"
+      [valor]="ticketsResueltosCount"
+      tendenciaTexto="Continuidad operativa ITD"
+      icono="bi-patch-check-fill"
+      claseFondoIcono="bg-purple-light"
+      claseColorIcono="text-purple"
+      iconoMarcaAgua="bi-shield-check"
+      delayAnimacion="delay-400">
+    </app-tarjeta-stadistic>
+  </section>
+
+  <!-- 3. LAYOUT MAESTRO (2.35fr Izquierda / 1fr Derecha) -->
+  <div class="main-layout">
+
+    <!-- COLUMNA IZQUIERDA: FORMULARIO DE TITULACIÓN + CHAT WEBSOCKET -->
+    <div class="col-primary">
+
+      <div class="toolbar-section animate-slide-up delay-300">
+        <div class="toolbar-top">
+          <div class="mode-switcher-pills">
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="vistaActiva === 'NUEVO_REPORTE'"
+              (click)="vistaActiva = 'NUEVO_REPORTE'">
+              <i class="bi bi-plus-circle-fill"></i>
+              <span>Levantar Reporte de Titulación</span>
+            </button>
+
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="vistaActiva === 'MIS_TICKETS'"
+              (click)="vistaActiva = 'MIS_TICKETS'">
+              <i class="bi bi-chat-dots-fill"></i>
+              <span>Chat con el Administrador ({{ misTickets.length }})</span>
+            </button>
+          </div>
+
+          <div class="admin-online-pill">
+            <span class="online-dot"></span>
+            <span>WebSocket Admin Conectado</span>
+          </div>
+        </div>
+
+        <!-- Atajos Rápidos Exclusivos de Titulación -->
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Atajos Titulación:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              (click)="seleccionarPlantillaRapida('PADRON_EXPEDIENTES', 'Apoyo con validación de CURP en RENAPO o corrección de nombres')">
+              <i class="bi bi-fingerprint text-guinda"></i>
+              <span>CURP / RENAPO</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              (click)="seleccionarPlantillaRapida('PADRON_EXPEDIENTES', 'Ajuste en Constancia de No Inconveniencia (006-02) o modalidad')">
+              <i class="bi bi-file-earmark-check text-warning"></i>
+              <span>Constancia 006-02</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              (click)="seleccionarPlantillaRapida('PRESTAMOS_OTP', 'Corrección de Foja, Libro de Actas o asignación de Jurado Sinodal')">
+              <i class="bi bi-journal-bookmark-fill text-blue"></i>
+              <span>Sínodo y Libro de Actas</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              (click)="seleccionarPlantillaRapida('SUGERENCIA_MEJora', 'Propuesta de mejora para el módulo de Titulación Integral')">
+              <i class="bi bi-stars text-success"></i>
+              <span>Sugerencia de Mejora</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA 1: NUEVO REPORTE DE TITULACIÓN -->
+      @if (vistaActiva === 'NUEVO_REPORTE') {
+        <article class="widget-card animate-slide-up delay-400">
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>¿En qué etapa de Titulación necesitas apoyo?</h3>
+              <p>Tu reporte llegará identificado como coordinación de Titulación al panel del Administrador.</p>
+            </div>
+          </div>
+
+          <div class="widget-body">
+            <div class="support-form-grid">
+              <div class="form-group-box">
+                <label class="field-lbl">1. Etapa o Función de Titulación</label>
+                <select class="glass-select" [(ngModel)]="formReporte.categoria">
+                  <option value="PADRON_EXPEDIENTES">Fase 1 y 2: Fiscalización, CURP RENAPO y Constancia 006-02</option>
+                  <option value="PRESTAMOS_OTP">Fase 3: Jurado Sinodal, Libro de Actas y Títulos Históricos</option>
+                  <option value="ESCANER_OCR">Impresión PDFMake (Membretes ISO) y Escáner OCR</option>
+                  <option value="RED_BOVEDA">Conciliación CSV en BullMQ y Base de Datos</option>
+                  <option value="SUGERENCIA_MEJora">Propuesta de Mejora Continua para Titulación</option>
+                </select>
+              </div>
+
+              <div class="form-group-box">
+                <label class="field-lbl">2. Nivel de Prioridad</label>
+                <div class="priority-pills-row">
+                  <button
+                    type="button"
+                    class="prio-btn"
+                    [class.active-low]="formReporte.prioridad === 'BAJA'"
+                    (click)="formReporte.prioridad = 'BAJA'">
+                    <span>Consulta</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="prio-btn"
+                    [class.active-med]="formReporte.prioridad === 'MEDIA'"
+                    (click)="formReporte.prioridad = 'MEDIA'">
+                    <span>Normal</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="prio-btn"
+                    [class.active-high]="formReporte.prioridad === 'ALTA'"
+                    (click)="formReporte.prioridad = 'ALTA'">
+                    <span>Prioritario</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="prio-btn"
+                    [class.active-urg]="formReporte.prioridad === 'URGENTE'"
+                    (click)="formReporte.prioridad = 'URGENTE'">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>Acto en Curso</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group-box full-span">
+                <label class="field-lbl">3. Asunto o Matrícula del Sustentante</label>
+                <input
+                  type="text"
+                  class="glass-input"
+                  placeholder="Ej. Ajuste de foja en Libro L-2026-IV para la matrícula 22040123..."
+                  [(ngModel)]="formReporte.asunto" />
+              </div>
+
+              <div class="form-group-box full-span">
+                <label class="field-lbl">4. Descripción de la Solicitud</label>
+                <textarea
+                  rows="4"
+                  class="glass-textarea"
+                  placeholder="Indica los detalles del trámite, número de control o ajuste requerido..."
+                  [(ngModel)]="formReporte.descripcion">
+                </textarea>
+              </div>
+            </div>
+
+            <div class="form-footer-actions">
+              <button
+                type="button"
+                class="btn-guinda shadow-btn"
+                [disabled]="enviandoTicket"
+                (click)="enviarNuevoReporte()">
+                <i class="bi" [ngClass]="enviandoTicket ? 'bi-arrow-repeat spin-icon' : 'bi-send-check-fill'"></i>
+                <span>{{ enviandoTicket ? 'Enviando por WebSocket...' : 'Enviar Reporte al Administrador' }}</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+
+      <!-- VISTA 2: CHAT EN TIEMPO REAL CON EL ADMINISTRADOR -->
+      @if (vistaActiva === 'MIS_TICKETS') {
+        <article class="widget-card animate-slide-up delay-400">
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>Mis Tickets de Titulación y Chat en Vivo</h3>
+              <p>Conversación en tiempo real mediante WebSockets con el Administrador</p>
+            </div>
+
+            <div class="ticket-filter-mini">
+              <button type="button" class="mini-pill" [class.active]="filtroEstadoTicket === 'TODOS'" (click)="filtroEstadoTicket = 'TODOS'">Todos</button>
+              <button type="button" class="mini-pill" [class.active]="filtroEstadoTicket === 'ACTIVOS'" (click)="filtroEstadoTicket = 'ACTIVOS'">Activos</button>
+              <button type="button" class="mini-pill" [class.active]="filtroEstadoTicket === 'RESUELTOS'" (click)="filtroEstadoTicket = 'RESUELTOS'">Resueltos</button>
+            </div>
+          </div>
+
+          <div class="widget-body">
+            <div class="helpdesk-split-view">
+              <div class="tickets-list-column custom-scroll">
+                <div
+                  class="ticket-item-card"
+                  *ngFor="let t of ticketsFiltrados"
+                  [class.active]="ticketSeleccionado?.idTicket === t.idTicket"
+                  (click)="seleccionarTicketParaChat(t)">
+                  <div class="tck-top">
+                    <span class="tck-folio">{{ t.folio }}</span>
+                    <span
+                      class="tck-status"
+                      [ngClass]="{
+                        'st-open': t.estado === 'ABIERTO',
+                        'st-progress': t.estado === 'EN_ATENCION',
+                        'st-resolved': t.estado === 'RESUELTO'
+                      }">
+                      {{ t.estado }}
+                    </span>
+                  </div>
+                  <h4 class="tck-subject">{{ t.asunto }}</h4>
+                  <div class="tck-meta">
+                    <span><i class="bi bi-clock"></i> {{ t.fechaCreacion | date: 'dd/MM HH:mm' }}</span>
+                    <span><i class="bi bi-chat-text"></i> {{ t.mensajes.length }} msg</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="chat-thread-column" *ngIf="ticketSeleccionado as activo">
+                <div class="chat-thread-header">
+                  <div class="thread-info">
+                    <div class="badges-line">
+                      <span class="folio-tag">{{ activo.folio }}</span>
+                      <span class="prio-tag">Prioridad: {{ activo.prioridad }}</span>
+                    </div>
+                    <h4>{{ activo.asunto }}</h4>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn-resolve-ticket"
+                    *ngIf="activo.estado !== 'RESUELTO'"
+                    (click)="marcarComoResuelto(activo, $event)">
+                    <i class="bi bi-check2-circle"></i>
+                    <span>Marcar Resuelto</span>
+                  </button>
+                </div>
+
+                <div class="chat-messages-box custom-scroll">
+                  <div
+                    class="message-bubble-row"
+                    *ngFor="let msg of activo.mensajes"
+                    [class.is-operator]="msg.autor === 'OPERADOR'"
+                    [class.is-admin]="msg.autor === 'ADMIN_SISTEMA'">
+                    <div class="bubble-card">
+                      <div class="bubble-author">
+                        <i class="bi" [ngClass]="msg.autor === 'ADMIN_SISTEMA' ? 'bi-shield-fill-check text-gold' : 'bi-person-circle'"></i>
+                        <strong>{{ msg.nombreAutor }}</strong>
+                        <small>{{ msg.fecha | date: 'HH:mm' }}</small>
+                      </div>
+                      <p>{{ msg.texto }}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="chat-input-row" *ngIf="activo.estado !== 'RESUELTO'">
+                  <input
+                    type="text"
+                    placeholder="Escribe un mensaje para el Administrador..."
+                    [(ngModel)]="nuevoMensajeChat"
+                    (keyup.enter)="enviarMensajeAlAdministrador()" />
+                  <button type="button" class="btn-send-msg" (click)="enviarMensajeAlAdministrador()">
+                    <i class="bi bi-send-fill"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      }
+
+    </div>
+
+    <!-- COLUMNA DERECHA: SALUD DE NODOS DE TITULACIÓN + GUÍAS -->
+    <aside class="col-secondary">
+      <div class="widget-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Salud de Titulación</h3>
+            <p>Estado de servicios del módulo</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="nodes-status-list">
+            <div class="node-item" *ngFor="let nodo of nodosSistema">
+              <div class="node-icon"><i class="bi" [ngClass]="nodo.icono"></i></div>
+              <div class="node-info">
+                <h4>{{ nodo.nombre }}</h4>
+                <p>{{ nodo.descripcion }}</p>
+              </div>
+              <div class="node-ping">
+                <span class="status-dot" [class.verifying]="nodo.estado === 'VERIFICANDO'"></span>
+                <small>{{ nodo.estado === 'VERIFICANDO' ? '...' : nodo.latenciaMs + ' ms' }}</small>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn-self-diagnostic"
+            [disabled]="ejecutandoDiagnostico"
+            (click)="ejecutarAutodiagnosticoEstacion()">
+            <i class="bi" [ngClass]="ejecutandoDiagnostico ? 'bi-arrow-repeat spin-icon' : 'bi-activity'"></i>
+            <span>Verificar Servicios de Titulación</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Guía Rápida de Titulación</h3>
+            <p>Respuestas operativas al instante</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="faq-accordion-list">
+            <div
+              class="faq-card"
+              *ngFor="let g of guiasRapidas"
+              [class.expanded]="guiaExpandidaId === g.idGuia"
+              (click)="toggleGuia(g.idGuia)">
+              <div class="faq-question">
+                <i class="bi" [ngClass]="g.icono"></i>
+                <span>{{ g.pregunta }}</span>
+                <i class="bi bi-chevron-down arrow-icon"></i>
+              </div>
+              <div class="faq-answer" *ngIf="guiaExpandidaId === g.idGuia">
+                <p>{{ g.respuesta }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+</div>

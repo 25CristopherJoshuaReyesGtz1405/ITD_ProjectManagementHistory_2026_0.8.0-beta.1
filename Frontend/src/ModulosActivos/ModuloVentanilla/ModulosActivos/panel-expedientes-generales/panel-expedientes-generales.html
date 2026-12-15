@@ -1,0 +1,888 @@
+<div class="dashboard-page custom-scroll" [class.triage-active-bg]="modoTriage">
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO HOMOLOGADO CON ADMIN              -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+          <span>{{ today | date: "EEEE, dd 'de' MMMM" }}</span>
+        </span>
+
+        <span class="authority-seal-pill" [class.triage-pill]="modoTriage">
+          <i class="bi" [ngClass]="modoTriage ? 'bi-heart-pulse-fill' : 'bi-shield-fill-check'"></i>
+          <span>
+            {{
+              modoTriage
+                ? 'MODO TRIAGE DOCUMENTAL ACTIVO • AUDITORÍA DE BRECHAS'
+                : 'PADRÓN GENERAL DEL ARCHIVO HISTÓRICO • SIGAH ITD'
+            }}
+          </span>
+        </span>
+      </div>
+
+      <h1 class="titulo-principal" [class.text-red]="modoTriage">
+        Control y Gestión de Expedientes
+      </h1>
+      <p class="subtitulo">
+        Centro de Inteligencia Operativa • Padrón Relacional, Ingesta Excel y Saneamiento Documental
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon" [class.triage-icon]="modoTriage">
+          <i class="bi" [ngClass]="modoTriage ? 'bi-heart-pulse-fill' : 'bi-folder2-open'"></i>
+        </div>
+        <p>
+          <strong>Resumen del Padrón:</strong> Visualizando
+          <span class="text-guinda font-bold">{{ expedientesFiltrados.length }} expediente(s)</span>
+          en el directorio actual, con
+          <span class="text-warning font-bold"
+            >{{ estadisticasAnimadas.enTriage }} registro(s)</span
+          >
+          pendientes de completar CURP o respaldo PDF. Haz <strong>doble clic</strong> sobre
+          cualquier tarjeta para abrir el <strong>Visor 360°</strong>.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs                                   -->
+  <!-- ========================================================= -->
+  @if (!estaCargando) {
+    <section class="kpi-grid">
+      <div
+        class="kpi-interactive-wrapper"
+        [class.kpi-active]="filtroActivo === 'TODOS' && !idCarreraFiltro"
+        (click)="filtrarDesdeKpi('TODOS')"
+        title="Clic para ver todo el acervo"
+      >
+        <app-tarjeta-stadistic
+          titulo="Acervo Activo Registrado"
+          [valor]="estadisticasAnimadas.activos"
+          [tendenciaTexto]="porcentajeMeta60k + '% de meta 60,000'"
+          icono="bi-folder2-open"
+          claseFondoIcono="bg-guinda-light"
+          claseColorIcono="text-guinda"
+          iconoMarcaAgua="bi-archive"
+          delayAnimacion="delay-100"
+        ></app-tarjeta-stadistic>
+      </div>
+
+      <div
+        class="kpi-interactive-wrapper"
+        [class.kpi-active]="filtroActivo === 'FASE_1'"
+        (click)="filtrarDesdeKpi('FASE_1')"
+        title="Clic para filtrar expedientes en Fase 1 / Histórico"
+      >
+        <app-tarjeta-stadistic
+          titulo="En Triage Documental"
+          [valor]="estadisticasAnimadas.enTriage"
+          tendenciaTexto="Clic para filtrar Fase 1"
+          icono="bi-heart-pulse-fill"
+          claseFondoIcono="bg-gold-light"
+          claseColorIcono="text-warning"
+          iconoMarcaAgua="bi-exclamation-octagon"
+          delayAnimacion="delay-200"
+        ></app-tarjeta-stadistic>
+      </div>
+
+      <div
+        class="kpi-interactive-wrapper"
+        [class.kpi-active]="filtroActivo === 'COMPLETOS'"
+        (click)="filtrarDesdeKpi('COMPLETOS')"
+        title="Clic para filtrar expedientes completados"
+      >
+        <app-tarjeta-stadistic
+          titulo="Expedientes Completados"
+          [valor]="estadisticasAnimadas.completados"
+          [tendenciaTexto]="porcentajeCompletitudGlobal + '% listos para Titulación'"
+          icono="bi-patch-check-fill"
+          claseFondoIcono="bg-blue-light"
+          claseColorIcono="text-blue"
+          iconoMarcaAgua="bi-mortarboard"
+          delayAnimacion="delay-300"
+        ></app-tarjeta-stadistic>
+      </div>
+
+      <div
+        class="kpi-interactive-wrapper"
+        [class.kpi-active]="filtroActivo === 'SIN_PDF'"
+        (click)="filtrarDesdeKpi('SIN_PDF')"
+        title="Clic para aislar expedientes sin respaldo PDF en bóveda"
+      >
+        <app-tarjeta-stadistic
+          titulo="Cobertura Digital PDF"
+          [valor]="metricasVentanilla.porcentajeDigitalizacion + '%'"
+          [tendenciaTexto]="metricasVentanilla.sinPdf + ' sin PDF (clic para filtrar)'"
+          icono="bi-file-earmark-pdf-fill"
+          claseFondoIcono="bg-purple-light"
+          claseColorIcono="text-purple"
+          iconoMarcaAgua="bi-upc-scan"
+          delayAnimacion="delay-400"
+        ></app-tarjeta-stadistic>
+      </div>
+    </section>
+  } @else {
+    <div class="kpi-grid">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton-card"></div>
+      }
+    </div>
+  }
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO                                         -->
+  <!-- ========================================================= -->
+  <div class="main-layout">
+    <!-- COLUMNA IZQUIERDA: TOOLBAR + DIRECTORIO -->
+    <div class="col-primary">
+      <div class="toolbar-section animate-slide-up delay-300" [class.triage-toolbar]="modoTriage">
+        <div class="toolbar-top">
+          <div class="search-box">
+            <i class="bi bi-search" *ngIf="!buscandoServidor && !esperandoTemporizador3s"></i>
+            <i
+              class="bi bi-hourglass-split spin-icon text-warning"
+              *ngIf="esperandoTemporizador3s"
+            ></i>
+            <i class="bi bi-arrow-repeat spin-icon text-guinda" *ngIf="buscandoServidor"></i>
+
+            <input
+              type="text"
+              placeholder="Buscar por matrícula (ej. 22041186) o nombre del alumno..."
+              [(ngModel)]="terminoBusqueda"
+              (ngModelChange)="alEscribirBusqueda()"
+              (keyup.enter)="forzarBusquedaInmediata()"
+            />
+
+            @if (terminoBusqueda.trim()) {
+              <button
+                type="button"
+                class="btn-clear-search"
+                (click)="limpiarBusqueda()"
+                title="Limpiar búsqueda"
+              >
+                <i class="bi bi-x-lg"></i>
+              </button>
+            }
+          </div>
+
+          <div class="triage-toggle" [class.active]="modoTriage">
+            <span class="triage-label">
+              <i class="bi bi-heart-pulse-fill"></i>
+              <span>Modo Triage</span>
+            </span>
+            <label class="premium-switch danger-switch">
+              <input type="checkbox" [(ngModel)]="modoTriage" (change)="toggleTriage()" />
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-ghost-excel"
+              (click)="exportarPadronExcel()"
+              title="Exportar vista actual a Excel (CSV UTF-8)"
+            >
+              <i class="bi bi-file-earmark-excel-fill"></i>
+              <span>Exportar</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-ghost-import"
+              (click)="mostrarModalImportarExcel = true"
+              title="Importar libro Excel multi-hoja (Dry-Run + BullMQ)"
+            >
+              <i class="bi bi-file-earmark-arrow-up-fill"></i>
+              <span>Importar Excel</span>
+            </button>
+
+            <button type="button" class="btn-guinda shadow-btn" (click)="abrirCreacionRapida()">
+              <i class="bi bi-folder-plus"></i>
+              <span>Nuevo Expediente</span>
+            </button>
+          </div>
+        </div>
+
+        @if (esperandoTemporizador3s) {
+          <div class="timer-bar-notice fade-in">
+            <div class="timer-fill"></div>
+            <span>
+              <i class="bi bi-clock-history"></i>
+              Consultando padrón en PostgreSQL en <strong>3 segundos</strong> tras tu última tecla
+              (o presiona <strong>Enter</strong>)...
+            </span>
+          </div>
+        }
+
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Filtros:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroActivo === 'TODOS'"
+              (click)="setFiltro('TODOS')"
+            >
+              <span>Todos</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroActivo === 'PRESENCIAL'"
+              (click)="setFiltro('PRESENCIAL')"
+            >
+              <i class="bi bi-building"></i>
+              <span>Presencial</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroActivo === 'VIRTUAL_DISTANCIA'"
+              (click)="setFiltro('VIRTUAL_DISTANCIA')"
+            >
+              <i class="bi bi-laptop"></i>
+              <span>Vir / Dist</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroActivo === 'COMPLETOS'"
+              (click)="setFiltro('COMPLETOS')"
+            >
+              <i class="bi bi-patch-check-fill text-warning"></i>
+              <span>Completados</span>
+            </button>
+
+            <div class="divider-vertical"></div>
+
+            <!--<button
+              type="button"
+              class="filter-pill pill-fase1"
+              [class.active]="filtroActivo === 'FASE_1'"
+              (click)="setFiltro('FASE_1')"
+            >
+              <i class="bi bi-sliders"></i>
+              <span>Fase 1 / Histórico</span>
+            </button>-->
+
+            <button
+              type="button"
+              class="filter-pill pill-bajas"
+              [class.active]="filtroActivo === 'BAJAS'"
+              (click)="setFiltro('BAJAS')"
+            >
+              <i class="bi bi-x-octagon-fill"></i>
+              <span>Bajas</span>
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroActivo === 'SIN_PDF'"
+              (click)="setFiltro('SIN_PDF')"
+            >
+              <i class="bi bi-file-earmark-x-fill"></i>
+              <span>Sin PDF ({{ metricasVentanilla.sinPdf }})</span>
+            </button>
+          </div>
+
+          <div class="career-select-mini">
+            <select [(ngModel)]="idCarreraFiltro" (ngModelChange)="forzarBusquedaInmediata()">
+              <option [ngValue]="null">Todas las carreras (18)</option>
+              @for (c of carreras; track c.idCarrera) {
+                <option [ngValue]="c.idCarrera">{{ c.clave }} — {{ c.nombre }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta Principal del Directorio -->
+      <article class="widget-card animate-slide-up delay-400" [class.triage-border]="modoTriage">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>
+              {{
+                modoTriage
+                  ? 'Diagnóstico Triage: Expedientes en Fase 1 o Sin Respaldo Digital'
+                  : 'Directorio General de Expedientes'
+              }}
+            </h3>
+            @if (expedientesFiltrados.length > 0) {
+              <p>
+                Mostrando
+                <strong class="text-guinda">{{ expedientesFiltrados.length }} expediente(s)</strong>
+                • Doble clic para abrir Visor 360°
+              </p>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="btn-icon-soft"
+            (click)="cargarAcervoInicial()"
+            title="Refrescar directorio"
+          >
+            <i class="bi bi-arrow-clockwise" [class.spin-icon]="buscandoServidor"></i>
+          </button>
+        </div>
+
+        <div
+          class="widget-body directory-scroll-box custom-scroll"
+          [class.re-animating-view]="animandoCambioVista"
+        >
+          @if (expedientesFiltrados.length > 0) {
+            <!--@if (expedienteDestacado; as foco) {
+              <div class="focused-spotlight-bar">
+                <div class="fsb-left">
+                  <span class="fsb-kicker"><i class="bi bi-star-fill"></i> DESTACADO</span>
+                  <code class="fsb-mat">{{ foco.numControl }}</code>
+                  <div class="fsb-texts">
+                    <strong>{{ getNombreCompleto(foco) }}</strong>
+                    <small>{{ foco.carrera }} • {{ foco.modalidad || 'PRESENCIAL' }}</small>
+                  </div>
+                </div>
+
+                <div class="fsb-actions">
+                  <button type="button" class="fsb-btn primary" (click)="abrirVisor360(foco)">
+                    <i class="bi bi-folder2-open"></i> <span>Visor 360°</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="fsb-btn gold"
+                    (click)="abrirCompletarExpediente(foco)"
+                  >
+                    <i class="bi bi-sliders"></i> <span>Completar</span>
+                  </button>
+                  <button type="button" class="fsb-btn" (click)="imprimirCaratulaIndividual(foco)">
+                    <i class="bi bi-qr-code"></i> <span>QR</span>
+                  </button>
+                  <button type="button" class="fsb-btn" (click)="abrirAutoPrestamo(foco)">
+                    <i class="bi bi-journal-arrow-up"></i> <span>Prestar</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="fsb-close"
+                    (click)="limpiarDestacado()"
+                    title="Quitar destaque"
+                  >
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+              </div>
+            }-->
+            <div class="student-grid">
+              @for (
+                exp of expedientesFiltrados;
+                track exp.idExpediente || exp.numControl;
+                let idx = $index
+              ) {
+                <div
+                  class="student-card-wrapper"
+                  (click)="destacarExpediente(exp)"
+                  [class.focused-card]="esExpedienteDestacado(exp)"
+                  [style.animation-delay]="(idx < 16 ? idx * 0.03 : 0.48) + 's'"
+                  [class.selected-card]="esExpedienteSeleccionado(exp)"
+                  [class.processing-telemetry]="expedientesProcesandoAsincrono.has(exp.numControl)"
+                  [class.ring-ALTO]="modoTriage && requiereAtencionTriage(exp)"
+                  (dblclick)="abrirVisor360(exp)"
+                  title="Doble clic para abrir Visor 360°"
+                >
+                  <!-- Checkbox de selección masiva -->
+                  <button
+                    type="button"
+                    class="bulk-select-indicator"
+                    (click)="toggleSeleccionExpediente(exp, $event)"
+                    title="Seleccionar para acción masiva"
+                  >
+                    @if (esExpedienteDestacado(exp)) {
+                      <span class="focused-pin-badge" title="Expediente destacado">
+                        <i class="bi bi-star-fill"></i>
+                      </span>
+                    }
+                    <i
+                      class="bi"
+                      [ngClass]="
+                        esExpedienteSeleccionado(exp) ? 'bi-check-circle-fill' : 'bi-circle'
+                      "
+                    ></i>
+                  </button>
+
+                  <!-- Badge Telemetría OCR -->
+                  @if (expedientesProcesandoAsincrono.has(exp.numControl)) {
+                    <div class="telemetry-badge fade-in">
+                      <i class="bi bi-cpu spin-icon"></i> Procesando OCR...
+                    </div>
+                  }
+
+                  <!-- MODO NORMAL: ExpedienteCard -->
+                  @if (!modoTriage) {
+                    <app-expediente-card [expediente]="exp"></app-expediente-card>
+                  } @else {
+                    <!-- MODO TRIAGE: Tarjeta de Radiografía Real -->
+                    @let diag = obtenerDetallesTriage(exp);
+                    <div class="triage-card-content">
+                      <div class="tc-top">
+                        <code class="tc-mat">{{ exp.numControl }}</code>
+                        <span class="tc-alert-pill" [class.baja]="diag.esBaja">
+                          <i class="bi bi-heart-pulse-fill"></i>
+                          {{ diag.esBaja ? 'Baja' : 'Atención' }}
+                        </span>
+                      </div>
+
+                      <h4 class="tc-name" [title]="getNombreCompleto(exp)">
+                        {{ getNombreCompleto(exp) }}
+                      </h4>
+                      <span class="tc-career">{{ exp.carrera }}</span>
+
+                      <div class="tc-checks">
+                        <span class="tc-chip" [class.missing]="diag.esCurpProvisional">
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              diag.esCurpProvisional
+                                ? 'bi-exclamation-triangle-fill'
+                                : 'bi-check-circle-fill'
+                            "
+                          ></i>
+                          {{ diag.identidadEstado }}
+                        </span>
+
+                        <span class="tc-chip" [class.missing]="diag.totalPdfs === 0">
+                          <i class="bi bi-file-earmark-pdf-fill"></i>
+                          {{ diag.totalPdfs }} PDF(s)
+                        </span>
+                      </div>
+
+                      <div class="tc-progress-row">
+                        <div class="tcp-head">
+                          <span>Titulación</span>
+                          <strong>{{ diag.porcentajeTitulacion }}%</strong>
+                        </div>
+                        <div class="tcp-track">
+                          <div class="tcp-fill" [style.width.%]="diag.porcentajeTitulacion"></div>
+                        </div>
+                      </div>
+                    </div>
+                  }
+
+                  <!-- Overlay Glassmorphism 2x2 con botones amplios y etiquetas claras -->
+                  <div class="glass-overlay">
+                    <div class="quick-actions-circle">
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Abrir Visor 360°"
+                        (click)="abrirVisor360(exp, $event)"
+                      >
+                        <i class="bi bi-folder2-open text-blue"></i>
+                        <span>Visor 360°</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Completar / Editar Expediente"
+                        (click)="abrirCompletarExpediente(exp, $event)"
+                      >
+                        <i class="bi bi-sliders text-warning"></i>
+                        <span>Completar</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Imprimir Carátula QR"
+                        (click)="imprimirCaratulaIndividual(exp, $event)"
+                      >
+                        <i class="bi bi-qr-code text-guinda"></i>
+                        <span>Carátula QR</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Solicitar Auto-Préstamo Físico"
+                        (click)="abrirAutoPrestamo(exp, $event)"
+                      >
+                        <i class="bi bi-journal-arrow-up text-success"></i>
+                        <span>Prestar</span>
+                      </button>
+                    </div>
+
+                    <span class="overlay-caption">Doble clic: Visor 360°</span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-state">
+              <div class="empty-icon-ring">
+                <i class="bi" [ngClass]="modoTriage ? 'bi-folder-check' : 'bi-search'"></i>
+              </div>
+              <h3>{{ modoTriage ? '¡Acervo al Día!' : 'Sin Expedientes Coincidentes' }}</h3>
+              <p>
+                {{
+                  modoTriage
+                    ? 'No se detectaron expedientes con alertas documentales en este filtro.'
+                    : 'Ajusta los filtros de búsqueda o registra un nuevo expediente.'
+                }}
+              </p>
+              @if (terminoBusqueda.trim() || idCarreraFiltro || filtroActivo !== 'TODOS') {
+                <button type="button" class="btn-reset-empty" (click)="limpiarBusqueda()">
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                  <span>Mostrar todo el padrón</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </article>
+    </div>
+
+    <!-- COLUMNA DERECHA: WIDGETS LATERALES -->
+    <aside class="col-secondary">
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Radar de Acciones</h3>
+            <p>Operación Masiva de Ventanilla</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button type="button" class="ios-btn bg-guinda-light" (click)="imprimirLoteCaratulas()">
+              <i class="bi bi-qr-code-scan text-guinda"></i>
+              <span>Carátula<br />con QR</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-blue-light" (click)="exportarPadronExcel()">
+              <i class="bi bi-file-earmark-spreadsheet text-blue"></i>
+              <span>Exportar<br />Padrón CSV</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-gold-light" (click)="irACentroOcr()">
+              <i class="bi bi-upc-scan text-warning"></i>
+              <span>Digitalizar<br />OCR / PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Gráfica Circular (Donut SVG) de Carreras Más Demandadas -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Carreras Más Demandadas</h3>
+            <p>Clic en un segmento para filtrar el padrón</p>
+          </div>
+          <span class="badge-count">{{ totalCarrerasDonut | number }}</span>
+        </div>
+
+        <div class="widget-body">
+          @if (segmentosDonutCarreras.length > 0) {
+            <div class="interactive-donut-container">
+              <div class="donut-svg-wrapper">
+                <svg viewBox="0 0 150 150" class="donut-svg">
+                  <circle cx="75" cy="75" r="58" class="donut-track-bg"></circle>
+                  @for (seg of segmentosDonutCarreras; track seg.etiqueta) {
+                    <circle
+                      cx="75"
+                      cy="75"
+                      r="58"
+                      class="donut-segment"
+                      [class.active-slice]="
+                        segmentoCarreraHover?.etiqueta === seg.etiqueta ||
+                        (seg.idCarrera !== null && idCarreraFiltro === seg.idCarrera)
+                      "
+                      [attr.stroke]="seg.colorHex"
+                      [attr.stroke-dasharray]="seg.strokeDasharray"
+                      [attr.stroke-dashoffset]="seg.strokeDashoffset"
+                      (mouseenter)="segmentoCarreraHover = seg"
+                      (mouseleave)="segmentoCarreraHover = null"
+                      (click)="filtrarPorCarreraDesdeDonut(seg)"
+                    ></circle>
+                  }
+                </svg>
+
+                <div class="donut-center-info">
+                  @if (segmentoCarreraHover; as activo) {
+                    <span class="dc-code" [style.color]="activo.colorHex">{{ activo.clave }}</span>
+                    <strong class="dc-val">{{ activo.cantidad | number }}</strong>
+                    <small class="dc-sub">{{ activo.porcentaje }}% del acervo</small>
+                  } @else {
+                    <span class="dc-code">TOP CARRERAS</span>
+                    <strong class="dc-val">{{ totalCarrerasDonut | number }}</strong>
+                    <small class="dc-sub">Expedientes</small>
+                  }
+                </div>
+              </div>
+
+              <div class="donut-legend-list">
+                @for (seg of segmentosDonutCarreras; track seg.etiqueta) {
+                  <button
+                    type="button"
+                    class="dl-item-pill"
+                    [class.hovered]="segmentoCarreraHover?.etiqueta === seg.etiqueta"
+                    [class.selected-career]="
+                      seg.idCarrera !== null && idCarreraFiltro === seg.idCarrera
+                    "
+                    (mouseenter)="segmentoCarreraHover = seg"
+                    (mouseleave)="segmentoCarreraHover = null"
+                    (click)="filtrarPorCarreraDesdeDonut(seg)"
+                  >
+                    <span class="dl-dot" [style.background]="seg.colorHex"></span>
+                    <span class="dl-name" [title]="seg.etiqueta"
+                      >{{ seg.clave }} — {{ seg.etiqueta }}</span
+                    >
+                    <strong class="dl-count">{{ seg.cantidad }} ({{ seg.porcentaje }}%)</strong>
+                  </button>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state compact">
+              <i class="bi bi-pie-chart"></i>
+              <p>Aún sin datos demográficos por carrera.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Widget 3: Radiografía Operativa de Ventanilla (Modalidad + Digitalización + Semáforo) -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Radiografía de Ventanilla</h3>
+            <p>Modalidades, PDFs y semáforo del lote actual</p>
+          </div>
+          <span class="badge-count">{{ porcentajeCompletitudGlobal }}%</span>
+        </div>
+
+        <div class="widget-body ventanilla-metrics-stack">
+          <!-- Semáforo de 3 Estados -->
+          <div class="tri-state-grid">
+            <button type="button" class="ts-pill ok" (click)="setFiltro('COMPLETOS')">
+              <span>Completos</span>
+              <strong>{{ metricasVentanilla.totalCompletos }}</strong>
+            </button>
+            <!--<button type="button" class="ts-pill warn" (click)="setFiltro('FASE_1')">
+              <span>Fase 1 / Hist.</span>
+              <strong>{{ metricasVentanilla.totalFase1 }}</strong>
+            </button>-->
+            <button type="button" class="ts-pill danger" (click)="setFiltro('BAJAS')">
+              <span>Bajas</span>
+              <strong>{{ metricasVentanilla.totalBajas }}</strong>
+            </button>
+          </div>
+
+          <!-- Barra Apilada de Modalidades -->
+          <div class="modality-mix-box">
+            <div class="mm-head">
+              <span>Distribución por Modalidad</span>
+              <small>{{ listaExpedientes.length }} en vista</small>
+            </div>
+            <div class="mm-stacked-bar">
+              <div
+                class="mm-seg presencial"
+                [style.width.%]="metricasVentanilla.pctPresencial"
+                [title]="'Presencial: ' + metricasVentanilla.presencial"
+              ></div>
+              <div
+                class="mm-seg virtual"
+                [style.width.%]="metricasVentanilla.pctVirtual"
+                [title]="'Virtual: ' + metricasVentanilla.virtual"
+              ></div>
+              <div
+                class="mm-seg distancia"
+                [style.width.%]="metricasVentanilla.pctDistancia"
+                [title]="'A Distancia: ' + metricasVentanilla.distancia"
+              ></div>
+            </div>
+            <div class="mm-legend">
+              <span
+                ><i class="dot presencial"></i> Presencial ({{
+                  metricasVentanilla.presencial
+                }})</span
+              >
+              <span><i class="dot virtual"></i> Virtual ({{ metricasVentanilla.virtual }})</span>
+              <span><i class="dot distancia"></i> Dist. ({{ metricasVentanilla.distancia }})</span>
+            </div>
+          </div>
+
+          <!-- Cobertura de Digitalización PDF -->
+          <div class="pdf-coverage-strip">
+            <div class="pcs-head">
+              <span><i class="bi bi-file-earmark-pdf-fill"></i> Respaldo Digital en Bóveda</span>
+              <strong>{{ metricasVentanilla.conPdf }} / {{ listaExpedientes.length }}</strong>
+            </div>
+            <div class="phase-mini-track">
+              <div
+                class="phase-mini-fill"
+                [style.width.%]="metricasVentanilla.porcentajeDigitalizacion"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Salud del Padrón Actual</h3>
+            <p>Proporción Fase 1 vs. Completados</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="phase-health-box">
+            <div class="phase-icon">
+              <i class="bi bi-shield-fill-check"></i>
+            </div>
+            <div class="phase-info">
+              <h4>{{ porcentajeCompletitudGlobal }}% Completados</h4>
+              <p>Con CURP verificada y datos de evolución listos para Titulación.</p>
+              <div class="phase-mini-track">
+                <div class="phase-mini-fill" [style.width.%]="porcentajeCompletitudGlobal"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Por Completar (Fase 1)</h3>
+            <p>Clic para llenar CURP y Titulación</p>
+          </div>
+          @if (expedientesPendientesFase1.length > 0) {
+            <span class="badge-count">{{ expedientesPendientesFase1.length }}</span>
+          }
+        </div>
+
+        <div class="widget-body inbox-body-wrapper custom-scroll">
+          @if (expedientesPendientesFase1.length > 0) {
+            <div class="inbox-list">
+              @for (
+                item of expedientesPendientesFase1;
+                track item.idExpediente || item.numControl
+              ) {
+                <div class="inbox-item" (click)="abrirCompletarExpediente(item)">
+                  <div class="item-icon bg-gold-light">
+                    <i class="bi bi-sliders text-warning"></i>
+                  </div>
+                  <div class="item-content">
+                    <h4>
+                      {{ item.numControl }} — {{ item.persona?.nombre }}
+                      {{ item.persona?.primerApellido }}
+                    </h4>
+                    <p>
+                      Carrera: <strong>{{ item.carrera }}</strong>
+                    </p>
+                    <span class="date">Modalidad: {{ item.modalidad || 'PRESENCIAL' }}</span>
+                  </div>
+                  <div class="item-action"><i class="bi bi-chevron-right"></i></div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-state compact">
+              <i class="bi bi-check2-circle"></i>
+              <p>Todos los expedientes cargados están completos.</p>
+            </div>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BARRA FLOTANTE DE ACCIONES MASIVAS (FUERA DEL CSS GRID) -->
+  <div class="floating-bulk-toolbar" [class.show]="seleccionMasiva.length > 0">
+    <div class="toolbar-content">
+      <div class="selection-info">
+        <div class="count-badge">{{ seleccionMasiva.length }}</div>
+        <div class="text-data">
+          <span class="title">Expedientes Seleccionados</span>
+          <span class="subtitle">Operación Masiva Activa</span>
+        </div>
+      </div>
+
+      <div class="bulk-actions">
+        <button
+          type="button"
+          class="btn-bulk bg-guinda-light"
+          (click)="imprimirLoteCaratulas()"
+          [disabled]="procesandoLote"
+        >
+          <i class="bi bi-qr-code-scan"></i>
+          <span>Imprimir Lote QR</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-bulk bg-blue-light"
+          (click)="exportarPadronExcel()"
+          [disabled]="procesandoLote"
+        >
+          <i class="bi bi-file-earmark-spreadsheet"></i>
+          <span>Exportar CSV</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <button
+          type="button"
+          class="btn-cancel-bulk"
+          title="Limpiar selección"
+          (click)="limpiarSeleccionMasiva()"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALES CONECTADOS -->
+<app-modal-nuevo-expediente
+  *ngIf="mostrarModalAperturaRapida"
+  [expedienteExistente]="null"
+  (close)="mostrarModalAperturaRapida = false"
+  (expedienteCreado)="alActualizarOCrearExpediente()"
+></app-modal-nuevo-expediente>
+
+<app-modal-nuevo-expediente
+  *ngIf="mostrarModalCompletar && expedienteSeleccionado"
+  [expedienteExistente]="expedienteSeleccionado"
+  (close)="mostrarModalCompletar = false"
+  (expedienteCreado)="alActualizarOCrearExpediente()"
+></app-modal-nuevo-expediente>
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionado"
+  [isOpen]="mostrarModalVisor360"
+  (close)="cerrarDrawerVisor360()"
+  (completarExpediente)="cerrarDrawerVisor360(); abrirCompletarExpediente($event)"
+  (solicitarPrestamo)="cerrarDrawerVisor360(); abrirAutoPrestamo($event)"
+></app-drawer-expediente-detalle>
+
+<app-modal-prestar-fisico
+  *ngIf="mostrarModalPrestamo"
+  modoInicial="SOLICITAR"
+  [expedienteSeleccionado]="expedienteSeleccionado"
+  (close)="mostrarModalPrestamo = false"
+  (prestamoExitoso)="cargarAcervoInicial()"
+></app-modal-prestar-fisico>
+
+<app-modal-importador-historico
+  *ngIf="mostrarModalImportarExcel"
+  (close)="mostrarModalImportarExcel = false"
+  (importacionCompletada)="alActualizarOCrearExpediente()"
+></app-modal-importador-historico>

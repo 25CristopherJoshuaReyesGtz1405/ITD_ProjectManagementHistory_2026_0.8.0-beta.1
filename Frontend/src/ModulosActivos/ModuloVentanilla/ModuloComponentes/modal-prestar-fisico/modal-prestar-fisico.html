@@ -1,0 +1,983 @@
+<div class="modal-backdrop fade-in" (click)="cerrarModal()">
+  <aside
+    class="premium-glass-modal prestamo-modal animate-modal-pop"
+    role="dialog"
+    aria-modal="true"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- ========================================================= -->
+    <!-- 1. CABECERA SÓLIDA INSTITUCIONAL ADAPTATIVA (ESTILO ADMIN)-->
+    <!-- ========================================================= -->
+    <header
+      class="solid-guinda-header"
+      [class.otp-variant]="varianteCabecera === 'otp'"
+      [class.devolver-variant]="varianteCabecera === 'devolver'"
+    >
+      <div class="header-left-group">
+        <div class="header-emblem-box">
+          <i
+            class="bi"
+            [ngClass]="{
+              'bi-shield-lock-fill': modoVistaActual === 'ENTREGAR_OTP',
+              'bi-qr-code-scan': modoVistaActual === 'TICKET_OTP',
+              'bi-key-fill': modoVistaActual === 'SELECCIONAR_OTP',
+              'bi-box-arrow-in-down-left':
+                modoVistaActual === 'DEVOLVER' || modoVistaActual === 'SELECCIONAR_DEVOLUCION',
+              'bi-patch-check-fill':
+                modoVistaActual === 'EXITO_OPERACION' ||
+                modoVistaActual === 'SIN_PENDIENTES_OTP' ||
+                modoVistaActual === 'SIN_PENDIENTES_DEVOLVER',
+              'bi-journal-arrow-up':
+                modoVistaActual === 'BUSCAR' || modoVistaActual === 'FORM_SOLICITAR',
+            }"
+          ></i>
+        </div>
+
+        <div class="header-titles">
+          <span class="header-kicker-badge">
+            <i class="bi bi-shield-fill-check"></i>
+            <span>
+              @if (modoVistaActual === 'EXITO_OPERACION') {
+                OPERACIÓN SELLADA • BITÁCORA FORENSE SIGAH ITD
+              } @else if (varianteCabecera === 'otp') {
+                PUNTO DE CONTROL OTP • 6 DÍGITOS • NO REPUDIO
+              } @else if (varianteCabecera === 'devolver') {
+                CHECK-IN FORENSE • RETORNO AL ARCHIVO CENTRAL ITD
+              } @else {
+                ADUANA FÍSICA ITD • CADENA DE CUSTODIA ZERO-TRUST
+              }
+            </span>
+          </span>
+
+          @switch (modoVistaActual) {
+            @case ('BUSCAR') {
+              <h2>Generación de Auto-Préstamo</h2>
+            }
+            @case ('FORM_SOLICITAR') {
+              <h2>Generación de Auto-Préstamo</h2>
+            }
+            @case ('TICKET_OTP') {
+              <h2>
+                {{
+                  esTicketRegenerado ? 'Nuevo Código OTP Regenerado' : 'Ticket Digital de Custodia'
+                }}
+              </h2>
+            }
+            @case ('SELECCIONAR_OTP') {
+              <h2>Seleccionar Folio OTP Pendiente</h2>
+            }
+            @case ('SIN_PENDIENTES_OTP') {
+              <h2>Estado de Códigos OTP</h2>
+            }
+            @case ('ENTREGAR_OTP') {
+              <h2>Validación de Custodia Física</h2>
+            }
+            @case ('SELECCIONAR_DEVOLUCION') {
+              <h2>Seleccionar Préstamos a Devolver</h2>
+            }
+            @case ('SIN_PENDIENTES_DEVOLVER') {
+              <h2>Estado de Devoluciones Físicas</h2>
+            }
+            @case ('DEVOLVER') {
+              <h2>Check-in Forense de Devolución</h2>
+            }
+            @case ('EXITO_OPERACION') {
+              <h2>Operación Confirmada</h2>
+            }
+          }
+
+          <p>
+            {{
+              expedienteSeleccionado &&
+              modoVistaActual !== 'SELECCIONAR_DEVOLUCION' &&
+              modoVistaActual !== 'EXITO_OPERACION'
+                ? 'Matrícula activa: ' + expedienteSeleccionado.numControl
+                : 'Trazabilidad criptográfica y resguardo físico en PostgreSQL'
+            }}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn-close-solid"
+        (click)="cerrarModal()"
+        [disabled]="procesando || regenerandoOtp"
+        title="Cerrar ventana (Esc)"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. STEPPER CONTEXTUAL ANIMADO (VISIBILIDAD DEL ESTADO)    -->
+    <!-- ========================================================= -->
+    @if (pasosStepper.length > 0 && !cargandoPendientesModal) {
+      <div class="flow-stepper-bar">
+        @for (paso of pasosStepper; track paso.numero; let ultimo = $last) {
+          <div class="fs-step" [class.active]="paso.activo" [class.done]="paso.completado">
+            <span class="fs-badge">
+              @if (paso.completado) {
+                <i class="bi bi-check-lg"></i>
+              } @else {
+                {{ paso.numero }}
+              }
+            </span>
+            <span class="fs-label">{{ paso.etiqueta }}</span>
+          </div>
+          @if (!ultimo) {
+            <div class="fs-line" [class.done]="paso.completado"></div>
+          }
+        }
+      </div>
+    }
+
+    <!-- ========================================================= -->
+    <!-- 3. CUERPO CON TRANSICIÓN DIRECCIONAL POR ESTACIÓN         -->
+    <!-- ========================================================= -->
+    <div class="modal-body custom-scroll">
+      @if (cargandoPendientesModal) {
+        <div class="skeleton-loading-stack">
+          <div class="sk-banner"></div>
+          <div class="sk-row"></div>
+          <div class="sk-row"></div>
+          <div class="sk-row short"></div>
+        </div>
+      } @else {
+        @switch (modoVistaActual) {
+          <!-- VISTA 1A: BUSCADOR -->
+          @case ('BUSCAR') {
+            <div
+              class="stage-view"
+              [class.stage-forward]="direccionTransicion === 'adelante'"
+              [class.stage-backward]="direccionTransicion === 'atras'"
+            >
+              <div class="search-section">
+                <label class="field-label">
+                  <i class="bi bi-folder-symlink"></i>
+                  <span>Localizar Carpeta Física por Matrícula, Nombre o Apellidos</span>
+                </label>
+
+                <div class="search-wrapper">
+                  <i
+                    class="bi bi-search search-icon"
+                    *ngIf="!buscandoExpediente && !esperandoTemporizador"
+                  ></i>
+                  <i
+                    class="bi bi-hourglass-split spin-icon search-icon text-warning"
+                    *ngIf="esperandoTemporizador"
+                  ></i>
+                  <i
+                    class="bi bi-arrow-repeat spin-icon search-icon text-guinda"
+                    *ngIf="buscandoExpediente"
+                  ></i>
+
+                  <input
+                    type="text"
+                    class="glass-input with-icon"
+                    placeholder="Escribe la matrícula (ej. C22040000) o nombre del alumno..."
+                    [ngModel]="terminoBusqueda"
+                    (ngModelChange)="alCambiarTextoBusqueda($event)"
+                    (keyup.enter)="ejecutarBusquedaInmediata()"
+                    autocomplete="off"
+                  />
+
+                  @if (terminoBusqueda.trim().length >= 2) {
+                    <button
+                      type="button"
+                      class="btn-instant-search"
+                      (click)="ejecutarBusquedaInmediata()"
+                    >
+                      <i class="bi bi-search"></i>
+                      <span>Buscar</span>
+                    </button>
+                  }
+                </div>
+
+                @if (esperandoTemporizador) {
+                  <div class="timer-feedback fade-in">
+                    <div class="timer-bar"></div>
+                    <span>
+                      <i class="bi bi-clock-history"></i>
+                      Consultando en <strong>3 segundos</strong> tras tu última tecla (o presiona
+                      <strong>Enter</strong>)...
+                    </span>
+                  </div>
+                }
+
+                @if (
+                  !buscandoExpediente &&
+                  !esperandoTemporizador &&
+                  resultadosExpedientes.length === 0 &&
+                  terminoBusqueda.trim().length < 2
+                ) {
+                  <div class="search-guide-empty">
+                    <div class="sge-ring"><i class="bi bi-upc-scan"></i></div>
+                    <h4>Escanea o escribe la matrícula del expediente</h4>
+                    <p>
+                      Verificaremos disponibilidad física y candados activos de Titulación antes de
+                      emitir tu folio OTP.
+                    </p>
+                  </div>
+                }
+
+                @if (
+                  !buscandoExpediente &&
+                  !esperandoTemporizador &&
+                  resultadosExpedientes.length === 0 &&
+                  terminoBusqueda.trim().length >= 2
+                ) {
+                  <div class="no-results-message fade-in">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span
+                      >No se encontraron coincidencias en el padrón con "{{
+                        terminoBusqueda
+                      }}".</span
+                    >
+                  </div>
+                }
+
+                @if (resultadosExpedientes.length > 0) {
+                  <div class="autocomplete-list custom-scroll">
+                    @for (exp of resultadosExpedientes; track exp.idExpediente; let idx = $index) {
+                      <div
+                        class="result-row-card"
+                        [style.animation-delay]="idx * 0.04 + 's'"
+                        (click)="seleccionarExpediente(exp)"
+                      >
+                        <div class="item-avatar">
+                          <i class="bi bi-folder2-open"></i>
+                        </div>
+
+                        <div class="item-info">
+                          <span class="name">
+                            <code class="mat-pill">{{ exp.numControl }}</code>
+                            <span>
+                              {{ exp.persona?.nombre || 'Titular' }}
+                              {{ exp.persona?.primerApellido || '' }}
+                            </span>
+                          </span>
+                          <span class="depto">
+                            <i class="bi bi-mortarboard"></i> {{ exp.carrera }}
+                          </span>
+                        </div>
+
+                        @if (obtenerTramiteTitulacionPorMatricula(exp.numControl)) {
+                          <span class="status-pill pill-titulacion">
+                            <i class="bi bi-mortarboard-fill"></i>
+                            En Titulación ({{
+                              obtenerTramiteTitulacionPorMatricula(exp.numControl)
+                                ?.progresoPorcentaje
+                            }}%)
+                          </span>
+                        } @else {
+                          <span
+                            class="status-pill"
+                            [ngClass]="exp.estatus === 'ACTIVO' ? 'pill-active' : 'pill-busy'"
+                          >
+                            {{ exp.estatus }}
+                          </span>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- VISTA 1B: FORMULARIO DE SOLICITUD -->
+          @case ('FORM_SOLICITAR') {
+            <div
+              class="stage-view"
+              [class.stage-forward]="direccionTransicion === 'adelante'"
+              [class.stage-backward]="direccionTransicion === 'atras'"
+            >
+              @if (tramiteTitulacionBloqueante && esOperadorDeVentanilla) {
+                <div class="titulacion-lock-banner fade-in">
+                  <div class="lock-icon"><i class="bi bi-shield-lock-fill"></i></div>
+                  <div class="lock-texts">
+                    <h4>Préstamo Restringido • Expediente en Proceso de Titulación</h4>
+                    <p>
+                      La matrícula <strong>{{ expedienteSeleccionado?.numControl }}</strong> cuenta
+                      con el trámite activo <strong>{{ tramiteTitulacionBloqueante.folio }}</strong>
+                      en etapa
+                      <strong>
+                        {{ tramiteTitulacionBloqueante.estatusActual }} ({{
+                          tramiteTitulacionBloqueante.progresoPorcentaje
+                        }}%) </strong
+                      >. Por normativa de custodia, Ventanilla no puede extraer carpetas con
+                      protocolo de titulación iniciado.
+                    </p>
+                  </div>
+                </div>
+              }
+
+              @if (expedienteSeleccionado) {
+                <div class="context-card cascade-item d-1">
+                  <div class="folder-icon"><i class="bi bi-folder-symlink-fill"></i></div>
+                  <div class="folder-details">
+                    <span class="label">Expediente Seleccionado</span>
+                    <span class="value">
+                      {{ obtenerNombreLimpioModal({ expediente: expedienteSeleccionado }) }}
+                    </span>
+                    <span class="sub-value">
+                      Matrícula: <strong>{{ expedienteSeleccionado.numControl }}</strong>
+                    </span>
+                  </div>
+                  <button type="button" class="btn-change-exp" (click)="volverABuscar()">
+                    <i class="bi bi-arrow-left-right"></i>
+                    <span>Cambiar</span>
+                  </button>
+                </div>
+              }
+
+              <form [formGroup]="prestamoForm" class="prestamo-form-stack">
+                <div class="cascade-item d-2">
+                  <label class="field-label">
+                    <i class="bi bi-ui-radios-grid"></i>
+                    <span>Motivo Oficial de Extracción</span>
+                  </label>
+                  <div class="motivos-pills-grid">
+                    @for (m of motivos; track m.idMotivo) {
+                      <button
+                        type="button"
+                        class="motivo-card-btn"
+                        [class.selected]="motivoSeleccionadoId === m.idMotivo"
+                        (click)="seleccionarMotivoPrestamo(m.idMotivo)"
+                      >
+                        <i class="bi" [ngClass]="obtenerIconoMotivo(m.idMotivo)"></i>
+                        <span>{{ m.nombre }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="cascade-item d-3">
+                  <label class="field-label" for="obsSalidaTxt">
+                    <i class="bi bi-chat-left-text"></i>
+                    <span>Observaciones de Salida (Opcional)</span>
+                  </label>
+                  <textarea
+                    id="obsSalidaTxt"
+                    maxlength="500"
+                    formControlName="observacionesSalida"
+                    class="glass-input textarea-custom"
+                    placeholder="Indica notas adicionales sobre la consulta o estado físico inicial de la carpeta..."
+                  ></textarea>
+                </div>
+              </form>
+            </div>
+          }
+
+          <!-- VISTA 1C: TICKET DIGITAL OTP -->
+          @case ('TICKET_OTP') {
+            <div
+              class="stage-view"
+              [class.stage-forward]="direccionTransicion === 'adelante'"
+              [class.stage-backward]="direccionTransicion === 'atras'"
+            >
+              @if (ticketOtpGenerado) {
+                <div class="ticket-container">
+                  <div class="ticket-badge-success">
+                    <i class="bi bi-shield-fill-check"></i>
+                    <span>{{
+                      esTicketRegenerado ? 'Firma Criptográfica Renovada' : 'Solicitud Autorizada'
+                    }}</span>
+                  </div>
+
+                  <h3 class="ticket-title">Folio de Custodia: {{ ticketOtpGenerado.folio }}</h3>
+                  <p class="ticket-subtitle">
+                    Al pulsar <strong>Copiar Código OTP</strong>, los dígitos se ocultarán por
+                    seguridad y pasarás directo a las 6 casillas de validación:
+                  </p>
+
+                  <div class="otp-ticket-card">
+                    <div class="ticket-notch left"></div>
+                    <div class="ticket-notch right"></div>
+
+                    <div class="otp-digits-preview">
+                      @for (
+                        digito of ticketOtpGenerado.otp.split('');
+                        track $index;
+                        let idx = $index
+                      ) {
+                        <span class="digit-pill" [style.animation-delay]="idx * 0.06 + 's'">
+                          {{ digito }}
+                        </span>
+                      }
+                    </div>
+
+                    <div class="ticket-perforated-line"></div>
+
+                    <button
+                      type="button"
+                      class="btn-copy-premium"
+                      [class.copied-state]="copiadoReciente"
+                      (click)="copiarAlPortapapeles()"
+                    >
+                      <i
+                        class="bi"
+                        [ngClass]="copiadoReciente ? 'bi-check2-all' : 'bi-clipboard-check-fill'"
+                      ></i>
+                      <span>{{
+                        copiadoReciente
+                          ? '¡Código Copiado! Abriendo casillas...'
+                          : 'Copiar Código OTP y Validar Ahora'
+                      }}</span>
+                    </button>
+                  </div>
+
+                  <div class="sla-notice">
+                    <i class="bi bi-clock-history"></i>
+                    <span>
+                      Vigencia activa: <strong>{{ vigenciaTicketTexto }}</strong> antes de caducar
+                      automáticamente.
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- VISTA 2A: SELECCIÓN DE FOLIO OTP -->
+          @case ('SELECCIONAR_OTP') {
+            <div
+              class="stage-view"
+              [class.stage-forward]="direccionTransicion === 'adelante'"
+              [class.stage-backward]="direccionTransicion === 'atras'"
+            >
+              <div class="selector-modal-section">
+                <div class="selector-intro">
+                  <div class="intro-icon bg-gold-soft">
+                    <i class="bi bi-key-fill"></i>
+                  </div>
+                  <div class="intro-texts">
+                    <h4>Selecciona el Folio OTP que deseas validar</h4>
+                    <p>
+                      Tienes <strong>{{ listaPendientesOtpModal.length }} solicitud(es)</strong>
+                      pendientes de firma de 6 dígitos.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="selector-cards-list custom-scroll">
+                  @for (
+                    item of listaPendientesOtpModal;
+                    track item.idPrestamo || obtenerFolioModal(item) || $index;
+                    let idx = $index
+                  ) {
+                    <div
+                      class="selector-item-card"
+                      [style.animation-delay]="idx * 0.045 + 's'"
+                      [class.checked-card]="folioOtpSeleccionadoCheckbox === item"
+                      (click)="seleccionarCheckboxOtp(item)"
+                    >
+                      <div class="item-left">
+                        <div
+                          class="custom-check-box"
+                          [class.checked]="folioOtpSeleccionadoCheckbox === item"
+                        >
+                          <i
+                            class="bi bi-check-lg"
+                            *ngIf="folioOtpSeleccionadoCheckbox === item"
+                          ></i>
+                        </div>
+                        <div class="item-texts">
+                          <div class="top-badges">
+                            <strong>{{ obtenerMatriculaModal(item) }}</strong>
+                            <span class="folio-mini-tag">{{ obtenerFolioModal(item) }}</span>
+                          </div>
+                          <span class="person-name">{{ obtenerNombreLimpioModal(item) }}</span>
+                        </div>
+                      </div>
+                      <span class="status-tag-amber">
+                        <i class="bi bi-key-fill"></i> Pendiente OTP
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- VISTA 2B: SIN CÓDIGOS OTP PENDIENTES -->
+          @case ('SIN_PENDIENTES_OTP') {
+            <div class="stage-view stage-forward">
+              <div class="friendly-empty-modal">
+                <div class="friendly-illustration success-ring">
+                  <i class="bi bi-shield-fill-check"></i>
+                </div>
+                <h3>¡Todo al Día en tu Aduana Física!</h3>
+                <p>
+                  Actualmente <strong>no tienes códigos OTP pendientes de validar</strong>. Todos
+                  tus préstamos activos ya cuentan con su firma criptográfica confirmada en
+                  PostgreSQL.
+                </p>
+                <div class="friendly-actions">
+                  <button
+                    type="button"
+                    class="btn-guinda shadow-btn"
+                    (click)="cambiarASolicitarNuevoDesdeModal()"
+                  >
+                    <i class="bi bi-journal-plus"></i>
+                    <span>Solicitar un Nuevo Préstamo</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- VISTA 2C: 6 CASILLAS OTP VIVAS -->
+          @case ('ENTREGAR_OTP') {
+            <div
+              class="stage-view"
+              [class.stage-forward]="direccionTransicion === 'adelante'"
+              [class.stage-backward]="direccionTransicion === 'atras'"
+            >
+              <div class="otp-validation-wrapper">
+                <div class="otp-header-info">
+                  <span class="folio-pill">
+                    <i class="bi bi-receipt"></i>
+                    Folio Activo:
+                    <strong>{{ prestamoActivo?.folio || folioActivoParaValidar }}</strong>
+                  </span>
+                  <h3>Ingresa los 6 dígitos de tu código OTP</h3>
+                  <p>
+                    Escribe o pega (<strong>Ctrl + V</strong>) el código de seguridad para activar
+                    la custodia física.
+                  </p>
+                </div>
+
+                <div
+                  class="otp-boxes-container"
+                  [class.shake-error]="errorOtpShake"
+                  [class.otp-verifying]="procesando"
+                  (paste)="alPegarCodigoOtp($event)"
+                >
+                  @for (item of [0, 1, 2, 3, 4, 5]; track item; let i = $index) {
+                    <input
+                      #otpInput
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="1"
+                      class="otp-box-vivid"
+                      [style.animation-delay]="i * 0.07 + 's'"
+                      [class.filled]="otpArray[i] !== ''"
+                      [class.active-box]="indiceCajaActiva === i"
+                      [value]="otpArray[i]"
+                      (focus)="alEnfocarCaja(i)"
+                      (keyup)="alEscribirEnCajaOtp(i, $event)"
+                      [disabled]="procesando || regenerandoOtp"
+                      autocomplete="off"
+                    />
+                  }
+                </div>
+
+                <div class="otp-progress-strip">
+                  <div class="ops-track">
+                    <div class="ops-fill" [style.width.%]="(cantidadDigitosOtp / 6) * 100"></div>
+                  </div>
+                  <span>{{ cantidadDigitosOtp }} / 6 dígitos capturados</span>
+                </div>
+
+                @if (mensajeErrorOtp) {
+                  <div class="otp-inline-error fade-in" role="alert">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                    <span>{{ mensajeErrorOtp }}</span>
+                  </div>
+                }
+
+                <div class="regenerate-otp-panel">
+                  <div class="regen-text">
+                    <i class="bi bi-question-circle-fill"></i>
+                    <div>
+                      <strong>¿Olvidaste o extraviaste tu código OTP?</strong>
+                      <span>
+                        Genera una nueva clave de 6 dígitos al instante y visualízala en pantalla.
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn-regenerate-otp"
+                    (click)="solicitarRegeneracionOtp()"
+                    [disabled]="regenerandoOtp || procesando"
+                  >
+                    <i
+                      class="bi"
+                      [ngClass]="regenerandoOtp ? 'bi-arrow-repeat spin-icon' : 'bi-key-fill'"
+                    ></i>
+                    <span>{{ regenerandoOtp ? 'Regenerando...' : 'Regenerar OTP' }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- VISTA 3A: SELECTOR DE CARPETAS A DEVOLVER -->
+          @case ('SELECCIONAR_DEVOLUCION') {
+            <div
+              class="stage-view"
+              [class.stage-forward]="direccionTransicion === 'adelante'"
+              [class.stage-backward]="direccionTransicion === 'atras'"
+            >
+              <div class="selector-modal-section">
+                <div class="selector-intro">
+                  <div class="intro-icon bg-green-soft">
+                    <i class="bi bi-ui-checks"></i>
+                  </div>
+                  <div class="intro-texts">
+                    <h4>Marca las Carpetas Físicas a Devolver</h4>
+                    <p>
+                      Tienes <strong>{{ listaEnCustodiaModal.length }} carpeta(s)</strong> en
+                      custodia física. Selecciónalas para continuar al check-in de retorno:
+                    </p>
+                  </div>
+                  @if (listaEnCustodiaModal.length > 1) {
+                    <button
+                      type="button"
+                      class="btn-select-all"
+                      (click)="toggleSeleccionarTodosDevolucion()"
+                    >
+                      <i
+                        class="bi"
+                        [ngClass]="todosMarcadosParaDevolver ? 'bi-check2-all' : 'bi-check2-square'"
+                      ></i>
+                      <span>{{
+                        todosMarcadosParaDevolver ? 'Desmarcar todos' : 'Seleccionar todos'
+                      }}</span>
+                    </button>
+                  }
+                </div>
+
+                <div class="selector-cards-list custom-scroll">
+                  @for (
+                    item of listaEnCustodiaModal;
+                    track item.idPrestamo || obtenerFolioModal(item) || $index;
+                    let idx = $index
+                  ) {
+                    <div
+                      class="selector-item-card"
+                      [style.animation-delay]="idx * 0.045 + 's'"
+                      [class.checked-card]="esPrestamoMarcadoParaDevolver(item)"
+                      (click)="toggleCheckboxDevolucion(item)"
+                    >
+                      <div class="item-left">
+                        <div
+                          class="custom-check-box"
+                          [class.checked]="esPrestamoMarcadoParaDevolver(item)"
+                        >
+                          <i class="bi bi-check-lg" *ngIf="esPrestamoMarcadoParaDevolver(item)"></i>
+                        </div>
+
+                        <div class="avatar-mini">
+                          <i class="bi bi-folder-symlink-fill"></i>
+                        </div>
+
+                        <div class="item-texts">
+                          <div class="top-badges">
+                            <strong>{{ obtenerMatriculaModal(item) }}</strong>
+                            <span class="folio-mini-tag">{{ obtenerFolioModal(item) }}</span>
+                          </div>
+                          <span class="person-name">{{ obtenerNombreLimpioModal(item) }}</span>
+                        </div>
+                      </div>
+
+                      <span class="status-tag-custodia">
+                        <i class="bi bi-shield-check"></i> En Custodia
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- VISTA 3B: SIN CARPETAS POR DEVOLVER -->
+          @case ('SIN_PENDIENTES_DEVOLVER') {
+            <div class="stage-view stage-forward">
+              <div class="friendly-empty-modal">
+                <div class="friendly-illustration blue-ring">
+                  <i class="bi bi-archive-fill"></i>
+                </div>
+                <h3>¡Sin Carpetas Pendientes de Retorno!</h3>
+                <p>
+                  No tienes ningún expediente físico bajo tu custodia en este momento. Todas las
+                  carpetas han sido devueltas e inventariadas en el Archivo Central ITD.
+                </p>
+                <div class="friendly-actions">
+                  <button
+                    type="button"
+                    class="btn-guinda shadow-btn"
+                    (click)="cambiarASolicitarNuevoDesdeModal()"
+                  >
+                    <i class="bi bi-journal-arrow-up"></i>
+                    <span>Solicitar Préstamo Físico</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- VISTA 3C: CHECK-IN FORENSE DE DEVOLUCIÓN -->
+          @case ('DEVOLVER') {
+            <div
+              class="stage-view"
+              [class.stage-forward]="direccionTransicion === 'adelante'"
+              [class.stage-backward]="direccionTransicion === 'atras'"
+            >
+              <div class="context-card devolver-accent cascade-item d-1">
+                <div class="folder-icon"><i class="bi bi-box-arrow-in-down-left"></i></div>
+
+                @if (prestamosSeleccionadosDevolucion.length <= 1 && expedienteSeleccionado) {
+                  <div class="folder-details">
+                    <span class="label">Expediente Seleccionado para Devolución</span>
+                    <span class="value">
+                      {{ obtenerNombreLimpioModal({ expediente: expedienteSeleccionado }) }}
+                    </span>
+                    <span class="sub-value">
+                      Matrícula: <strong>{{ expedienteSeleccionado.numControl }}</strong>
+                      @if (prestamoActivo?.folio) {
+                        <span>
+                          • Folio: <strong>{{ prestamoActivo.folio }}</strong></span
+                        >
+                      }
+                    </span>
+                  </div>
+                } @else {
+                  <div class="folder-details">
+                    <span class="label">Devolución Múltiple Seleccionada</span>
+                    <span class="value">
+                      {{ prestamosSeleccionadosDevolucion.length }} Préstamos Activos Marcados
+                    </span>
+                    <span class="sub-value">
+                      Se aplicará el dictamen físico seleccionado a todas las carpetas marcadas.
+                    </span>
+                  </div>
+                }
+
+                <button
+                  type="button"
+                  class="btn-change-exp"
+                  (click)="volverAListaCheckboxesDevolucion()"
+                >
+                  <i class="bi bi-ui-checks"></i>
+                  <span>Cambiar</span>
+                </button>
+              </div>
+
+              <form [formGroup]="devolucionForm" class="prestamo-form-stack">
+                <div class="cascade-item d-2">
+                  <label class="field-label">
+                    <i class="bi bi-clipboard2-pulse-fill"></i>
+                    <span>Dictamen de Estado Físico de Retorno (Obligatorio)</span>
+                  </label>
+
+                  <div class="status-badges-grid">
+                    <button
+                      type="button"
+                      class="status-card badge-green"
+                      [class.selected]="idEstadoSeleccionado === 1"
+                      (click)="seleccionarEstadoConservacion(1)"
+                    >
+                      <i class="bi bi-emoji-smile-fill"></i>
+                      <strong>BUENO</strong>
+                      <small>Íntegro y sin daños</small>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="status-card badge-yellow"
+                      [class.selected]="idEstadoSeleccionado === 2"
+                      (click)="seleccionarEstadoConservacion(2)"
+                    >
+                      <i class="bi bi-emoji-neutral-fill"></i>
+                      <strong>REGULAR</strong>
+                      <small>Desgaste natural</small>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="status-card badge-orange"
+                      [class.selected]="idEstadoSeleccionado === 3"
+                      (click)="seleccionarEstadoConservacion(3)"
+                    >
+                      <i class="bi bi-emoji-frown-fill"></i>
+                      <strong>DETERIORADO</strong>
+                      <small>Requiere restauración</small>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="status-card badge-red"
+                      [class.selected]="idEstadoSeleccionado === 4"
+                      (click)="seleccionarEstadoConservacion(4)"
+                    >
+                      <i class="bi bi-exclamation-octagon-fill"></i>
+                      <strong>INCOMPLETO</strong>
+                      <small>Faltan fojas/anexos</small>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Despliegue fluido sin saltos + contador Poka-Yoke -->
+                <div class="deterioro-collapse" [class.expanded]="requiereObservacionesDevolucion">
+                  <div class="deterioro-collapse-inner">
+                    <div class="deterioro-box">
+                      <div class="deterioro-head-row">
+                        <label class="field-label mb-0" for="obsRetornoTxt">
+                          <i class="bi bi-exclamation-triangle-fill"></i>
+                          <span
+                            >Observaciones Forenses del Deterioro <span class="req">*</span></span
+                          >
+                        </label>
+                        <span class="char-poka-pill" [class.ok]="longitudObservacionesRetorno >= 5">
+                          {{
+                            longitudObservacionesRetorno >= 5
+                              ? 'Requisito cubierto'
+                              : longitudObservacionesRetorno + '/5 mín.'
+                          }}
+                        </span>
+                      </div>
+
+                      <textarea
+                        id="obsRetornoTxt"
+                        maxlength="500"
+                        formControlName="observacionesRetorno"
+                        class="glass-input textarea-custom mt-2"
+                        placeholder="Describe brevemente el daño, desgaste o anexo faltante..."
+                      ></textarea>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
+          }
+
+          <!-- VISTA 4: SELLO SVG ANIMADO DE CONFIRMACIÓN EXITOSA -->
+          @case ('EXITO_OPERACION') {
+            @if (resumenExitoAnimado; as exito) {
+              <div class="success-seal-stage">
+                <div class="success-svg-ring">
+                  <svg viewBox="0 0 84 84" class="check-svg">
+                    <circle class="check-circle" cx="42" cy="42" r="36"></circle>
+                    <path class="check-mark" d="M26 43 L37 54 L59 31"></path>
+                  </svg>
+                </div>
+                <span class="success-folio-pill">
+                  <i class="bi bi-patch-check-fill"></i> {{ exito.folio }}
+                </span>
+                <h3>{{ exito.titulo }}</h3>
+                <p>{{ exito.subtitulo }}</p>
+              </div>
+            }
+          }
+        }
+      }
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 4. PIE DEL MODAL CON JERARQUÍA DE ACCIONES (LEY DE FITTS) -->
+    <!-- ========================================================= -->
+    @if (modoVistaActual !== 'EXITO_OPERACION') {
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn-ghost"
+          (click)="cerrarModal()"
+          [disabled]="procesando || regenerandoOtp"
+        >
+          Cancelar
+        </button>
+
+        @if (modoVistaActual === 'FORM_SOLICITAR') {
+          <button
+            type="button"
+            class="btn-guinda shadow-btn"
+            (click)="autorizarSalida()"
+            [disabled]="
+              procesando ||
+              !expedienteSeleccionado ||
+              (!!tramiteTitulacionBloqueante && esOperadorDeVentanilla)
+            "
+          >
+            <i
+              class="bi"
+              [ngClass]="procesando ? 'bi-arrow-repeat spin-icon' : 'bi-shield-plus'"
+            ></i>
+            <span>{{ procesando ? 'Generando Folio...' : 'Generar Solicitud y Obtener OTP' }}</span>
+          </button>
+        }
+
+        @if (modoVistaActual === 'TICKET_OTP') {
+          <button
+            type="button"
+            class="btn-guinda shadow-btn"
+            (click)="pasarDeTicketAValidacionOtp()"
+          >
+            <i class="bi bi-check2-circle"></i>
+            <span>Omitir Copiado y Teclear OTP</span>
+          </button>
+        }
+
+        @if (modoVistaActual === 'SELECCIONAR_OTP') {
+          <button
+            type="button"
+            class="btn-guinda shadow-btn"
+            (click)="pasarDeCheckboxAValidarOtp()"
+            [disabled]="!folioOtpSeleccionadoCheckbox"
+          >
+            <i class="bi bi-arrow-right-circle-fill"></i>
+            <span>Continuar a Validar OTP</span>
+          </button>
+        }
+
+        @if (modoVistaActual === 'ENTREGAR_OTP') {
+          <button
+            type="button"
+            class="btn-guinda shadow-btn"
+            (click)="canjearCodigoOtp()"
+            [disabled]="procesando || !otpCompletoValido"
+          >
+            <i
+              class="bi"
+              [ngClass]="procesando ? 'bi-arrow-repeat spin-icon' : 'bi-unlock-fill'"
+            ></i>
+            <span>{{ procesando ? 'Verificando...' : 'Confirmar y Activar Custodia' }}</span>
+          </button>
+        }
+
+        @if (modoVistaActual === 'SELECCIONAR_DEVOLUCION') {
+          <button
+            type="button"
+            class="btn-guinda shadow-btn"
+            (click)="pasarDeCheckboxesADevolucion()"
+            [disabled]="prestamosSeleccionadosDevolucion.length === 0"
+          >
+            <i class="bi bi-arrow-right-circle-fill"></i>
+            <span>Continuar a Devolución ({{ prestamosSeleccionadosDevolucion.length }})</span>
+          </button>
+        }
+
+        @if (modoVistaActual === 'DEVOLVER') {
+          <button
+            type="button"
+            class="btn-guinda devolver-btn shadow-btn"
+            (click)="confirmarDevolucionFisica()"
+            [disabled]="!puedeConfirmarDevolucion"
+          >
+            <i
+              class="bi"
+              [ngClass]="procesando ? 'bi-arrow-repeat spin-icon' : 'bi-box-arrow-in-left'"
+            ></i>
+            <span>{{
+              procesando ? 'Registrando Retorno...' : 'Confirmar Devolución al Archivo'
+            }}</span>
+          </button>
+        }
+      </footer>
+    }
+  </aside>
+</div>

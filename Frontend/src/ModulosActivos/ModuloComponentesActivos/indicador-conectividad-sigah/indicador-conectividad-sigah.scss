@@ -1,0 +1,526 @@
+// ======================================================
+// 1. VELO GLASSMORPHISM DE PANTALLA + RESPIRO PERIMETRAL
+// ======================================================
+.zona-isla-superior {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1090;
+  padding: 22px 24px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+
+  // Efecto Glassmorphism aplicado sobre la pantalla para hacer resaltar la tarjeta blanca
+  &.con-backdrop-glass {
+    inset: 0;
+    pointer-events: auto;
+    background: radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(241, 245, 249, 0.36) 55%,
+      rgba(15, 23, 42, 0.16) 100%
+    );
+    backdrop-filter: blur(10px) saturate(145%);
+    -webkit-backdrop-filter: blur(10px) saturate(145%);
+    animation: aparecerVeloGlass 0.28s ease-out;
+  }
+}
+
+// ======================================================
+// 2. TARJETA EJECUTIVA BLANCA (38px + NEGRITAS + RELIEVE)
+// ======================================================
+.isla-glass-contingencia {
+  pointer-events: auto;
+  width: min(900px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.35rem;
+  padding: 1.05rem 1.45rem;
+  border-radius: 38px;
+  background: #ffffff;
+  border: 1.5px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 28px 64px -14px rgba(15, 23, 42, 0.24),
+    0 12px 26px -8px rgba(104, 18, 62, 0.14),
+    0 0 0 1px rgba(255, 255, 255, 0.95) inset;
+  color: #0f172a;
+  position: relative;
+  overflow: hidden;
+  animation: entrarIslaBlanca 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.modo-sin-red {
+    border-color: rgba(185, 28, 28, 0.2);
+    box-shadow:
+      0 28px 64px -14px rgba(127, 29, 29, 0.22),
+      0 12px 26px -8px rgba(15, 23, 42, 0.14);
+
+    .emblema-institucional {
+      background: rgba(185, 28, 28, 0.08);
+      border-color: rgba(185, 28, 28, 0.2);
+
+      > i {
+        color: #b91c1c;
+      }
+    }
+
+    .badge-estado-isla {
+      color: #b91c1c;
+    }
+
+    .punto-radar {
+      background: #dc2626;
+    }
+  }
+}
+
+.isla-identidad {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.emblema-institucional {
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(104, 18, 62, 0.08);
+  border: 1.5px solid rgba(104, 18, 62, 0.18);
+  display: grid;
+  place-items: center;
+
+  img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+  }
+
+  > i {
+    font-size: 1.4rem;
+    color: #5a121c;
+  }
+}
+
+.punto-radar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #f59e0b;
+  border: 2.5px solid #ffffff;
+  animation: pulsoRadar 1.8s ease-out infinite;
+}
+
+.isla-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.badge-estado-isla {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #5a121c;
+}
+
+.isla-mensaje {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #1e293b;
+
+  strong {
+    color: #000000;
+    font-weight: 800;
+  }
+}
+
+.isla-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.btn-glass-local,
+.btn-glass-reintentar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.16s ease, background 0.2s ease, box-shadow 0.2s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+.btn-glass-local {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1.5px solid #cbd5e1;
+
+  &:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+  }
+}
+
+.btn-glass-reintentar {
+  background: #5a121c;
+  color: #ffffff;
+  border: 1.5px solid #5a121c;
+  box-shadow: 0 6px 18px rgba(104, 18, 62, 0.28);
+
+  &:hover:not(:disabled) {
+    background: #83184f;
+    border-color: #83184f;
+    box-shadow: 0 8px 22px rgba(104, 18, 62, 0.36);
+  }
+
+  &:disabled {
+    opacity: 0.72;
+    cursor: wait;
+  }
+}
+
+// ======================================================
+// 3. CÁPSULA BLANCA DISCRETA PARA MODO TRABAJO LOCAL
+// ======================================================
+.zona-capsula-local {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 1085;
+  animation: subirTarjeta 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.capsula-modo-local {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.8rem 0.6rem 1.05rem;
+  border-radius: 38px;
+  background: #ffffff;
+  border: 1.5px solid rgba(15, 23, 42, 0.1);
+  box-shadow:
+    0 14px 34px rgba(15, 23, 42, 0.18),
+    0 4px 12px rgba(104, 18, 62, 0.08);
+  color: #0f172a;
+}
+
+.pulso-ambar {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f59e0b;
+  animation: pulsoRadar 1.8s ease-out infinite;
+}
+
+.capsula-texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+
+  strong {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  small {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #475569;
+  }
+}
+
+.btn-mini-capsula {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: background 0.18s ease, border-color 0.18s ease;
+
+  &:hover:not(:disabled) {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+  }
+}
+
+// ======================================================
+// 4. ISLA BLANCA DE RECONEXIÓN EXITOSA
+// ======================================================
+.isla-glass-reconectado {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.78rem 1.35rem;
+  border-radius: 38px;
+  background: #ffffff;
+  border: 1.5px solid rgba(16, 185, 129, 0.35);
+  box-shadow:
+    0 18px 40px rgba(15, 23, 42, 0.16),
+    0 6px 16px rgba(16, 185, 129, 0.16);
+  color: #0f172a;
+  animation: entrarIslaBlanca 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.icono-ok-glass {
+  font-size: 1.3rem;
+  color: #059669;
+  display: flex;
+}
+
+.reconectado-texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+
+  strong {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #065f46;
+  }
+
+  span {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #1e293b;
+  }
+}
+
+// ======================================================
+// 5. TARJETA BLANCA DE RASTREO X-CORRELATION-ID
+// ======================================================
+.tarjeta-incidente-cid {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1085;
+  width: min(380px, calc(100vw - 2rem));
+  padding: 1.15rem 1.25rem;
+  border-radius: 28px;
+  background: #ffffff;
+  border: 1.5px solid rgba(104, 18, 62, 0.16);
+  color: #0f172a;
+  box-shadow:
+    0 24px 54px rgba(15, 23, 42, 0.22),
+    0 8px 20px rgba(104, 18, 62, 0.1);
+  animation: subirTarjeta 0.28s ease-out;
+}
+
+.cid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.cid-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #b91c1c;
+}
+
+.btn-cerrar-cid {
+  background: #f1f5f9;
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: #475569;
+  cursor: pointer;
+
+  &:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+}
+
+.cid-mensaje {
+  margin: 0 0 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: #1e293b;
+}
+
+.cid-codigo-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.9rem;
+  border-radius: 16px;
+  background: rgba(104, 18, 62, 0.06);
+  border: 1px solid rgba(104, 18, 62, 0.18);
+  margin-bottom: 0.85rem;
+
+  small {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #475569;
+  }
+
+  code {
+    font-size: 0.86rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #5a121c;
+  }
+}
+
+.cid-acciones {
+  display: flex;
+  gap: 0.55rem;
+}
+
+.btn-cid-secundario,
+.btn-cid-primario {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.15s ease, background 0.18s ease;
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.btn-cid-secundario {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+
+  &:hover {
+    background: #e2e8f0;
+  }
+}
+
+.btn-cid-primario {
+  background: #5a121c;
+  color: #ffffff;
+
+  &:hover {
+    background: #83184f;
+  }
+}
+
+// ======================================================
+// 6. ANIMACIONES Y RESPONSIVIDAD
+// ======================================================
+.giro {
+  display: inline-block;
+  animation: rotar 0.9s linear infinite;
+}
+
+@keyframes rotar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aparecerVeloGlass {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes entrarIslaBlanca {
+  from {
+    transform: translateY(-20px) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes subirTarjeta {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pulsoRadar {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(245, 158, 11, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
+@media (max-width: 760px) {
+  .isla-glass-contingencia {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.9rem;
+    border-radius: 30px;
+  }
+
+  .isla-acciones {
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zona-isla-superior.con-backdrop-glass,
+  .isla-glass-contingencia,
+  .punto-radar,
+  .pulso-ambar,
+  .isla-glass-reconectado,
+  .tarjeta-incidente-cid {
+    animation: none;
+  }
+}

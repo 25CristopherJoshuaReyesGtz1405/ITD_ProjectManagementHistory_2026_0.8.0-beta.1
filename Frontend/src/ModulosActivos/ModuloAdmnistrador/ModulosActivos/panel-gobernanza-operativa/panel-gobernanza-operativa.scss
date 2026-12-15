@@ -1,0 +1,316 @@
+@use '../panel-auditoria-boveda/panel-auditoria-boveda.scss' as *;
+
+$guinda: #5a121c;
+$guinda-dark: #3b070f;
+$gold: #c5a059;
+$green: #059669;
+$blue: #2563eb;
+$amber: #d97706;
+$red: #ef4444;
+
+.governance-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.65rem;
+}
+
+.gov-card-wrapper {
+  position: relative;
+  border-radius: 26px;
+  background: var(--bg-card, #ffffff);
+  border: 1.5px solid var(--border-color, #e2e8f0);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.025);
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  transform: translateY(20px) scale(0.97);
+  animation: cardCascadeIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &.tone-guinda { border-top: 4px solid $guinda; }
+  &.tone-gold { border-top: 4px solid $amber; }
+  &.tone-blue { border-top: 4px solid $blue; }
+  &.tone-green { border-top: 4px solid $green; }
+
+  &.inactive-card {
+    opacity: 0.68;
+    border-style: dashed;
+  }
+
+  &:hover {
+    transform: translateY(-6px);
+    border-color: rgba($gold, 0.78);
+    box-shadow: 0 18px 36px rgba(90, 18, 28, 0.11);
+
+    .glass-overlay {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      pointer-events: all;
+    }
+
+    .quick-actions-circle {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .overlay-caption {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+:host-context(.dark-theme) .gov-card-wrapper:hover .glass-overlay {
+  background: rgba(15, 23, 42, 0.78);
+}
+
+@for $i from 1 through 24 {
+  .gov-card-wrapper:nth-child(#{$i}) {
+    animation-delay: #{0.04 + ($i * 0.04)}s;
+  }
+}
+
+.gov-clean-card {
+  padding: 1.3rem 1.3rem 1.4rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  .gcard-top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.85rem;
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba($guinda, 0.07);
+      border: 1px solid rgba($guinda, 0.16);
+      color: $guinda;
+      font-family: monospace;
+      font-size: 0.74rem;
+      font-weight: 900;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      &.dot-ready {
+        background: $green;
+        box-shadow: 0 0 0 3px rgba($green, 0.18);
+      }
+      &.dot-danger {
+        background: $red;
+        box-shadow: 0 0 0 3px rgba($red, 0.2);
+      }
+    }
+  }
+
+  /* Anillo Radial SVG de TrustScore alrededor del Avatar */
+  .radial-avatar-container {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 0.9rem;
+
+    .radial-progress-svg {
+      position: absolute;
+      inset: 0;
+      width: 84px;
+      height: 84px;
+      transform: rotate(-90deg);
+
+      .radial-bg {
+        fill: none;
+        stroke: var(--border-color, #e2e8f0);
+        stroke-width: 5;
+      }
+
+      .radial-meter {
+        fill: none;
+        stroke: $gold;
+        stroke-width: 5.5;
+        stroke-linecap: round;
+        stroke-dasharray: 232.5;
+        transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+
+        &.meter-complete {
+          stroke: $green;
+        }
+      }
+    }
+
+    .avatar-inner-circle {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, $guinda 0%, $guinda-dark 100%);
+      color: #ffffff;
+      font-size: 1.2rem;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 14px rgba(90, 18, 28, 0.22);
+
+      &.tone-blue { background: linear-gradient(135deg, $blue 0%, #1e40af 100%); }
+      &.tone-green { background: linear-gradient(135deg, $green 0%, #047857 100%); }
+      &.tone-gold { background: linear-gradient(135deg, $amber 0%, #92400e 100%); }
+    }
+
+    .radial-score-pill {
+      position: absolute;
+      bottom: -4px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--bg-card, #ffffff);
+      border: 1.5px solid $gold;
+      color: $guinda;
+      font-family: monospace;
+      font-size: 0.64rem;
+      font-weight: 900;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+
+      &.score-ok {
+        background: $green;
+        border-color: $green;
+        color: #ffffff;
+      }
+    }
+  }
+
+  .gcard-identity-block {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    .gcard-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .gcard-subtitle {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gcard-meta-line {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      i {
+        color: $gold;
+        font-size: 0.84rem;
+      }
+    }
+  }
+
+  .gcard-dashed-divider {
+    width: 100%;
+    height: 1px;
+    border-top: 1px dashed var(--border-color, #cbd5e1);
+    margin: 0.85rem 0;
+  }
+
+  .gcard-bottom-pill {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+
+    .summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 14px;
+      font-size: 0.71rem;
+      font-weight: 800;
+
+      &.chip-ok {
+        background: rgba($green, 0.1);
+        color: $green;
+        border: 1px solid rgba($green, 0.25);
+      }
+      &.chip-amber {
+        background: rgba($amber, 0.14);
+        color: #b45309;
+        border: 1px solid rgba($amber, 0.3);
+      }
+      &.chip-danger {
+        background: rgba($red, 0.12);
+        color: $red;
+        border: 1px solid rgba($red, 0.28);
+      }
+    }
+  }
+}
+
+/* Tarjeta Lateral de Saneamiento Registral */
+.sanitation-cta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.15rem;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba($guinda, 0.04) 0%, rgba($gold, 0.12) 100%);
+  border: 1.5px dashed rgba($gold, 0.65);
+
+  .scb-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: $guinda;
+    color: #fde68a;
+    display: grid;
+    place-items: center;
+    font-size: 1.3rem;
+  }
+
+  .scb-texts {
+    h4 {
+      margin: 0 0 4px 0;
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    p {
+      margin: 0 0 0.75rem 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .w-full {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}

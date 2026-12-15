@@ -1,0 +1,658 @@
+<div class="dashboard-page custom-scroll">
+
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO DE RESUMEN INSTITUCIONAL          -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+            <span>{{ fechaFormateadaEs }}</span>
+        </span>
+
+        <span class="authority-seal-pill">
+          <i class="bi bi-shield-fill-check"></i>
+          <span>AUTORIDAD DE FE PÚBLICA INTERNA Y GOBERNANZA ZERO-TRUST • ITD</span>
+        </span>
+      </div>
+
+      <h1 class="titulo-principal">
+        ¡{{ saludoDelDia }}, {{ usuario$?.usuarioActual?.nombreCompleto?.split(' ')?.[0] || 'Administrador' }}!
+      </h1>
+      <p class="subtitulo">
+        Panorama Ejecutivo en Tiempo Real del Acervo Histórico, Flujo de Titulación y Custodia Física
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi bi-cpu-fill"></i>
+        </div>
+        <p>
+          <strong>Resumen Estratégico:</strong> Cuentas con
+          <span class="text-guinda font-bold">{{ kpisAnimados.acervoTotal | number }} / 60,000 expediente(s)</span>,
+          <span class="text-warning font-bold">{{ kpisAnimados.carpetasFueraBoveda }} carpeta(s)</span> activas en custodia física y
+          <span class="text-blue font-bold">{{ kpisAnimados.tramitesTitulacion }} trámite(s)</span> en el protocolo de Titulación con
+          <span class="text-success font-bold">{{ kpisAnimados.integridadSha256 }}% de integridad SHA-256</span>.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs EJECUTIVOS                        -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div class="kpi-interactive-wrapper" routerLink="/admin/expedientes">
+      <app-tarjeta-stadistic
+        titulo="Acervo Histórico (60K)"
+        [valor]="(kpisAnimados.acervoTotal | number) + ' / 60,000'"
+        [tendenciaTexto]="(radiografia?.metaInstitucional60k?.porcentajeCompletitud || 0) + '% de meta institucional'"
+        icono="bi-archive-fill"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-bank"
+        delayAnimacion="delay-100">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div class="kpi-interactive-wrapper" (click)="solicitarConfirmacionBarridoSha256()">
+      <app-tarjeta-stadistic
+        titulo="Escudo Forense SHA-256"
+        [valor]="kpisAnimados.integridadSha256 + '%'"
+        tendenciaTexto="Bóveda digital 100% sellada"
+        icono="bi-fingerprint"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-shield-lock-fill"
+        delayAnimacion="delay-200">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div class="kpi-interactive-wrapper" (click)="tabResumenDestacado = 'CUSTODIA_Y_TITULACION'">
+      <app-tarjeta-stadistic
+        titulo="Aduana Física Global"
+        [valor]="kpisAnimados.carpetasFueraBoveda"
+        tendenciaTexto="Incluye préstamos de Titulación"
+        icono="bi-journal-arrow-up"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-key-fill"
+        delayAnimacion="delay-300">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div class="kpi-interactive-wrapper" (click)="tabResumenDestacado = 'CUSTODIA_Y_TITULACION'">
+      <app-tarjeta-stadistic
+        titulo="Grafo FSM Titulación"
+        [valor]="kpisAnimados.tramitesTitulacion"
+        [tendenciaTexto]="(radiografia?.embudoTitulacion?.finalizadosEntregados || 0) + ' títulos entregados (100%)'"
+        icono="bi-mortarboard-fill"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-award-fill"
+        delayAnimacion="delay-400">
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO SIN SOBRECARGA COGNITIVA                -->
+  <!-- ========================================================= -->
+  <div class="main-layout">
+
+    <!-- COLUMNA IZQUIERDA: CÓRTEX + GRÁFICAS DE DISTRIBUCIÓN + DESTACADOS -->
+    <div class="col-primary">
+
+      <!-- 1. CÓRTEX DE INFRAESTRUCTURA CON CONFIRMACIÓN PREVENTIVA -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          <div class="flex-row-between">
+            <div class="health-info">
+              <div class="dynamic-student-chips">
+                <span class="chip-guinda">META 60,000 EXPEDIENTES</span>
+                <span class="chip-folio">
+                  PDFs en Bóveda: {{ radiografia?.bovedaYSeguridadCriptografica?.totalDocumentosDigitalizados || 0 }}
+                </span>
+                <span class="chip-career">
+                  En Frío (.ZIP): {{ radiografia?.bovedaYSeguridadCriptografica?.documentosEnBovedaFriaZip || 0 }}
+                </span>
+              </div>
+
+              <h3>Córtex de Infraestructura, Bóveda Híbrida y Memoria Zero-Trust</h3>
+              <p>
+                <i class="bi bi-shield-fill-check text-success"></i>
+                Cada acción rápida solicita tu confirmación antes de ejecutarse en el servidor.
+              </p>
+            </div>
+
+            <div class="progress-section">
+              <div class="progress-labels">
+                <span>Progreso sobre meta de 60,000 expedientes</span>
+                <div class="right-lbl-group">
+                  <strong>{{ radiografia?.metaInstitucional60k?.porcentajeCompletitud || 0 }}%</strong>
+                  <button
+                    type="button"
+                    class="btn-reset-global"
+                    (click)="cargarCentroDeMandoCompleto()">
+                    <i class="bi bi-arrow-clockwise" [class.spin-icon]="cargandoTelemetria"></i> Sincronizar
+                  </button>
+                </div>
+              </div>
+
+              <div class="progress-bar-container">
+                <div
+                  class="progress-fill shimmer-effect"
+                  [style.width.%]="
+                    (radiografia?.metaInstitucional60k?.porcentajeCompletitud || 0) > 3
+                      ? radiografia?.metaInstitucional60k?.porcentajeCompletitud
+                      : 3
+                  ">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-cortex-nodes-grid">
+            <button
+              type="button"
+              class="cortex-node-card"
+              (click)="solicitarConfirmacionBarridoSha256()">
+              <div class="cn-icon bg-guinda-soft">
+                <i class="bi bi-fingerprint"></i>
+              </div>
+              <div class="cn-texts">
+                <small>1. SELLADO SHA-256</small>
+                <strong>{{ radiografia?.bovedaYSeguridadCriptografica?.documentosSelladosSha256 || 0 }} sellados</strong>
+                <span>Confirmar barrido en lote</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="cortex-node-card"
+              routerLink="/admin/auditoria-boveda">
+              <div class="cn-icon bg-blue-soft">
+                <i class="bi bi-file-earmark-zip-fill"></i>
+              </div>
+              <div class="cn-texts">
+                <small>2. BÓVEDA FRÍA (ZLIB-9)</small>
+                <strong>{{ radiografia?.bovedaYSeguridadCriptografica?.documentosEnBovedaFriaZip || 0 }} en .ZIP</strong>
+                <span>Ir a Cámara de Criogenia</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="cortex-node-card"
+              (click)="solicitarConfirmacionReintentarBullMq()">
+              <div class="cn-icon bg-gold-soft">
+                <i class="bi bi-cpu-fill"></i>
+              </div>
+              <div class="cn-texts">
+                <small>3. WORKERS BULLMQ + OCR</small>
+                <strong>
+                  {{
+                    (saludInfraestructura?.colasBullMq?.digitalizacionOcrQueue?.completed || 0) +
+                    (saludInfraestructura?.colasBullMq?.titulacionRpaSepQueue?.completed || 0)
+                  }} jobs OK
+                </strong>
+                <span>Confirmar sincronización</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="cortex-node-card"
+              (click)="solicitarConfirmacionPurgarRam()">
+              <div class="cn-icon bg-green-soft">
+                <i class="bi bi-lightning-charge-fill"></i>
+              </div>
+              <div class="cn-texts">
+                <small>4. CACHÉ LRU EN RAM</small>
+                <strong>{{ saludInfraestructura?.cacheLruRam?.sesionesVigentesCache || 1 }} sesión(es)</strong>
+                <span>Confirmar purga RAM (0ms)</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. TARJETA GRÁFICA DE FLUJO DE TITULACIÓN Y ADUANA FÍSICA -->
+      <article class="widget-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Distribución Visual del Flujo de Titulación y Custodia Activa</h3>
+            <p>Balance en tiempo real de las 4 etapas del protocolo y carpetas físicas en resguardo</p>
+          </div>
+          <button
+            type="button"
+            class="btn-guinda"
+            (click)="abrirModalAsignarCustodia()">
+            <i class="bi bi-key-fill"></i>
+            <span>Asignar Custodia con OTP</span>
+          </button>
+        </div>
+
+        <div class="widget-body">
+          <div class="visual-funnel-grid">
+            <div class="vf-stage-card vf-guinda">
+              <div class="vf-top">
+                <span class="vf-tag">FASE 1 • DOCUMENTOS</span>
+                <i class="bi bi-shield-check"></i>
+              </div>
+              <strong>{{ radiografia?.embudoTitulacion?.fase1Fiscalizacion || 0 }}</strong>
+              <small>En revisión 10/10 y préstamo activo</small>
+            </div>
+
+            <div class="vf-stage-card vf-gold">
+              <div class="vf-top">
+                <span class="vf-tag">FASE 2 • NO INCONVENIENCIA</span>
+                <i class="bi bi-file-earmark-check-fill"></i>
+              </div>
+              <strong>{{ radiografia?.embudoTitulacion?.fase2NoInconveniencia || 0 }}</strong>
+              <small>Oficio TecNM 006-02 y proyecto</small>
+            </div>
+
+            <div class="vf-stage-card vf-blue">
+              <div class="vf-top">
+                <span class="vf-tag">FASE 3 • SÍNODO Y ACTAS</span>
+                <i class="bi bi-journal-bookmark-fill"></i>
+              </div>
+              <strong>{{ radiografia?.embudoTitulacion?.fase3SinodoYActas || 0 }}</strong>
+              <small>Jurado y firmas SHA-256</small>
+            </div>
+
+            <div class="vf-stage-card vf-green">
+              <div class="vf-top">
+                <span class="vf-tag">CONCLUIDOS • 100%</span>
+                <i class="bi bi-award-fill"></i>
+              </div>
+              <strong>{{ radiografia?.embudoTitulacion?.finalizadosEntregados || 0 }}</strong>
+              <small>Títulos y cédulas asentados</small>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. MONITOR DE ACTIVIDAD PRIORITARIA Y CAJA NEGRA LEGIBLE (SIN BUSCADOR EXTRA) -->
+      <article class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Monitor Ejecutivo de Operaciones Activas y Rastro Forense</h3>
+            <p>Libera carpetas momentáneamente para Ventanilla o arbitra cualquier trámite en 1 clic</p>
+          </div>
+
+          <div class="view-mode-switcher">
+            <button
+              type="button"
+              class="vmode-btn"
+              [class.active]="tabResumenDestacado === 'CUSTODIA_Y_TITULACION'"
+              (click)="tabResumenDestacado = 'CUSTODIA_Y_TITULACION'">
+              <i class="bi bi-layers-fill"></i>
+              <span>Custodia y Trámites ({{ prestamosGlobales.length + tramitesTitulacion.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="vmode-btn"
+              [class.active]="tabResumenDestacado === 'BITACORA_FORENSE'"
+              (click)="tabResumenDestacado = 'BITACORA_FORENSE'">
+              <i class="bi bi-shield-shaded"></i>
+              <span>Últimos Eventos ({{ eventosForenses.length }})</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="widget-body custody-scroll-box custom-scroll">
+
+          <!-- PESTAÑA 1: RESUMEN DE PRÉSTAMOS ACTIVOS + TRÁMITES DE TITULACIÓN -->
+          @if (tabResumenDestacado === 'CUSTODIA_Y_TITULACION') {
+            <div class="journey-cards-stack">
+
+              @for (p of prestamosGlobales.slice(0, 6); track p.idPrestamo) {
+                <div
+                  class="journey-horizontal-card phase-border-2"
+                  (dblclick)="abrirVisor360PorMatricula(p.expediente?.numControl || '', $event)">
+                  <div class="j-col-identity">
+                    <div class="j-avatar av-phase-2">
+                      <i class="bi bi-folder-symlink-fill"></i>
+                    </div>
+                    <div class="j-id-texts">
+                      <div class="j-badges-line">
+                        <span class="j-matricula">{{ p.expediente?.numControl }}</span>
+                        <span class="folio-mini-chip">{{ p.folio }}</span>
+                      </div>
+                      <h4 class="j-name">{{ obtenerNombrePersona(p.expediente?.persona) }}</h4>
+                      <span class="j-career">
+                        En custodia de: <strong>{{ p.usuarioSolicitante?.nombreCompleto || p.usuarioSolicitante?.email }}</strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="j-col-meta">
+                    <span class="status-pill pill-amber">
+                      <span class="live-dot"></span>
+                      <span>{{ p.motivo?.nombre || 'En Custodia Física' }}</span>
+                    </span>
+                    <small class="sla-text">Tiempo activo: {{ p.horasTranscurridas }}h</small>
+                  </div>
+
+                  <div class="j-col-actions">
+                    <button
+                      type="button"
+                      class="btn-icon-soft-row"
+                      title="Abrir Visor 360°"
+                      (click)="abrirVisor360PorMatricula(p.expediente?.numControl || '', $event)">
+                      <i class="bi bi-folder2-open"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-action-fsm btn-override-amber"
+                      (click)="abrirModalRelevoOLiberacionPrestamo(p, $event)">
+                      <i class="bi bi-unlock-fill"></i>
+                      <span>Liberar / Relevo</span>
+                    </button>
+                  </div>
+                </div>
+              }
+
+              @for (t of tramitesTitulacion.slice(0, 6); track t.idTramite) {
+                <div
+                  class="journey-horizontal-card phase-border-1"
+                  (dblclick)="abrirVisor360PorMatricula(t.expediente?.numControl || '', $event)">
+                  <div class="j-col-identity">
+                    <div class="j-avatar">
+                      <i class="bi bi-mortarboard-fill"></i>
+                    </div>
+                    <div class="j-id-texts">
+                      <div class="j-badges-line">
+                        <span class="j-matricula">{{ t.expediente?.numControl }}</span>
+                        <span class="folio-mini-chip">{{ t.folio }}</span>
+                      </div>
+                      <h4 class="j-name">{{ obtenerNombrePersona(t.expediente?.persona) }}</h4>
+                      <span class="j-career">{{ obtenerCarreraLimpia(t.expediente?.carrera) }}</span>
+                    </div>
+                  </div>
+
+                  <div class="j-col-meta">
+                    <span class="status-pill">
+                      <span class="live-dot"></span>
+                      <span>{{ t.estatusActual }} ({{ t.progresoPorcentaje }}%)</span>
+                    </span>
+                    <small class="sla-text">
+                      Firmas Sínodo: <strong>{{ t.firmasSinodo?.length || 0 }}/3</strong>
+                    </small>
+                  </div>
+
+                  <div class="j-col-actions">
+                    <button
+                      type="button"
+                      class="btn-icon-soft-row"
+                      title="Abrir Visor 360°"
+                      (click)="abrirVisor360PorMatricula(t.expediente?.numControl || '', $event)">
+                      <i class="bi bi-folder2-open"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-action-fsm"
+                      (click)="abrirModalArbitrajeFsm(t, $event)">
+                      <i class="bi bi-sliders"></i>
+                      <span>Arbitrar Fase</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- PESTAÑA 2: EVENTOS FORENSES HUMANIZADOS (SIN JSON CRUDO TRUNCADO) -->
+          @if (tabResumenDestacado === 'BITACORA_FORENSE') {
+            <div class="journey-cards-stack">
+              @for (ev of eventosForenses; track ev.idAuditoria) {
+                <div class="journey-horizontal-card phase-border-1">
+                  <div class="j-col-identity">
+                    <div class="j-avatar">
+                      <i class="bi bi-shield-check"></i>
+                    </div>
+                    <div class="j-id-texts">
+                      <div class="j-badges-line">
+                        <span class="j-matricula">{{ ev.numControl }}</span>
+                        <span class="folio-mini-chip">{{ ev.tipoAccion }}</span>
+                      </div>
+                      <h4 class="j-name">Autorizado por: {{ ev.responsable }}</h4>
+                      <span class="j-career">IP: {{ ev.ipOrigen }} • {{ ev.fechaAccion | date: 'dd/MM/yyyy HH:mm' }}</span>
+                    </div>
+                  </div>
+
+                  <div class="j-col-meta">
+                    <span class="human-audit-pill">
+                      <i class="bi bi-check2-circle text-success"></i>
+                      <span>{{ formatearResumenHumanoAuditoria(ev) }}</span>
+                    </span>
+                  </div>
+
+                  <div class="j-col-actions">
+                    @if (ev.numControl && ev.numControl !== 'GLOBAL') {
+                      <button
+                        type="button"
+                        class="btn-icon-soft-row" 
+                        (click)="abrirVisor360PorMatricula(ev.numControl, $event)">
+                        <i class="bi bi-folder2-open"></i>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+        </div>
+      </article>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: CONTROL CENTER + GRÁFICA DONUT SVG       -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+
+      <!-- Widget 1: Control Center -->
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Control Center</h3>
+            <p>Potestades Exclusivas del Administrador</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="abrirModalAsignarCustodia()">
+              <i class="bi bi-key-fill text-guinda"></i>
+              <span>Asignar<br />Custodia OTP</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-gold-light"
+              (click)="solicitarConfirmacionBarridoSha256()">
+              <i class="bi bi-fingerprint text-warning"></i>
+              <span>Barrido<br />SHA-256</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-blue-light"
+              (click)="abrirModalDesbloqueoRenapo()">
+              <i class="bi bi-person-vcard-fill text-blue"></i>
+              <span>Desbloquear<br />RENAPO</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-green-light"
+              (click)="solicitarConfirmacionPurgarRam()">
+              <i class="bi bi-lightning-charge-fill text-success"></i>
+              <span>Purgar<br />Caché RAM</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-purple-light"
+              routerLink="/admin/auditoria-boveda">
+              <i class="bi bi-snow2 text-purple"></i>
+              <span>Bóveda<br />Fría (.ZIP)</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              routerLink="/admin/gobernanza-operativa">
+              <i class="bi bi-people-fill text-guinda"></i>
+              <span>Personal<br />y Sínodo</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: GRÁFICA INTERACTIVA DE ANILLO SVG (DEMOGRAFÍA POR CARRERA) -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Demografía por Carrera</h3>
+            <p>Gráfica interactiva en vivo (PostgreSQL)</p>
+          </div>
+          <span class="badge-count">{{ kpisAnimados.acervoTotal }}</span>
+        </div>
+
+        <div class="widget-body">
+          @if (segmentosDonutCarreras.length > 0) {
+            <div class="interactive-donut-container">
+              <div class="donut-svg-wrapper">
+                <svg viewBox="0 0 150 150" class="donut-svg">
+                  <circle cx="75" cy="75" r="58" class="donut-track-bg"></circle>
+                  @for (seg of segmentosDonutCarreras; track seg.carrera) {
+                    <circle
+                      cx="75"
+                      cy="75"
+                      r="58"
+                      class="donut-segment"
+                      [attr.stroke]="seg.colorHex"
+                      [attr.stroke-dasharray]="seg.strokeDasharray"
+                      [attr.stroke-dashoffset]="seg.strokeDashoffset"
+                      (mouseenter)="segmentoCarreraHover = seg"
+                      (mouseleave)="segmentoCarreraHover = null">
+                    </circle>
+                  }
+                </svg>
+
+                <!-- Centro dinámico de la gráfica de anillo -->
+                <div class="donut-center-info"> 
+                  @if (segmentoCarreraHover) {
+                    <span class="dc-code" [style.color]="segmentoCarreraHover.colorHex">{{ segmentoCarreraHover.claveCorta }}</span>
+                    <strong class="dc-val">{{ segmentoCarreraHover.porcentaje }}%</strong>
+                    <small class="dc-sub">{{ segmentoCarreraHover.total }} exp.</small>
+                  } @else {
+                    <span class="dc-code">TOTAL</span>
+                    <strong class="dc-val">{{ kpisAnimados.acervoTotal }}</strong>
+                    <small class="dc-sub">Expedientes</small>
+                  }
+                </div>
+              </div>
+
+              <!-- Leyenda Interactiva de Programas Educativos -->
+              <div class="donut-legend-list">
+                @for (seg of segmentosDonutCarreras; track seg.carrera) {
+                  <div
+                    class="dl-item-pill"
+                    [class.hovered]="segmentoCarreraHover?.carrera === seg.carrera"
+                    (mouseenter)="segmentoCarreraHover = seg"
+                    (mouseleave)="segmentoCarreraHover = null">
+                    <span class="dl-dot" [style.background]="seg.colorHex"></span>
+                    <span class="dl-name" [title]="seg.carrera">{{ seg.carrera }}</span>
+                    <strong class="dl-count">{{ seg.total }} ({{ seg.porcentaje }}%)</strong>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state compact-empty">
+              <i class="bi bi-pie-chart"></i>
+              <p>Cargando gráfica demográfica...</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Widget 3: Padrón de Operadores Zero-Trust -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Operadores Zero-Trust</h3>
+            <p>Clic para asignarles carpeta verificada</p>
+          </div>
+          <span class="badge-count">{{ operadoresActivos.length }}</span>
+        </div>
+
+        <div class="widget-body inbox-body-wrapper custom-scroll">
+          <div class="inbox-list">
+            @for (op of operadoresActivos; track op.idUsuario) {
+              <div
+                class="inbox-item clickable-item"
+                (click)="abrirModalAsignarCustodia(op)">
+                <div class="item-icon bg-guinda-light">
+                  <i class="bi bi-person-badge-fill text-guinda"></i>
+                </div>
+                <div class="item-content">
+                  <h4>{{ op.nombreCompleto }}</h4>
+                  <p>
+                    Rol: <strong>{{ op.rol }}</strong> •
+                    En custodia: <strong>{{ op.carpetasEnCustodiaActual }} exp.</strong>
+                  </p>
+                  <span class="date">TrustScore: {{ op.trustScore }}% • {{ op.email }}</span>
+                </div>
+                <i class="bi bi-key-fill text-warning" title="Asignar expediente verificado"></i>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODALES INDEPENDIENTES Y DESACOPLADOS                     -->
+<!-- ========================================================= -->
+<app-modal-asignar-custodia-admin
+  [isOpen]="mostrarModalAsignarCustodia"
+  [operadoresDisponibles]="operadoresActivos"
+  [prestamosActivosGlobal]="prestamosGlobales"
+  [operadorPreseleccionado]="operadorPreseleccionadoModal"
+  (close)="mostrarModalAsignarCustodia = false"
+  (custodiaAsignada)="cargarCentroDeMandoCompleto()">
+</app-modal-asignar-custodia-admin>
+
+<app-modal-arbitraje-ejecutivo-admin
+  [isOpen]="mostrarModalArbitraje"
+  [modoArbitraje]="modoArbitrajeModal"
+  [tramiteSeleccionado]="tramiteSeleccionadoModal"
+  [prestamoSeleccionado]="prestamoSeleccionadoModal"
+  [listaTramitesActivos]="tramitesTitulacion"
+  [operadoresDisponibles]="operadoresActivos"
+  (close)="mostrarModalArbitraje = false"
+  (arbitrajeCompletado)="cargarCentroDeMandoCompleto()">
+</app-modal-arbitraje-ejecutivo-admin>
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionado360"
+  [isOpen]="mostrarDrawer360"
+  (close)="mostrarDrawer360 = false">
+</app-drawer-expediente-detalle>

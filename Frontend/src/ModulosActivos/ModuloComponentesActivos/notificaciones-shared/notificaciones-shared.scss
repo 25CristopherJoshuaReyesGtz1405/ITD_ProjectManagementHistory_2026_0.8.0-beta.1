@@ -1,0 +1,529 @@
+/* ModuloComponentesActivos/notificaciones-shared/notificaciones-shared.scss */
+
+$guinda: #5a121c;
+$guinda-dark: #3b070f;
+$gold: #c5a059;
+$green: #059669;
+$red: #ef4444;
+$blue: #2563eb;
+$amber: #d97706;
+
+:host {
+  --color-exito: #10b981;
+  --color-error: #ef4444;
+  --color-info: #3b82f6;
+  --color-warning: #f59e0b;
+}
+
+/* =========================================================
+   1. TOASTS FLOTANTES SUPERIORES
+   ========================================================= */
+.contenedor-toasts {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 11000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.toast-card {
+  pointer-events: auto;
+  width: 350px;
+  background-color: var(--bg-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border-radius: 22px;
+  padding: 1.1rem 1.25rem;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--border-color, #e2e8f0);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-left: 5px solid transparent;
+  cursor: pointer;
+
+  &.exito {
+    border-left-color: var(--color-exito);
+    .icono-estado { color: var(--color-exito); }
+  }
+  &.error {
+    border-left-color: var(--color-error);
+    .icono-estado { color: var(--color-error); }
+  }
+  &.info {
+    border-left-color: var(--color-info);
+    .icono-estado { color: var(--color-info); }
+  }
+
+  .logo-toast-ring {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba($guinda, 0.06);
+    border: 1px solid rgba($gold, 0.45);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+
+    .logo-colegio {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+  }
+
+  .contenido {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .titulo {
+    font-weight: 800;
+    font-size: 0.88rem;
+    margin-bottom: 3px;
+    color: var(--text-primary, #0f172a);
+  }
+
+  .mensaje {
+    font-size: 0.78rem;
+    color: var(--text-secondary, #475569);
+    line-height: 1.4;
+  }
+
+  .icono-estado {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .btn-cerrar {
+    background: none;
+    border: none;
+    font-size: 1.25rem;
+    color: var(--text-secondary, #64748b);
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    &:hover {
+      color: var(--text-primary, #0f172a);
+    }
+  }
+
+  &.entrada {
+    animation: slideInRight 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  &.salida {
+    animation: fadeOutRight 0.26s ease-in forwards;
+  }
+}
+
+/* =========================================================
+   2. MODAL DE CONFIRMACIÓN EJECUTIVO (REDISENO UX/UI)
+   ========================================================= */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10500;
+  padding: 1.5rem;
+  animation: fadeIn 0.22s ease-out forwards;
+}
+
+.modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  background-color: var(--bg-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border-radius: 28px;
+  box-shadow: 0 30px 65px -12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba($gold, 0.45);
+  overflow: hidden;
+  animation: scaleUpSpring 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Franja Superior Institucional */
+.confirm-top-accent {
+  height: 6px;
+  width: 100%;
+  background: linear-gradient(90deg, $guinda 0%, $gold 50%, $guinda 100%);
+}
+
+/* Botón Esquina Superior Derecha */
+.btn-close-corner {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--bg-app, #f8fafc);
+  color: var(--text-secondary, #64748b);
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.22s ease;
+
+  &:hover {
+    background: rgba($red, 0.1);
+    color: $red;
+    border-color: rgba($red, 0.3);
+    transform: rotate(90deg);
+  }
+}
+
+.modal-body {
+  padding: 2.1rem 2.2rem 1.6rem 2.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.85rem;
+}
+
+/* Emblema Circular con Doble Bisel y Pulso Suave */
+.icon-wrapper {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  font-size: 1.95rem;
+  margin-bottom: 0.2rem;
+
+  &.warning {
+    background: linear-gradient(135deg, rgba($guinda, 0.1) 0%, rgba($gold, 0.22) 100%);
+    border: 1.5px solid rgba($gold, 0.65);
+    color: $guinda;
+    box-shadow: 0 10px 24px rgba($guinda, 0.12);
+  }
+
+  .icon-pulse-halo {
+    position: absolute;
+    inset: -6px;
+    border-radius: 26px;
+    border: 1.5px dashed rgba($gold, 0.55);
+    animation: slowSpinHalo 14s linear infinite;
+    pointer-events: none;
+  }
+}
+
+/* Píldora Institucional Kicker */
+.confirm-kicker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba($guinda, 0.06);
+  border: 1px solid rgba($guinda, 0.15);
+  color: $guinda;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+
+:host-context(.dark-theme) .confirm-kicker-pill {
+  background: rgba($gold, 0.15);
+  border-color: rgba($gold, 0.4);
+  color: #fde68a;
+}
+
+.texto-wrapper {
+  .titulo {
+    font-size: 1.32rem;
+    font-weight: 900;
+    color: var(--text-primary, #0f172a);
+    margin: 0 0 0.55rem 0;
+    letter-spacing: -0.3px;
+    line-height: 1.28;
+    text-wrap: balance; /* Evita que SHA-256 se parta en dos renglones */
+  }
+
+  .mensaje {
+    font-size: 0.88rem;
+    color: var(--text-secondary, #475569);
+    margin: 0;
+    line-height: 1.55;
+    max-width: 380px;
+  }
+}
+
+/* Cintillo de Respaldo Forense */
+.audit-reassurance-strip {
+  margin-top: 0.35rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  background: var(--bg-app, #f8fafc);
+  border: 1px dashed var(--border-color, #cbd5e1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary, #64748b);
+
+  i {
+    color: $gold;
+    font-size: 0.85rem;
+  }
+}
+
+/* Pie del Modal con Botones de Alto Nivel */
+.modal-footer {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 0.85rem;
+  padding: 1.15rem 2.2rem 1.4rem 2.2rem;
+  background-color: var(--bg-app, #f8fafc);
+  border-top: 1px solid var(--border-color, #e2e8f0);
+
+  .btn {
+    height: 46px;
+    padding: 0 1.25rem;
+    border-radius: 24px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Botón Secundario (Cancelar) */
+  .btn-secundario {
+    background: var(--bg-card, #ffffff);
+    border: 1.5px solid var(--border-color, #cbd5e1);
+    color: var(--text-secondary, #475569);
+
+    &:hover {
+      border-color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0f172a);
+      transform: translateY(-2px);
+    }
+  }
+
+  /* Botón Primario (Confirmar Acción) */
+  .btn-primary {
+    background: linear-gradient(135deg, $guinda 0%, $guinda-dark 100%);
+    border: 1px solid rgba($gold, 0.55);
+    color: #ffffff;
+    box-shadow: 0 10px 22px -6px rgba($guinda, 0.45);
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -6px rgba($guinda, 0.65);
+      border-color: $gold;
+    }
+
+    &:active {
+      transform: translateY(0);
+    }
+  }
+}
+
+/* =========================================================
+   3. MODAL DE CARGA Y PROCESAMIENTO (ESCÁNER LÁSER)
+   ========================================================= */
+.intercept-clicks {
+  cursor: wait;
+}
+
+.loading-style {
+  max-width: 390px;
+}
+
+.optical-scanner {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  background: var(--bg-app, #f8fafc);
+  border-radius: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1.5px dashed rgba($gold, 0.65);
+  overflow: hidden;
+
+  .scanner-icon {
+    font-size: 2.5rem;
+    color: $guinda;
+    opacity: 0.75;
+  }
+
+  .scanner-laser {
+    position: absolute;
+    top: 0;
+    left: 6%;
+    width: 88%;
+    height: 2.5px;
+    background: linear-gradient(90deg, transparent, $guinda, $gold, $guinda, transparent);
+    box-shadow: 0 0 10px $guinda, 0 0 16px $gold;
+    animation: scanLaser 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+  }
+}
+
+/* =========================================================
+   4. KEYFRAMES DE ANIMACIÓN FLUIDA
+   ========================================================= */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleUpSpring {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(35px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeOutRight {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(35px);
+  }
+}
+
+@keyframes slowSpinHalo {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes scanLaser {
+  0% { top: 10%; opacity: 0.2; }
+  50% { opacity: 1; }
+  100% { top: 90%; opacity: 0.2; }
+}
+
+.contenedor-undo-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(520px, calc(100vw - 32px));
+}
+
+.undo-toast-card {
+  background: var(--bg-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border: 1.5px solid rgba(197, 160, 89, 0.55);
+  border-radius: 22px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+  animation: undoSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+
+  .undo-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .undo-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(90, 18, 28, 0.12);
+    color: var(--guinda-main, #5a121c);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .undo-textos {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.82rem;
+    strong { font-weight: 800; }
+    span { color: var(--text-secondary, #64748b); font-size: 0.76rem; }
+  }
+
+  .undo-acciones {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-undo-revert {
+    border: none;
+    border-radius: 14px;
+    padding: 7px 14px;
+    background: var(--guinda-main, #5a121c);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.78rem;
+    cursor: pointer;
+    &:hover { filter: brightness(1.12); }
+  }
+
+  .btn-undo-close {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, #64748b);
+    cursor: pointer;
+    padding: 6px;
+  }
+
+  .undo-progress-track {
+    height: 4px;
+    background: var(--border-color, #e2e8f0);
+  }
+
+  .undo-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #5a121c, #c5a059);
+    transform-origin: left;
+    animation-name: undoCountdown;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+}
+
+@keyframes undoSlideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes undoCountdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}

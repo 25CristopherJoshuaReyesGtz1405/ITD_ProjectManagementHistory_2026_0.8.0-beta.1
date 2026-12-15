@@ -1,0 +1,369 @@
+<div class="modal-backdrop" (click)="cerrarModal()">
+  <aside
+    class="executive-modal-card"
+    role="dialog"
+    aria-modal="true"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- 1. CABECERA SÓLIDA INSTITUCIONAL ADAPTATIVA -->
+    <header class="solid-guinda-header" [class.otp-sealed]="pasoActual === 'TICKET_OTP'">
+      <div class="header-left-group">
+        <div class="header-emblem-box">
+          <i
+            class="bi"
+            [ngClass]="{
+              'bi-person-badge-fill': pasoActual === 'OPERADOR',
+              'bi-shield-exclamation': pasoActual === 'MOTIVO',
+              'bi-key-fill': pasoActual === 'TICKET_OTP',
+            }"
+          ></i>
+        </div>
+
+        <div class="header-titles">
+          <span class="header-kicker-badge">
+            <i class="bi bi-mortarboard-fill"></i>
+            <span>CESIÓN URGENTE • TITULACIÓN → VENTANILLA • NO REPUDIO OTP</span>
+          </span>
+
+          <h2>
+            @switch (pasoActual) {
+              @case ('OPERADOR') {
+                Seleccionar Destino en Ventanilla
+              }
+              @case ('MOTIVO') {
+                Justificación Forense de Cesión
+              }
+              @case ('TICKET_OTP') {
+                Ticket OTP de Cesión Emitido
+              }
+            }
+          </h2>
+
+          <p>
+            Folio protegido: <strong>{{ expedienteCesion.folio }}</strong> • Matrícula:
+            <strong>{{ expedienteCesion.numControl }}</strong>
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn-close-solid"
+        (click)="cerrarModal()"
+        [disabled]="enviandoCesion"
+        title="Cerrar ventana (Esc)"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </header>
+
+    <!-- 2. MÁQUINA DE ESTADOS (STEPPER CONTEXTUAL) -->
+    <div class="flow-stepper-bar">
+      @for (paso of pasosStepper; track paso.numero; let ultimo = $last) {
+        <div class="fs-step" [class.active]="paso.activo" [class.done]="paso.completado">
+          <span class="fs-badge">
+            @if (paso.completado) {
+              <i class="bi bi-check-lg"></i>
+            } @else {
+              {{ paso.numero }}
+            }
+          </span>
+          <span class="fs-label">{{ paso.etiqueta }}</span>
+        </div>
+        @if (!ultimo) {
+          <div class="fs-line" [class.done]="paso.completado"></div>
+        }
+      }
+    </div>
+
+    <!-- 3. CUERPO CON TRANSICIÓN DIRECCIONAL -->
+    <div class="modal-body custom-scroll">
+      <!-- Tarjeta Resumen del Expediente Blindado por Titulación -->
+      <div class="locked-context-banner">
+        <div class="lcb-icon"><i class="bi bi-shield-lock-fill"></i></div>
+        <div class="lcb-info">
+          <div class="lcb-top">
+            <code>{{ expedienteCesion.numControl }}</code>
+            <span class="lcb-folio-pill">{{ expedienteCesion.folio }}</span>
+            <span class="lcb-lock-tag">
+              <i class="bi bi-lock-fill"></i> Trámite Titulación Intacto
+            </span>
+          </div>
+          <h4>{{ expedienteCesion.nombreTitular }}</h4>
+          <small>
+            {{ expedienteCesion.carrera || 'Expediente en Protocolo de Titulación' }}
+            @if (expedienteCesion.cajaCarpetaTexto) {
+              • {{ expedienteCesion.cajaCarpetaTexto }}
+            }
+          </small>
+        </div>
+      </div>
+
+      @switch (pasoActual) {
+        <!-- PASO 1: SELECCIONAR OPERADOR DE VENTANILLA -->
+        @case ('OPERADOR') {
+          <div
+            class="stage-view"
+            [class.stage-forward]="direccion === 'adelante'"
+            [class.stage-backward]="direccion === 'atras'"
+          >
+            <div class="search-op-bar">
+              <i class="bi bi-search"></i>
+              <input
+                type="text"
+                placeholder="Filtrar operador de Ventanilla por nombre o correo..."
+                [(ngModel)]="filtroOperador"
+              />
+            </div>
+
+            @if (cargandoOperadores) {
+              <div class="skeleton-stack">
+                <div class="sk-row"></div>
+                <div class="sk-row"></div>
+                <div class="sk-row short"></div>
+              </div>
+            } @else if (errorCargaOperadores) {
+              <div class="empty-error-box">
+                <i class="bi bi-wifi-off"></i>
+                <h4>No se pudo consultar el directorio de Ventanilla</h4>
+                <p>
+                  Verifica que el endpoint <code>/prestamos/operadores-ventanilla</code> esté
+                  activo en el servidor.
+                </p>
+                <button
+                  type="button"
+                  class="btn-retry-soft"
+                  (click)="cargarOperadoresVentanilla()"
+                >
+                  <i class="bi bi-arrow-clockwise"></i> Reintentar
+                </button>
+              </div>
+            } @else if (operadoresFiltrados.length === 0) {
+              <div class="empty-error-box">
+                <i class="bi bi-people"></i>
+                <h4>Sin operadores coincidentes</h4>
+                <p>No se encontraron operadores activos de Ventanilla con ese filtro.</p>
+              </div>
+            } @else {
+              <div class="operators-grid custom-scroll">
+                @for (op of operadoresFiltrados; track op.idUsuario; let idx = $index) {
+                  <button
+                    type="button"
+                    class="operator-tile"
+                    [style.animation-delay]="idx * 0.04 + 's'"
+                    [class.selected]="operadorSeleccionado?.idUsuario === op.idUsuario"
+                    (click)="seleccionarOperador(op)"
+                  >
+                    <div class="op-avatar">{{ obtenerIniciales(op.nombreCompleto) }}</div>
+                    <div class="op-texts">
+                      <strong>{{ op.nombreCompleto }}</strong>
+                      <small>{{ op.email }}</small>
+                      <span class="op-dept">{{ op.departamento || 'Ventanilla ITD' }}</span>
+                    </div>
+                    <div class="op-check">
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          operadorSeleccionado?.idUsuario === op.idUsuario
+                            ? 'bi-check-circle-fill'
+                            : 'bi-circle'
+                        "
+                      ></i>
+                    </div>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- PASO 2: MOTIVO Y JUSTIFICACIÓN FORENSE -->
+        @case ('MOTIVO') {
+          <div
+            class="stage-view"
+            [class.stage-forward]="direccion === 'adelante'"
+            [class.stage-backward]="direccion === 'atras'"
+          >
+            @if (operadorSeleccionado; as op) {
+              <div class="selected-recipient-chip">
+                <div class="src-avatar">{{ inicialesOperadorSeleccionado }}</div>
+                <div class="src-info">
+                  <small>DESTINATARIO DE CUSTODIA TEMPORAL</small>
+                  <strong>{{ op.nombreCompleto }} ({{ op.email }})</strong>
+                </div>
+                <button
+                  type="button"
+                  class="btn-change-op"
+                  (click)="irAPaso('OPERADOR', 'atras')"
+                >
+                  <i class="bi bi-arrow-left-right"></i> Cambiar
+                </button>
+              </div>
+            }
+
+            <div class="section-block">
+              <label class="field-label">
+                <i class="bi bi-ui-radios-grid"></i>
+                <span>Motivo Oficial de la Urgencia</span>
+              </label>
+
+              <div class="motivos-grid-2x2">
+                @for (m of motivosUrgencia; track m.id) {
+                  <button
+                    type="button"
+                    class="motivo-tile"
+                    [class.selected]="motivoSeleccionadoId === m.id"
+                    (click)="motivoSeleccionadoId = m.id"
+                  >
+                    <div class="mt-icon"><i class="bi" [ngClass]="m.icono"></i></div>
+                    <div class="mt-texts">
+                      <strong>{{ m.titulo }}</strong>
+                      <small>{{ m.descripcion }}</small>
+                    </div>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="section-block">
+              <div class="label-row-between">
+                <label class="field-label mb-0" for="obsCesionTxt">
+                  <i class="bi bi-chat-left-quote-fill"></i>
+                  <span>
+                    Justificación / Indicaciones Forenses
+                    @if (requiereJustificacionDetallada) {
+                      <span class="req">*</span>
+                    } @else {
+                      (Opcional)
+                    }
+                  </span>
+                </label>
+
+                @if (requiereJustificacionDetallada) {
+                  <span class="poka-pill" [class.ok]="longitudObservaciones >= 10">
+                    {{
+                      longitudObservaciones >= 10
+                        ? 'Justificación válida'
+                        : longitudObservaciones + '/10 mín.'
+                    }}
+                  </span>
+                }
+              </div>
+
+              <textarea
+                id="obsCesionTxt"
+                rows="3"
+                class="forensic-textarea"
+                [(ngModel)]="observacionesForenses"
+                placeholder="Ej. Se presta carpeta a Ventanilla únicamente para escaneo de acta de nacimiento; retornar al concluir cotejo."
+              ></textarea>
+            </div>
+
+            <div class="non-repudiation-notice">
+              <i class="bi bi-fingerprint"></i>
+              <span>
+                Esta cesión genera un <strong>código OTP de 6 dígitos</strong> y envía una alerta en
+                vivo a la campana del operador de Ventanilla para firma de <strong>No Repudio</strong>.
+                Tu expediente seguirá vinculado a Titulación.
+              </span>
+            </div>
+          </div>
+        }
+
+        <!-- PASO 3: TICKET OTP CRIPTOGRÁFICO EMITIDO -->
+        @case ('TICKET_OTP') {
+          @if (ticketGenerado; as ticket) {
+            <div class="stage-view stage-forward ticket-stage">
+              <span class="ticket-ok-badge">
+                <i class="bi bi-shield-fill-check"></i>
+                <span>ALERTA ENVIADA A CAMPANA DE VENTANILLA</span>
+              </span>
+
+              <h3>Folio Temporal: {{ ticket.folioPrestamoTemporal }}</h3>
+              <p>
+                <strong>{{ ticket.operadorDestino }}</strong> debe ingresar este código OTP en sus 6
+                casillas para aceptar formalmente la custodia física temporal:
+              </p>
+
+              <div class="otp-ticket-box">
+                <div class="ticket-notch left"></div>
+                <div class="ticket-notch right"></div>
+
+                <div class="otp-digits-row">
+                  @for (d of ticket.otpGenerado.split(''); track $index; let idx = $index) {
+                    <span class="digit-pill" [style.animation-delay]="idx * 0.06 + 's'">
+                      {{ d }}
+                    </span>
+                  }
+                </div>
+
+                <div class="ticket-dashed-sep"></div>
+
+                <button
+                  type="button"
+                  class="btn-copy-otp"
+                  [class.copied]="copiadoReciente"
+                  (click)="copiarOtpGenerado()"
+                >
+                  <i class="bi" [ngClass]="copiadoReciente ? 'bi-check2-all' : 'bi-clipboard-check-fill'"></i>
+                  <span>{{ copiadoReciente ? '¡Código OTP Copiado!' : 'Copiar Código OTP' }}</span>
+                </button>
+              </div>
+
+              <div class="return-guarantee-strip">
+                <i class="bi bi-arrow-return-left"></i>
+                <span>
+                  Al finalizar la urgencia y ejecutarse el check-in en Ventanilla, el resguardo
+                  regresa automáticamente al protocolo <strong>{{ expedienteCesion.folio }}</strong>.
+                </span>
+              </div>
+            </div>
+          }
+        }
+      }
+    </div>
+
+    <!-- 4. PIE DEL MODAL -->
+    <footer class="modal-footer">
+      @if (pasoActual === 'OPERADOR') {
+        <button type="button" class="btn-ghost" (click)="cerrarModal()">Cancelar</button>
+        <button
+          type="button"
+          class="btn-guinda"
+          [disabled]="!operadorSeleccionado"
+          (click)="irAPaso('MOTIVO', 'adelante')"
+        >
+          <span>Continuar a Justificación</span>
+          <i class="bi bi-arrow-right-circle-fill"></i>
+        </button>
+      }
+
+      @if (pasoActual === 'MOTIVO') {
+        <button
+          type="button"
+          class="btn-ghost"
+          [disabled]="enviandoCesion"
+          (click)="irAPaso('OPERADOR', 'atras')"
+        >
+          <i class="bi bi-arrow-left"></i> Volver
+        </button>
+        <button
+          type="button"
+          class="btn-guinda"
+          [disabled]="!puedeEmitirCesion"
+          (click)="emitirCesionTemporal()"
+        >
+          <i class="bi" [ngClass]="enviandoCesion ? 'bi-arrow-repeat spin-icon' : 'bi-send-check-fill'"></i>
+          <span>{{ enviandoCesion ? 'Generando OTP...' : 'Autorizar Cesión y Emitir OTP' }}</span>
+        </button>
+      }
+
+      @if (pasoActual === 'TICKET_OTP') {
+        <button type="button" class="btn-guinda" (click)="cerrarModal()">
+          <i class="bi bi-check2-circle"></i>
+          <span>Entendido, Cerrar Ventana</span>
+        </button>
+      }
+    </footer>
+  </aside>
+</div>

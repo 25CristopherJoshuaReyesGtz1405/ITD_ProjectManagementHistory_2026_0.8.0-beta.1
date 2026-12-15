@@ -1,0 +1,1049 @@
+<div class="dashboard-page custom-scroll">
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO HOMOLOGADO + STEPPER DE FLUJO     -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+          <span>{{ fechaFormateadaEs }}</span>
+        </span>
+
+        <span class="authority-seal-pill">
+          <i class="bi bi-upc-scan"></i>
+          <span>ESTACIÓN ÓPTICA &amp; BÓVEDA FORENSE • BULLMQ • SIGAH ITD</span>
+        </span>
+      </div>
+
+      <div class="header-title-row">
+        <div class="title-stack">
+          <h1 class="titulo-principal">Centro de Digitalización e Inteligencia OCR</h1>
+          <p class="subtitulo">
+            Estación de Escaneo Inteligente, Validación Forense PDF y Resguardo en Bóveda Caliente ITD
+          </p>
+        </div>
+
+        <!-- Stepper Vivo de 3 Pasos (Visibilidad del Estado) -->
+        <div class="workflow-stepper-pill" aria-label="Progreso de digitalización">
+          <div class="ws-step" [class.done]="expedienteActivo !== null" [class.active]="pasoActualFlujo === 1">
+            <span class="ws-num">
+              @if (expedienteActivo) {
+                <i class="bi bi-check-lg"></i>
+              } @else {
+                1
+              }
+            </span>
+            <span>Expediente</span>
+          </div>
+          <span class="ws-line" [class.done]="expedienteActivo !== null"></span>
+
+          <div class="ws-step" [class.done]="hayMaterialEnMesa" [class.active]="pasoActualFlujo === 2">
+            <span class="ws-num">
+              @if (hayMaterialEnMesa) {
+                <i class="bi bi-check-lg"></i>
+              } @else {
+                2
+              }
+            </span>
+            <span>Captura / PDF</span>
+          </div>
+          <span class="ws-line" [class.done]="listoParaDigitalizar"></span>
+
+          <div class="ws-step" [class.active]="pasoActualFlujo === 3">
+            <span class="ws-num">3</span>
+            <span>Bóveda &amp; OCR</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="executive-briefing">
+        <div class="briefing-icon">
+          <i class="bi bi-camera-fill"></i>
+        </div>
+        <p>
+          <strong>Estación Activa:</strong> Expediente vinculado
+          <span class="text-guinda font-bold">{{ expedienteActivo?.numControl || 'Sin seleccionar' }}</span>
+          ({{ nombreTitularActivo }}). Captura hojas con cámara o sube un PDF directo; el escudo
+          forense verifica su integridad y lo envía a la cola asíncrona <strong>BullMQ</strong>.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS                      -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="tabMonitorDerecho === 'BOVEDA' && !modoEnfoqueAncho"
+      (click)="enfocarDesdeKpi('BOVEDA')"
+      title="Clic para enfocar Bóveda Digital o abrir Visor 360°"
+    >
+      <app-tarjeta-stadistic
+        titulo="Documentos en Bóveda"
+        [valor]="documentosExpediente.length"
+        [tendenciaTexto]="expedienteActivo ? 'Matrícula ' + expedienteActivo.numControl : 'Seleccione alumno'"
+        icono="bi-file-earmark-pdf-fill"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-archive"
+        delayAnimacion="delay-100"
+      ></app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="modoCaptura === 'ESCANER_CAMARA'"
+      (click)="enfocarDesdeKpi('MESA')"
+      title="Clic para abrir la Mesa de Escaneo Óptico"
+    >
+      <app-tarjeta-stadistic
+        titulo="Hojas en Mesa Óptica"
+        [valor]="paginasEscaneadas.length"
+        tendenciaTexto="Listas para compilar a PDF"
+        icono="bi-images"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-camera"
+        delayAnimacion="delay-200"
+      ></app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="tabMonitorDerecho === 'BULLMQ' && !modoEnfoqueAncho"
+      (click)="enfocarDesdeKpi('BULLMQ')"
+      title="Clic para ver trabajos en la cola BullMQ"
+    >
+      <app-tarjeta-stadistic
+        titulo="Trabajos BullMQ (202)"
+        [valor]="colaTrabajosBullMq.length"
+        [tendenciaTexto]="
+          trabajosActivosBullMqCount > 0
+            ? trabajosActivosBullMqCount + ' en procesamiento vivo'
+            : 'Procesamiento no bloqueante'
+        "
+        icono="bi-cpu-fill"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-lightning-charge"
+        delayAnimacion="delay-300"
+      ></app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="modoCaptura === 'ARCHIVO_PDF'"
+      (click)="enfocarDesdeKpi('PDF')"
+      title="Clic para cambiar a carga directa de PDF con Escudo Forense"
+    >
+      <app-tarjeta-stadistic
+        titulo="Escudo Forense PDF"
+        valor="Activo"
+        tendenciaTexto="Magic Bytes %PDF + OCR"
+        icono="bi-shield-fill-check"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-fingerprint"
+        delayAnimacion="delay-400"
+      ></app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO AIREADO (CON MODO PANTALLA ANCHA)       -->
+  <!-- ========================================================= -->
+  <div class="main-layout" [class.focus-wide-layout]="modoEnfoqueAncho">
+    <!-- COLUMNA PRINCIPAL -->
+    <div class="col-primary">
+      <!-- Tarjeta 1: Vinculación de Expediente + Selector de Modo -->
+      <div class="toolbar-section animate-slide-up delay-300">
+        <div class="toolbar-top">
+          <div class="search-box" [class.searching]="buscandoExpediente || esperandoTemporizador3s">
+            @if (buscandoExpediente) {
+              <i class="bi bi-arrow-repeat spin-icon text-guinda"></i>
+            } @else if (esperandoTemporizador3s) {
+              <i class="bi bi-hourglass-split spin-icon text-warning"></i>
+            } @else {
+              <i class="bi bi-search"></i>
+            }
+
+            <input
+              type="text"
+              placeholder="Vincular expediente por matrícula (ej. 22040000) o nombre..."
+              [(ngModel)]="terminoBusqueda"
+              (ngModelChange)="alEscribirBusqueda()"
+              (keyup.enter)="forzarBusquedaInmediata()"
+            />
+
+            @if (terminoBusqueda.trim()) {
+              <button
+                type="button"
+                class="btn-clear-search"
+                (click)="limpiarBusqueda()"
+                title="Limpiar búsqueda"
+              >
+                <i class="bi bi-x-lg"></i>
+              </button>
+
+              <button
+                type="button"
+                class="btn-instant-search"
+                (click)="forzarBusquedaInmediata()"
+                title="Buscar de inmediato (Enter)"
+              >
+                <span>Buscar</span>
+              </button>
+            }
+          </div>
+
+          <!-- Switcher de Modo + Botón Pantalla Ancha -->
+          <div class="toolbar-right-controls">
+            <div class="mode-switcher-pills" role="tablist" aria-label="Modo de digitalización">
+              <button
+                type="button"
+                role="tab"
+                class="mode-btn"
+                [class.active]="modoCaptura === 'ESCANER_CAMARA'"
+                (click)="cambiarModoCaptura('ESCANER_CAMARA')"
+              >
+                <i class="bi bi-camera-fill"></i>
+                <span>Escáner Óptico</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                class="mode-btn"
+                [class.active]="modoCaptura === 'ARCHIVO_PDF'"
+                (click)="cambiarModoCaptura('ARCHIVO_PDF')"
+              >
+                <i class="bi bi-file-earmark-arrow-up-fill"></i>
+                <span>Subir PDF</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="btn-focus-toggle"
+              [class.active]="modoEnfoqueAncho"
+              (click)="toggleModoEnfoqueAncho()"
+              [title]="
+                modoEnfoqueAncho
+                  ? 'Mostrar columna lateral de Bóveda y Cola BullMQ'
+                  : 'Expandir mesa de digitalización a pantalla ancha'
+              "
+            >
+              <i
+                class="bi"
+                [ngClass]="
+                  modoEnfoqueAncho ? 'bi-layout-sidebar-reverse' : 'bi-arrows-angle-expand'
+                "
+              ></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sugerencias del Buscador -->
+        @if (sugerenciasExpedientes.length > 0) {
+          <div class="suggestions-dropdown">
+            @for (sug of sugerenciasExpedientes; track sug.idExpediente; let idx = $index) {
+              <button
+                type="button"
+                class="suggestion-item"
+                [style.animation-delay]="idx * 0.03 + 's'"
+                (click)="seleccionarExpedienteDestino(sug)"
+              >
+                <div class="sug-left">
+                  <code>{{ sug.numControl }}</code>
+                  <span>{{ sug.persona?.nombre }} {{ sug.persona?.primerApellido }}</span>
+                </div>
+                <span class="sug-career">{{ sug.carrera }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        <!-- Ficha del Expediente Vinculado + Clasificación Oficial -->
+        @if (expedienteActivo; as exp) {
+          <div class="toolbar-bottom linked-enter">
+            <div class="linked-student-banner">
+              <div class="student-badge-icon">
+                <i class="bi bi-folder-check"></i>
+              </div>
+              <div class="student-texts">
+                <span class="lbl">Expediente Destino Vinculado</span>
+                <h4 [title]="exp.numControl + ' — ' + nombreTitularActivo">
+                  {{ exp.numControl }} — {{ nombreTitularActivo }}
+                </h4>
+                <small>{{ exp.carrera }}</small>
+              </div>
+
+              <div class="linked-actions">
+                <button
+                  type="button"
+                  class="btn-visor-inline"
+                  (click)="mostrarDrawer360 = true"
+                  title="Abrir Visor 360° del expediente"
+                >
+                  <i class="bi bi-layout-sidebar-inset-reverse"></i>
+                  <span>Visor 360°</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-unlink-inline"
+                  (click)="desvincularExpediente()"
+                  title="Desvincular expediente"
+                >
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="doc-type-selector">
+              <label for="selTipoDocOficial">
+                <i class="bi bi-tags-fill"></i> Clasificación Oficial del Documento
+              </label>
+              <select id="selTipoDocOficial" [(ngModel)]="idTipoArchivoSeleccionado">
+                @for (t of tiposDocumento; track t.idTipoArchivo) {
+                  <option [ngValue]="t.idTipoArchivo">{{ t.nombre }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        } @else {
+          <div class="unlinked-hint-strip">
+            <i class="bi bi-info-circle-fill"></i>
+            <span>
+              <strong>Paso 1:</strong> Busca y selecciona un expediente arriba para habilitar la
+              clasificación oficial y el envío directo a Bóveda.
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- Tarjeta 2: Estudio de Captura Inteligente / Carga Directa PDF -->
+      <article class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>
+              {{
+                modoCaptura === 'ESCANER_CAMARA'
+                  ? 'Mesa de Escaneo Óptico (Auto-Realce y Compilador PDF)'
+                  : 'Carga Directa de Documento PDF con Escudo Forense'
+              }}
+            </h3>
+            <p>
+              {{
+                modoCaptura === 'ESCANER_CAMARA'
+                  ? 'Captura hojas con cámara web o celular, aplica limpieza óptica y compílalas en un PDF oficial.'
+                  : 'Arrastra o selecciona un archivo PDF para validarlo y enviarlo a procesamiento OCR.'
+              }}
+            </p>
+          </div>
+
+          @if (modoCaptura === 'ESCANER_CAMARA') {
+            <div class="scanner-header-actions">
+              <label class="btn-upload-photo">
+                <i class="bi bi-phone-flip"></i>
+                <span>Tomar / Subir Foto</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  multiple
+                  hidden
+                  (change)="alSeleccionarFotosCelular($event)"
+                />
+              </label>
+
+              <button
+                type="button"
+                class="btn-camera-toggle"
+                [class.active]="camaraActiva"
+                (click)="camaraActiva ? detenerCamaraWeb() : iniciarCamaraWeb()"
+              >
+                <i
+                  class="bi"
+                  [ngClass]="camaraActiva ? 'bi-camera-video-off-fill' : 'bi-webcam-fill'"
+                ></i>
+                <span>{{ camaraActiva ? 'Apagar Cámara' : 'Activar Cámara Web' }}</span>
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="widget-body">
+          <!-- MODO 1: ESCÁNER ÓPTICO ADOBE SCAN -->
+          @if (modoCaptura === 'ESCANER_CAMARA') {
+            <div class="adobe-scan-workspace mode-stage-enter">
+              <!-- Visor de Cámara en Vivo -->
+              @if (camaraActiva) {
+                <div class="live-camera-stage">
+                  <div class="video-frame">
+                    <video #videoCamara autoplay playsinline muted></video>
+                    <div class="scan-frame-overlay">
+                      <span class="corner tl"></span>
+                      <span class="corner tr"></span>
+                      <span class="corner bl"></span>
+                      <span class="corner br"></span>
+                      <div class="laser-line"></div>
+                    </div>
+                    <span class="live-rec-badge">
+                      <span class="rec-dot"></span> ÓPTICA ACTIVA
+                    </span>
+                  </div>
+
+                  <div class="camera-controls-bar">
+                    <span class="hint-text">
+                      <i class="bi bi-bounding-box"></i> Encuadra la hoja dentro de las esquinas
+                      doradas
+                    </span>
+                    <button
+                      type="button"
+                      class="btn-shutter"
+                      (click)="capturarFotoDesdeVisorWeb()"
+                    >
+                      <span class="shutter-inner"><i class="bi bi-camera-fill"></i></span>
+                      <span>Capturar Hoja</span>
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <!-- Previsualizador de Hojas Escaneadas y Filtros Ópticos -->
+              @if (paginasEscaneadas.length > 0 && paginaEscaneadaActiva; as hojaActiva) {
+                <div class="scanned-editor-grid">
+                  <!-- Lienzo Principal -->
+                  <div class="page-preview-stage">
+                    <div class="preview-toolbar">
+                      <span class="page-indicator">
+                        Hoja {{ hojaActiva.numeroPagina }} de {{ paginasEscaneadas.length }}
+                      </span>
+
+                      <div class="filter-pills-group">
+                        <button
+                          type="button"
+                          class="filter-chip"
+                          [class.active]="hojaActiva.filtroAplicado === 'MAGICO'"
+                          (click)="aplicarFiltroAPaginaActiva('MAGICO')"
+                        >
+                          <i class="bi bi-magic"></i> Realce Mágico
+                        </button>
+
+                        <button
+                          type="button"
+                          class="filter-chip"
+                          [class.active]="hojaActiva.filtroAplicado === 'BN_OCR'"
+                          (click)="aplicarFiltroAPaginaActiva('BN_OCR')"
+                        >
+                          <i class="bi bi-circle-half"></i> B&amp;N Puro (OCR)
+                        </button>
+
+                        <button
+                          type="button"
+                          class="filter-chip"
+                          [class.active]="hojaActiva.filtroAplicado === 'ORIGINAL'"
+                          (click)="aplicarFiltroAPaginaActiva('ORIGINAL')"
+                        >
+                          <i class="bi bi-palette"></i> Color Original
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        class="btn-rotate"
+                        (click)="rotarPaginaActiva90Grados()"
+                        title="Rotar hoja 90°"
+                      >
+                        <i class="bi bi-arrow-clockwise"></i> Rotar 90°
+                      </button>
+                    </div>
+
+                    <div class="canvas-paper-holder">
+                      @if (procesandoImagenCanvas) {
+                        <div class="canvas-processing-veil">
+                          <i class="bi bi-arrow-repeat spin-icon"></i>
+                          <span>Aplicando filtro óptico...</span>
+                        </div>
+                      }
+                      <img [src]="hojaActiva.procesadaDataUrl" alt="Hoja escaneada" />
+                    </div>
+                  </div>
+
+                  <!-- Carrusel Lateral de Hojas con Reordenamiento -->
+                  <div class="pages-strip-sidebar custom-scroll">
+                    <div class="strip-header">
+                      <span>Páginas ({{ paginasEscaneadas.length }})</span>
+                      <button type="button" class="btn-clear-all" (click)="limpiarMesaEscaneo()">
+                        Limpiar
+                      </button>
+                    </div>
+
+                    <div class="thumbnails-list">
+                      @for (p of paginasEscaneadas; track p.idPagina; let idx = $index) {
+                        <div
+                          class="thumb-card"
+                          [class.active]="idx === paginaActivaIndex"
+                          (click)="paginaActivaIndex = idx"
+                        >
+                          <img [src]="p.procesadaDataUrl" alt="Miniatura de página" />
+                          <div class="thumb-meta">
+                            <strong>Pág. {{ p.numeroPagina }}</strong>
+                            <small>{{ p.filtroAplicado }}</small>
+                          </div>
+
+                          <div class="thumb-actions">
+                            <button
+                              type="button"
+                              class="btn-mini-thumb"
+                              [disabled]="idx === 0"
+                              (click)="moverPaginaEscaneada(idx, -1, $event)"
+                              title="Subir página"
+                            >
+                              <i class="bi bi-chevron-up"></i>
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-mini-thumb"
+                              [disabled]="idx === paginasEscaneadas.length - 1"
+                              (click)="moverPaginaEscaneada(idx, 1, $event)"
+                              title="Bajar página"
+                            >
+                              <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-mini-thumb danger"
+                              (click)="eliminarPaginaEscaneada(idx, $event)"
+                              title="Eliminar hoja"
+                            >
+                              <i class="bi bi-trash3"></i>
+                            </button>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                </div>
+              } @else if (!camaraActiva) {
+                <div class="scanner-empty-dropzone">
+                  <div class="scanner-icon-ring">
+                    <i class="bi bi-upc-scan"></i>
+                  </div>
+                  <h4>Mesa de Escaneo Inteligente Lista</h4>
+                  <p>
+                    Activa la <strong>Cámara Web</strong> para digitalizar frente a tu estación o usa
+                    <strong>Tomar / Subir Foto</strong> para añadir múltiples páginas desde tu
+                    celular con limpieza automática de sombras.
+                  </p>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- MODO 2: CARGA DIRECTA DE ARCHIVO PDF -->
+          @if (modoCaptura === 'ARCHIVO_PDF') {
+            <div class="mode-stage-enter">
+              <div
+                class="pdf-dropzone"
+                [class.dragging]="arrastrandoArchivo"
+                [class.has-file]="archivoPdfDirecto !== null"
+                (dragover)="$event.preventDefault(); arrastrandoArchivo = true"
+                (dragleave)="arrastrandoArchivo = false"
+                (drop)="alSoltarArchivo($event)"
+              >
+                @if (archivoPdfDirecto; as pdf) {
+                  <div class="pdf-ready-card">
+                    <div class="prc-icon"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                    <div class="prc-info">
+                      <span class="prc-pill">
+                        <i class="bi bi-shield-check"></i> LISTO PARA ESCUDO FORENSE Y OCR
+                      </span>
+                      <h4 [title]="pdf.name">{{ pdf.name }}</h4>
+                      <small>
+                        Tamaño: <strong>{{ pesoArchivoPdfFormateado }}</strong> • Formato PDF
+                        verificado en estación
+                      </small>
+                    </div>
+                    <div class="prc-actions">
+                      <label class="btn-change-pdf">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Cambiar</span>
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          hidden
+                          (change)="alSeleccionarPdfDirecto($event)"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        class="btn-remove-pdf"
+                        (click)="quitarPdfDirecto()"
+                        title="Quitar archivo"
+                      >
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="scanner-icon-ring">
+                    <i class="bi bi-cloud-arrow-up-fill"></i>
+                  </div>
+                  <h4>Arrastra tu archivo PDF aquí o selecciónalo desde tu equipo</h4>
+                  <p>
+                    El escudo perimetral verifica la firma binaria <code>%PDF-</code> antes de
+                    inyectar el documento a Bóveda Caliente y extracción OCR automática.
+                  </p>
+
+                  <label class="btn-select-pdf">
+                    <i class="bi bi-folder2-open"></i>
+                    <span>Explorar archivo PDF</span>
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      hidden
+                      (change)="alSeleccionarPdfDirecto($event)"
+                    />
+                  </label>
+                }
+              </div>
+              <!-- PANEL DE INTELIGENCIA OCR AUTOMÁTICA AL SUBIR PDF -->
+              @if (escaneandoOcrPdf) {
+                <div class="ocr-scanning-card">
+                  <div class="ocr-scan-bar"></div>
+                  <i class="bi bi-cpu-fill spin-icon"></i>
+                  <div>
+                    <strong>Escaneando caracteres OCR automáticamente...</strong>
+                    <small>Analizando texto embebido, matrículas ITD, CURP y clasificación oficial.</small>
+                  </div>
+                </div>
+                } @else if (errorOcrPdf) {
+                <div class="ocr-no-text-note" style="margin-top: 1.1rem; justify-content: space-between;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <i class="bi bi-exclamation-triangle-fill text-red"></i>
+                    <span><strong>Error al ejecutar OCR:</strong> {{ errorOcrPdf }}</span>
+                  </div>
+                  @if (archivoPdfDirecto; as pdfReintento) {
+                    <button
+                      type="button"
+                      class="btn-ocr-mini"
+                      (click)="dispararEscaneoOcrAutomatico(pdfReintento)"
+                    >
+                      <i class="bi bi-arrow-clockwise"></i> Reintentar
+                    </button>
+                  }
+                </div>
+              } @else if (resultadoOcrPdf; as ocr) {
+                <div class="ocr-result-card">
+                  <div class="ocr-card-header">
+                    <div class="ocr-title-group">
+                      <span class="ocr-badge-method">
+                        <i class="bi bi-file-earmark-font-fill"></i>
+                        {{
+                          ocr.metodoUsado === 'CAPA_TEXTO_PDF'
+                            ? 'OCR CAPA DE TEXTO'
+                            : ocr.metodoUsado === 'OCR_OPTICO_TESSERACT'
+                              ? 'OCR ÓPTICO TESSERACT'
+                              : 'PDF SOLO IMAGEN'
+                        }}
+                      </span>
+                      <strong>{{ ocr.caracteresExtraidos | number }} caracteres</strong>
+                      <span class="ocr-meta-dot">•</span>
+                      <span>{{ ocr.palabrasDetectadas | number }} palabras</span>
+                      <span class="ocr-meta-dot">•</span>
+                      <span>{{ ocr.paginasLeidas }} pág.</span>
+                    </div>
+
+                    <div class="ocr-header-btns">
+                      @if (ocr.textoExtraido) {
+                        <button
+                          type="button"
+                          class="btn-ocr-mini"
+                          (click)="copiarTextoOcr(ocr.textoExtraido)"
+                        >
+                          <i class="bi" [ngClass]="copiadoTextoOcr ? 'bi-check2-all' : 'bi-clipboard'"></i>
+                          <span>{{ copiadoTextoOcr ? 'Copiado' : 'Copiar texto' }}</span>
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="btn-ocr-mini"
+                        (click)="mostrarTextoOcrExpandido = !mostrarTextoOcrExpandido"
+                      >
+                        <i
+                          class="bi"
+                          [ngClass]="mostrarTextoOcrExpandido ? 'bi-chevron-up' : 'bi-chevron-down'"
+                        ></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Entidades detectadas (Matrícula con 1 clic para vincular, CURP y Tipo) -->
+                  <div class="ocr-entities-row">
+                    @for (mat of ocr.matriculasDetectadas; track mat) {
+                      <button
+                        type="button"
+                        class="ocr-entity-chip mat-chip"
+                        (click)="vincularMatriculaDetectadaPorOcr(mat)"
+                        title="Clic para vincular automáticamente esta matrícula"
+                      >
+                        <i class="bi bi-link-45deg"></i>
+                        <span>Matrícula: <strong>{{ mat }}</strong></span>
+                      </button>
+                    }
+
+                    @for (curp of ocr.curpsDetectadas; track curp) {
+                      <button
+                        type="button"
+                        class="ocr-entity-chip curp-chip"
+                        style="cursor: pointer;"
+                        (click)="vincularPorCurpDetectadaPorOcr(curp)"
+                        title="Clic para vincular el expediente usando esta CURP"
+                      >
+                        <i class="bi bi-person-vcard"></i>
+                        <span>CURP: <strong>{{ curp }}</strong></span>
+                      </button>
+                    }
+
+                    @if (ocr.tipoDocumentoSugerido; as sugDoc) {
+                      <span class="ocr-entity-chip doc-chip">
+                        <i class="bi bi-stars"></i>
+                        <span>Clasificación: <strong>{{ sugDoc.nombre }}</strong></span>
+                      </span>
+                    }
+                  </div>
+
+                  @if (mostrarTextoOcrExpandido) {
+                    @if (ocr.textoExtraido) {
+                      <pre class="ocr-text-preview custom-scroll">{{ ocr.textoExtraido }}</pre>
+                    } @else {
+                      <div class="ocr-no-text-note">
+                        <i class="bi bi-image"></i>
+                        <span>
+                          {{
+                            ocr.diagnosticoOcr ||
+                              'Este PDF contiene páginas como imagen sin capa de texto.'
+                          }}
+                        </span>
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Barra Inferior de Observaciones y Envío a BullMQ -->
+          <div class="submission-footer-bar">
+            <input
+              type="text"
+              class="obs-input"
+              placeholder="Observaciones opcionales (ej. Acta original certificada, 2 fojas)..."
+              [(ngModel)]="observacionesCaptura"
+            />
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              [disabled]="!listoParaDigitalizar"
+              (click)="ejecutarDigitalizacionEnBullMq()"
+            >
+              <i
+                class="bi"
+                [ngClass]="enviandoABullMq ? 'bi-arrow-repeat spin-icon' : 'bi-cloud-check-fill'"
+              ></i>
+              <span>
+                {{
+                  modoCaptura === 'ESCANER_CAMARA'
+                    ? 'Compilar PDF (' + paginasEscaneadas.length + ' pág.) y Digitalizar'
+                    : 'Validar y Digitalizar en Bóveda'
+                }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA EQUILIBRADA (2 WIDGETS COMPACTOS)         -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+      <!-- Widget 1: Protocolo de Pipeline Forense + Acciones Rápidas -->
+      <div class="widget-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Pipeline Forense</h3>
+            <p>Cadena de custodia digital</p>
+          </div>
+          <span class="live-status-chip">
+            <span class="live-dot"></span> Activo
+          </span>
+        </div>
+
+        <div class="widget-body">
+          <div class="pipeline-steps-list">
+            <div class="pipe-node" [class.done]="hayMaterialEnMesa">
+              <div class="pn-icon"><i class="bi bi-shield-lock-fill"></i></div>
+              <div class="pn-texts">
+                <strong>1. Escudo Magic Bytes</strong>
+                <small>Validación binaria %PDF anti-spoofing</small>
+              </div>
+            </div>
+
+            <div class="pipe-node" [class.done]="colaTrabajosBullMq.length > 0">
+              <div class="pn-icon"><i class="bi bi-cpu-fill"></i></div>
+              <div class="pn-texts">
+                <strong>2. Cola BullMQ (202)</strong>
+                <small>Sellado SHA-256 y Bóveda Caliente</small>
+              </div>
+            </div>
+
+            <div class="pipe-node">
+              <div class="pn-icon"><i class="bi bi-file-earmark-font-fill"></i></div>
+              <div class="pn-texts">
+                <strong>3. Extracción OCR</strong>
+                <small>Indexación automática de caracteres PDF</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-side-actions">
+            <button
+              type="button"
+              class="side-act-btn"
+              [disabled]="!expedienteActivo"
+              (click)="mostrarDrawer360 = true"
+            >
+              <i class="bi bi-folder2-open"></i>
+              <span>Visor 360°</span>
+            </button>
+
+            <button
+              type="button"
+              class="side-act-btn danger"
+              [disabled]="!hayMaterialEnMesa"
+              (click)="limpiarMesaEscaneo()"
+            >
+              <i class="bi bi-eraser-fill"></i>
+              <span>Limpiar Mesa</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2 Unificado con Pestañas: Bóveda del Expediente | Cola BullMQ -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium monitor-tab-header">
+          <div class="title-group">
+            <h3>Bóveda y Cola</h3>
+            <p>
+              {{
+                tabMonitorDerecho === 'BOVEDA'
+                  ? 'PDFs registrados en PostgreSQL'
+                  : 'Trabajos asíncronos (202 Accepted)'
+              }}
+            </p>
+          </div>
+
+          <div class="monitor-mini-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              [class.active]="tabMonitorDerecho === 'BOVEDA'"
+              (click)="cambiarTabMonitorDerecho('BOVEDA')"
+            >
+              <span>Bóveda</span>
+              @if (documentosExpediente.length > 0) {
+                <span class="mini-tab-dot">{{ documentosExpediente.length }}</span>
+              }
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              [class.active]="tabMonitorDerecho === 'BULLMQ'"
+              (click)="cambiarTabMonitorDerecho('BULLMQ')"
+            >
+              <span>BullMQ</span>
+              @if (colaTrabajosBullMq.length > 0) {
+                <span class="mini-tab-dot amber">{{ colaTrabajosBullMq.length }}</span>
+              }
+            </button>
+          </div>
+        </div>
+
+        <div class="widget-body inbox-body-wrapper custom-scroll">
+          @if (tabMonitorDerecho === 'BOVEDA') {
+            <div class="tab-stage-enter">
+              @if (expedienteActivo) {
+                <div class="boveda-sync-row">
+                  <span>Matrícula <strong>{{ expedienteActivo.numControl }}</strong></span>
+                  <button
+                    type="button"
+                    class="btn-mini-sync"
+                    (click)="cargarDocumentosDelExpediente(expedienteActivo.numControl)"
+                    title="Refrescar bóveda"
+                  >
+                    <i class="bi bi-arrow-clockwise" [class.spin-icon]="cargandoBoveda"></i>
+                    <span>Sincronizar</span>
+                  </button>
+                </div>
+              }
+
+              @if (cargandoBoveda) {
+                <div class="empty-state compact-empty">
+                  <i class="bi bi-arrow-repeat spin-icon"></i>
+                  <p>Sincronizando bóveda digital...</p>
+                </div>
+              } @else if (documentosExpediente.length > 0) {
+                <div class="inbox-list">
+                  @for (doc of documentosExpediente; track doc.idArchivo || $index) {
+                    <div
+                      class="inbox-item clickable-doc"
+                      (click)="abrirDocumentoEnNuevaPestana(doc)"
+                    >
+                      <div class="item-icon bg-red-soft">
+                        <i class="bi bi-file-earmark-pdf-fill text-red"></i>
+                      </div>
+                      <div class="item-content">
+                        <h4 class="truncate-text" [title]="doc.nombreOriginal">
+                          {{ doc.nombreOriginal }}
+                        </h4>
+                        <p>{{ doc.tipoArchivo?.nombre || 'Documento Oficial' }}</p>
+                        <span class="date">{{ doc.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}</span>
+                      </div>
+                      <button
+                        type="button"
+                        class="btn-doc-ocr-pill"
+                        (click)="inspeccionarOcrDeBoveda(doc, $event)"
+                        title="Ver caracteres OCR indexados en PostgreSQL"
+                      >
+                        OCR
+                      </button>
+                      <i class="bi bi-box-arrow-up-right item-action"></i>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state compact-empty">
+                  <i class="bi bi-folder-x"></i>
+                  <h3>{{ expedienteActivo ? 'Bóveda Vacía' : 'Sin Expediente' }}</h3>
+                  <p>
+                    {{
+                      expedienteActivo
+                        ? 'Este expediente aún no tiene documentos digitalizados.'
+                        : 'Vincula una matrícula para consultar su acervo digital.'
+                    }}
+                  </p>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="tab-stage-enter">
+              @if (colaTrabajosBullMq.length > 0) {
+                <div class="inbox-list">
+                  @for (job of colaTrabajosBullMq; track job.jobId) {
+                    <div class="inbox-item">
+                      <div
+                        class="item-icon"
+                        [ngClass]="
+                          job.estado === 'COMPLETADO_BOVEDA' ? 'bg-green-soft' : 'bg-gold-soft'
+                        "
+                      >
+                        <i
+                          class="bi"
+                          [ngClass]="
+                            job.estado === 'COMPLETADO_BOVEDA'
+                              ? 'bi-check2-all text-success'
+                              : 'bi-cpu spin-icon text-warning'
+                          "
+                        ></i>
+                      </div>
+                      <div class="item-content">
+                        <h4 class="truncate-text">
+                          {{ job.numControl }} — {{ job.tipoDocumento }}
+                        </h4>
+                        <p class="truncate-text" [title]="job.nombreArchivo">
+                          {{ job.nombreArchivo }}
+                        </p>
+                        <span class="date">
+                          {{
+                            job.estado === 'COMPLETADO_BOVEDA'
+                              ? 'Inyectado en Bóveda Caliente y OCR listo'
+                              : 'Procesando en DigitalizacionWorker...'
+                          }}
+                        </span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state compact-empty">
+                  <i class="bi bi-hdd-stack"></i>
+                  <h3>Cola BullMQ Libre</h3>
+                  <p>Los documentos que digitalices mostrarán aquí su progreso en tiempo real.</p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- DRAWER VISOR 360° CONECTADO -->
+<app-drawer-expediente-detalle
+  [expediente]="expedienteActivo"
+  [isOpen]="mostrarDrawer360"
+  (close)="mostrarDrawer360 = false"
+></app-drawer-expediente-detalle>
+
+@if (documentoOcrBovedaActivo; as ocrDoc) {
+  <div class="ocr-modal-backdrop" (click)="cerrarInspectorOcrBoveda()">
+    <aside class="ocr-modal-card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="ocr-modal-header">
+        <div>
+          <span class="om-kicker">ÍNDICE OCR POSTGRESQL • SHA-256 VERIFICADO</span>
+          <h3>{{ ocrDoc.nombreOriginal }}</h3>
+          <small>
+            {{ ocrDoc.tipoDocumento }} • {{ ocrDoc.caracteresExtraidos | number }} caracteres •
+            {{ ocrDoc.palabrasDetectadas | number }} palabras
+          </small>
+        </div>
+        <button type="button" class="btn-om-close" (click)="cerrarInspectorOcrBoveda()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <div class="ocr-modal-body custom-scroll">
+        @if (ocrDoc.contenidoTexto) {
+          <pre class="ocr-text-preview full custom-scroll">{{ ocrDoc.contenidoTexto }}</pre>
+        } @else {
+          <div class="ocr-no-text-note">
+            <i class="bi bi-info-circle"></i>
+            <span>Este documento aún no tiene texto OCR extraído en la base de datos.</span>
+          </div>
+        }
+      </div>
+
+      <footer class="ocr-modal-footer">
+        @if (ocrDoc.contenidoTexto) {
+          <button type="button" class="btn-ocr-copy-modal" (click)="copiarTextoOcr(ocrDoc.contenidoTexto)">
+            <i class="bi" [ngClass]="copiadoTextoOcr ? 'bi-check2-all' : 'bi-clipboard-check'"></i>
+            <span>{{ copiadoTextoOcr ? 'Copiado' : 'Copiar texto completo' }}</span>
+          </button>
+        }
+        <button type="button" class="btn-ocr-close-modal" (click)="cerrarInspectorOcrBoveda()">
+          Cerrar
+        </button>
+      </footer>
+    </aside>
+  </div>
+}

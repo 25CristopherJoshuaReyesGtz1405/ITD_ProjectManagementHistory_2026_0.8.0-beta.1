@@ -1,0 +1,420 @@
+<div class="modal-backdrop fade-in" (click)="intentarCerrar()">
+  <div
+    class="premium-glass-modal import-modal animate-slide-up"
+    role="dialog"
+    aria-modal="true"
+    (click)="$event.stopPropagation()">
+
+    <!-- CABECERA INSTITUCIONAL GUINDA Y ORO -->
+    <header class="solid-guinda-header">
+      <div class="header-left-group">
+        <div class="header-emblem-box">
+          <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+        </div>
+
+        <div class="header-titles">
+          <span class="header-kicker-badge">
+            <i class="bi bi-shield-fill-check"></i>
+            <span>INGESTA HISTÓRICA MULTI-HOJA • DRY-RUN + BULLMQ • SIGAH ITD</span>
+          </span>
+          <h2>Importador Masivo de Padrón Excel / CSV</h2>
+          <p>
+            Analiza todas las hojas (A, B, C...), clasifica bajas, traslados y controles de bachillerato sin sobrescribir expedientes existentes
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn-close-solid"
+        (click)="intentarCerrar()"
+        [disabled]="bloqueadoCierre()"
+        title="Cerrar ventana (Esc)">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </header>
+
+    <!-- BARRA DE 3 PASOS (VISIBILIDAD DEL ESTADO) -->
+    <div class="wizard-steps-bar">
+      <div class="ws-step" [class.active]="paso() === 1" [class.done]="paso() > 1">
+        <span class="ws-num">
+          <i class="bi bi-check-lg" *ngIf="paso() > 1"></i>
+          <ng-container *ngIf="paso() <= 1">1</ng-container>
+        </span>
+        <span>Cargar Libro Excel</span>
+      </div>
+      <div class="ws-connector" [class.done]="paso() > 1"></div>
+
+      <div class="ws-step" [class.active]="paso() === 2" [class.done]="paso() > 2">
+        <span class="ws-num">
+          <i class="bi bi-check-lg" *ngIf="paso() > 2"></i>
+          <ng-container *ngIf="paso() <= 2">2</ng-container>
+        </span>
+        <span>Simulación Dry-Run</span>
+      </div>
+      <div class="ws-connector" [class.done]="paso() > 2"></div>
+
+      <div class="ws-step" [class.active]="paso() === 3" [class.done]="progresoJob()?.estado === 'COMPLETADO'">
+        <span class="ws-num">
+          <i class="bi bi-check-lg" *ngIf="progresoJob()?.estado === 'COMPLETADO'"></i>
+          <ng-container *ngIf="progresoJob()?.estado !== 'COMPLETADO'">3</ng-container>
+        </span>
+        <span>Carga por Lotes BullMQ</span>
+      </div>
+    </div>
+
+    <!-- CUERPO DEL MODAL -->
+    <div class="modal-body custom-scroll">
+
+      <!-- ========================================================= -->
+      <!-- PASO 1: ZONA DE CARGA Y CARRERA DE RESPALDO               -->
+      <!-- ========================================================= -->
+      @if (paso() === 1) {
+        <div class="step-container fade-in">
+          <div
+            class="dropzone-box"
+            [class.dragging]="arrastrando()"
+            [class.loading]="cargandoDryRun()"
+            (dragover)="$event.preventDefault(); arrastrando.set(true)"
+            (dragleave)="arrastrando.set(false)"
+            (drop)="alSoltarArchivo($event)"
+            (click)="!cargandoDryRun() && fileInput.click()">
+
+            <div class="dz-icon-ring">
+              <i
+                class="bi"
+                [ngClass]="cargandoDryRun() ? 'bi-arrow-repeat spin-icon' : 'bi-file-earmark-arrow-up-fill'">
+              </i>
+            </div>
+
+            <h3>
+              {{
+                cargandoDryRun()
+                  ? 'Analizando hojas y cruzando matrículas contra PostgreSQL...'
+                  : 'Arrastra tu libro Excel (.xlsx / .xls) o CSV aquí'
+              }}
+            </h3>
+            <p>
+              {{
+                cargandoDryRun()
+                  ? 'Archivo: ' + nombreArchivoSeleccionado() + ' (aún no se guarda nada en base de datos)'
+                  : 'O haz clic para explorar en tu equipo (máximo 15 MB).'
+              }}
+            </p>
+
+            <div class="dz-columns-hint" *ngIf="!cargandoDryRun()">
+              <span>No. De Control</span>
+              <span>Apellido Paterno</span>
+              <span>Apellido Materno</span>
+              <span>Nombre (s)</span>
+              <span>Especialidad</span>
+              <span>Control Bachillerato</span>
+              <span>Datos Adicionales</span>
+            </div>
+
+            <input
+              #fileInput
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              hidden
+              (change)="alSeleccionarArchivo($event)" />
+          </div>
+
+          <div class="fallback-card">
+            <div class="fc-info">
+              <i class="bi bi-shield-check"></i>
+              <div>
+                <strong>Carrera de respaldo para especialidades antiguas no listadas</strong>
+                <small>
+                  Solo se aplica si una fila no trae especialidad o usa un plan histórico fuera del catálogo; la especialidad original siempre se conserva en <em>Observaciones</em>.
+                </small>
+              </div>
+            </div>
+            <select
+              class="fc-select"
+              [ngModel]="idCarreraFallback()"
+              (ngModelChange)="idCarreraFallback.set(+$event)"
+              [disabled]="cargandoDryRun()">
+              @for (c of carreras; track c.idCarrera) {
+                <option [value]="c.idCarrera">{{ c.clave }} — {{ c.nombre }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+
+      <!-- ========================================================= -->
+      <!-- PASO 2: REPORTE DE SIMULACIÓN DRY-RUN (CERO ESCRITURA)    -->
+      <!-- ========================================================= -->
+      @if (paso() === 2 && reporteDryRun(); as rep) {
+        <div class="step-container fade-in">
+          <!-- KPIs de la Simulación -->
+          <div class="dr-kpis-grid">
+            <div class="dr-kpi ok">
+              <span>Listos para Crear</span>
+              <strong>{{ rep.resumenGlobal.listasParaImportar | number }}</strong>
+              <small>de {{ rep.resumenGlobal.totalFilasEvaluadas | number }} filas en {{ rep.resumenGlobal.totalHojasLeidas }} hoja(s)</small>
+            </div>
+
+            <div class="dr-kpi warn">
+              <span>Bajas Detectadas</span>
+              <strong>{{ rep.resumenGlobal.bajasDetectadas | number }}</strong>
+              <small>Se marcarán como Baja Definitiva</small>
+            </div>
+
+            <div class="dr-kpi blue">
+              <span>Traslados / Bachillerato</span>
+              <strong>{{ rep.resumenGlobal.trasladosDetectados }} / {{ rep.resumenGlobal.conControlBachillerato }}</strong>
+              <small>Conservados en trazabilidad</small>
+            </div>
+
+            <div class="dr-kpi muted">
+              <span>Omitidos / Errores</span>
+              <strong>
+                {{ rep.resumenGlobal.duplicadasEnExcel + rep.resumenGlobal.yaExistentesEnBd }} /
+                {{ rep.resumenGlobal.rechazadasPorError }}
+              </strong>
+              <small>{{ rep.resumenGlobal.yaExistentesEnBd }} ya en BD • {{ rep.resumenGlobal.duplicadasEnExcel }} dup. Excel</small>
+            </div>
+          </div>
+
+          <!-- Píldoras Interactivas por Hoja (A, B, C...) -->
+          <div class="dr-sheets-bar">
+            <button
+              type="button"
+              class="sheet-pill"
+              [class.active]="filtroHoja() === 'TODAS'"
+              (click)="filtroHoja.set('TODAS')">
+              Todas las hojas ({{ rep.resumenPorHoja.length }})
+            </button>
+
+            @for (h of rep.resumenPorHoja; track h.hoja) {
+              <button
+                type="button"
+                class="sheet-pill"
+                [class.active]="filtroHoja() === h.hoja"
+                (click)="filtroHoja.set(h.hoja)">
+                <strong>Hoja {{ h.hoja }}</strong>
+                <span>{{ h.validas }} ok</span>
+                @if (h.bajasDetectadas > 0) {
+                  <span class="mini-warn">{{ h.bajasDetectadas }} baja</span>
+                }
+              </button>
+            }
+          </div>
+
+          <!-- Sub-pestañas: Muestra Válidos vs Incidencias -->
+          <div class="dr-subtabs-row">
+            <div class="dr-subtabs">
+              <button
+                type="button"
+                class="subtab-btn"
+                [class.active]="vistaPaso2() === 'VALIDOS'"
+                (click)="vistaPaso2.set('VALIDOS')">
+                <i class="bi bi-table"></i>
+                Vista Previa Válidos (Top 20)
+              </button>
+              <button
+                type="button"
+                class="subtab-btn"
+                [class.active]="vistaPaso2() === 'INCIDENCIAS'"
+                (click)="vistaPaso2.set('INCIDENCIAS')">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                Incidencias y Advertencias ({{ rep.incidencias.length }})
+              </button>
+            </div>
+
+            @if (vistaPaso2() === 'INCIDENCIAS' && rep.incidencias.length > 0) {
+              <button type="button" class="btn-export-inc" (click)="descargarIncidenciasCsv()">
+                <i class="bi bi-download"></i>
+                Descargar Incidencias CSV
+              </button>
+            }
+          </div>
+
+          <!-- Tabla A: Muestra de Expedientes Válidos -->
+          @if (vistaPaso2() === 'VALIDOS') {
+            <div class="dr-table-scroll">
+              <table class="dr-table">
+                <thead>
+                  <tr>
+                    <th>Hoja</th>
+                    <th>No. Control</th>
+                    <th>Nombre Completo</th>
+                    <th>Carrera Resuelta</th>
+                    <th>Estatus / Clasificación</th>
+                    <th>Bachillerato / Datos Adicionales</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (f of muestraFiltrada(); track f.numControl) {
+                    <tr>
+                      <td><code class="cell-code">{{ f.hoja }}:{{ f.filaNumero }}</code></td>
+                      <td><strong>{{ f.numControl }}</strong></td>
+                      <td>{{ f.primerApellido }} {{ f.segundoApellido }} {{ f.nombre }}</td>
+                      <td>
+                        <div class="cell-carrera">
+                          <span>{{ f.nombreCarreraResuelta }}</span>
+                          @if (f.generacion) {
+                            <small>Gen. {{ f.generacion }}</small>
+                          }
+                        </div>
+                      </td>
+                      <td>
+                        <span
+                          class="cls-pill"
+                          [class.baja]="f.idEstatus === 3"
+                          [class.traslado]="f.motivoClasificacion === 'TRASLADO'">
+                          {{ etiquetaClasificacion(f.motivoClasificacion) }}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="cell-extra">
+                          @if (f.numControlBachillerato) {
+                            <span class="bach-tag">Bach: {{ f.numControlBachillerato }}</span>
+                          }
+                          <small>{{ f.datosAdicionalesRaw || 'Sin anotaciones' }}</small>
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="empty-cell">No hay registros válidos en el filtro seleccionado.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <!-- Tabla B: Incidencias, Duplicados y Advertencias -->
+          @if (vistaPaso2() === 'INCIDENCIAS') {
+            <div class="dr-table-scroll">
+              <table class="dr-table">
+                <thead>
+                  <tr>
+                    <th>Hoja / Fila</th>
+                    <th>No. Control</th>
+                    <th>Tipo</th>
+                    <th>Detalle Detectado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (inc of incidenciasFiltradas(); track inc.hoja + '-' + inc.filaNumero + '-' + inc.tipo) {
+                    <tr>
+                      <td><code class="cell-code">{{ inc.hoja }}:{{ inc.filaNumero }}</code></td>
+                      <td><strong>{{ inc.numControl }}</strong></td>
+                      <td>
+                        <span
+                          class="inc-pill"
+                          [class.err]="inc.tipo === 'ERROR'"
+                          [class.warn]="inc.tipo === 'ADVERTENCIA'">
+                          {{ inc.tipo }}
+                        </span>
+                      </td>
+                      <td>{{ inc.detalle }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4" class="empty-cell ok">
+                        <i class="bi bi-check-circle-fill"></i> Sin errores ni duplicados detectados en este libro.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ========================================================= -->
+      <!-- PASO 3: PROCESAMIENTO EN VIVO POR LOTES BULLMQ            -->
+      <!-- ========================================================= -->
+      @if (paso() === 3 && progresoJob(); as prog) {
+        <div class="progress-step fade-in">
+          <div
+            class="ps-circle"
+            [class.done]="prog.estado === 'COMPLETADO'"
+            [class.error]="prog.estado === 'ERROR'">
+            <strong>{{ prog.porcentaje }}%</strong>
+            <small>{{ prog.estado }}</small>
+          </div>
+
+          <h3>
+            @if (prog.estado === 'COMPLETADO') {
+              ¡Ingesta Histórica Finalizada con Éxito!
+            } @else if (prog.estado === 'ERROR') {
+              El Worker reportó un problema durante la carga
+            } @else {
+              Insertando expedientes en lotes de 250 registros...
+            }
+          </h3>
+
+          <p class="ps-sub">
+            Todos los expedientes fueron inicializados con origen <strong>HISTORICO_SIN_CURP</strong> para completarse gradualmente en Ventanilla.
+          </p>
+
+          <div class="ps-bar-track">
+            <div
+              class="ps-bar-fill"
+              [class.done]="prog.estado === 'COMPLETADO'"
+              [style.width.%]="prog.porcentaje">
+            </div>
+          </div>
+
+          <div class="ps-stats-grid">
+            <div class="ps-stat">
+              <span>Procesados</span>
+              <strong>{{ prog.procesados | number }} / {{ prog.total | number }}</strong>
+            </div>
+            <div class="ps-stat ok">
+              <span>Creados en BD</span>
+              <strong>{{ prog.insertados | number }}</strong>
+            </div>
+            <div class="ps-stat">
+              <span>Omitidos (Dup.)</span>
+              <strong>{{ prog.omitidosDuplicado | number }}</strong>
+            </div>
+            <div class="ps-stat err">
+              <span>Errores</span>
+              <strong>{{ prog.errores | number }}</strong>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- PIE DE ACCIONES -->
+    <footer class="modal-footer">
+      <div class="footer-left">
+        @if (paso() === 2) {
+          <button type="button" class="btn-ghost" (click)="volverAlPaso1()" [disabled]="confirmandoLote()">
+            <i class="bi bi-arrow-left"></i>
+            <span>Cargar otro archivo</span>
+          </button>
+        }
+      </div>
+
+      <div class="footer-right">
+        <button type="button" class="btn-ghost" (click)="intentarCerrar()" [disabled]="bloqueadoCierre()">
+          {{ paso() === 3 && progresoJob()?.estado === 'COMPLETADO' ? 'Cerrar y Ver Padrón' : 'Cancelar' }}
+        </button>
+
+        @if (paso() === 2 && (reporteDryRun()?.resumenGlobal?.listasParaImportar ?? 0) > 0) {
+          <button
+            type="button"
+            class="btn-guinda shadow-btn"
+            (click)="confirmarImportacionDefinitiva()"
+            [disabled]="confirmandoLote()">
+            <i class="bi bi-rocket-takeoff-fill"></i>
+            <span>
+              Confirmar e Importar {{ reporteDryRun()!.resumenGlobal.listasParaImportar | number }} Expedientes
+            </span>
+          </button>
+        }
+      </div>
+    </footer>
+
+  </div>
+</div>

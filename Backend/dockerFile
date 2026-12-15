@@ -1,0 +1,48 @@
+# =========================================================================
+# ETAPA 1: BUILDER (Compilación TypeScript ESM con Heap extendido a 4GB)
+# =========================================================================
+FROM node:24-alpine AS builder
+
+WORKDIR /usr/src/app
+
+ENV NODE_OPTIONS="--max-old-space-size=4096"
+
+RUN apk add --no-cache python3 make g++
+
+COPY package*.json ./
+RUN npm ci
+
+COPY tsconfig*.json nest-cli.json ./
+COPY src ./src
+
+# Compilación limpia sin chequeo pesado de .d.ts externos
+RUN npx tsc -p tsconfig.build.json --skipLibCheck --incremental false
+
+# Elimina devDependencies manteniendo binarios nativos compilados (ej. bcrypt)
+RUN npm prune --omit=dev
+
+# =========================================================================
+# ETAPA 2: RUNNER (Imagen de producción ligera y endurecida)
+# =========================================================================
+FROM node:24-alpine AS runner
+
+WORKDIR /usr/src/app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+RUN mkdir -p boveda_local_itd boveda_fria_itd temp_uploads secrets backups && \
+    chown -R node:node /usr/src/app
+
+COPY --from=builder --chown=node:node /usr/src/app/package*.json ./
+COPY --from=builder --chown=node:node /usr/src/app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /usr/src/app/dist ./dist
+
+USER node
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/v3/health || exit 1
+
+CMD ["node", "dist/main.js"]

@@ -1,0 +1,816 @@
+<div
+  class="dashboard-page custom-scroll"
+  [class.honors-active-bg]="soloCandidatosMencion"
+  [class.triage-active-bg]="modoTriageFaltantes">
+
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO Y HUMANO                          -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <span class="badge-date">
+        <i class="bi bi-calendar3"></i>
+        <span>{{ today | date: "EEEE, dd 'De' MMMM" }}</span>
+      </span>
+
+      <h1 class="titulo-principal" [ngClass]="modoTriageFaltantes ? 'text-red' : ''">
+        Emisión de Constancias de No Inconveniencia
+      </h1>
+      <p class="subtitulo">
+        Gestión Ágil de Proyectos de Titulación, Acreditación de Pagos y Pase Directo a Sínodo
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi" [ngClass]="modoTriageFaltantes ? 'bi-heart-pulse-fill' : 'bi-file-earmark-check-fill'"></i>
+        </div>
+        <p>
+          <strong>Resumen de tu Bandeja:</strong> Tienes
+          <span class="text-guinda font-bold">{{ kpisAnimados.totalEnFase2 }} sustentante(s)</span>
+          en esta etapa y
+          <span class="text-success font-bold">{{ kpisAnimados.listosParaEmitir }} listo(s)</span>
+          para promover a Sínodo. Activa <strong>"Modo Triage"</strong> para completar requisitos faltantes desde la tarjeta o pasa el cursor encima para <strong>imprimir y promover en 1 clic</strong>.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS                      -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroCriterio === 'TODOS' && !soloCandidatosMencion && !modoTriageFaltantes"
+      (click)="soloCandidatosMencion = false; modoTriageFaltantes = false; setFiltroCriterio('TODOS')">
+      <app-tarjeta-stadistic
+        titulo="Sustentantes en Etapa 2"
+        [valor]="kpisAnimados.totalEnFase2"
+        tendenciaTexto="Expedientes verificados"
+        icono="bi-people-fill"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-folder-check"
+        delayAnimacion="delay-100">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroCriterio === 'LISTOS_006_02'"
+      (click)="setFiltroCriterio('LISTOS_006_02')">
+      <app-tarjeta-stadistic
+        titulo="Listos para Constancia"
+        [valor]="kpisAnimados.listosParaEmitir"
+        tendenciaTexto="Pase directo a Sínodo"
+        icono="bi-patch-check-fill"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-file-earmark-pdf"
+        delayAnimacion="delay-200">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroCriterio === 'PENDIENTE_ARANCEL'"
+      (click)="setFiltroCriterio('PENDIENTE_ARANCEL')">
+      <app-tarjeta-stadistic
+        titulo="Pendientes de Pago"
+        [valor]="kpisAnimados.pendientesArancel"
+        tendenciaTexto="Acreditación en 1 clic"
+        icono="bi-cash-coin"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-receipt"
+        delayAnimacion="delay-300">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="soloCandidatosMencion"
+      (click)="toggleSoloMencion()">
+      <app-tarjeta-stadistic
+        titulo="Mención Honorífica"
+        [valor]="kpisAnimados.candidatosMencion"
+        tendenciaTexto="Promedio de excelencia ≥ 95"
+        icono="bi-stars"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-award"
+        delayAnimacion="delay-400">
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO HOMOLOGADO CON VENTANILLA               -->
+  <!-- ========================================================= -->
+  <div class="main-layout">
+
+    <!-- COLUMNA IZQUIERDA -->
+    <div class="col-primary">
+
+      <!-- 1. Barra de Herramientas con Modo Triage y Filtro de Carrera -->
+      <div class="toolbar-section animate-slide-up delay-300" [class.triage-toolbar]="modoTriageFaltantes">
+        <div class="toolbar-top">
+          <div class="search-box" [class.scanner-mode-active]="modoLectorQrActivo">
+            <i class="bi" [ngClass]="modoLectorQrActivo ? 'bi-upc-scan text-guinda' : 'bi-search'"></i>
+            <input
+              type="text"
+              [placeholder]="
+                modoLectorQrActivo
+                  ? 'Escanea matrícula o folio y presiona Enter...'
+                  : 'Buscar por matrícula (ej. 22040123), nombre del alumno o proyecto...'
+              "
+              [(ngModel)]="terminoBusqueda"
+              (keyup.enter)="ejecutarAccionRapidaBuscador()" />
+
+            <button
+              type="button"
+              class="btn-scanner-mode"
+              [class.active]="modoLectorQrActivo"
+              (click)="toggleModoLectorQr()"
+              title="Activar lector óptico QR">
+              <i class="bi bi-qr-code-scan"></i>
+              <span>{{ modoLectorQrActivo ? 'QR Activo' : 'QR' }}</span>
+            </button>
+          </div>
+
+          <!-- Switch Modo Triage (Ver y Resolver Faltantes en la Tarjeta) -->
+          <div class="triage-toggle" [class.active]="modoTriageFaltantes">
+            <span class="triage-label">
+              <i class="bi bi-heart-pulse-fill"></i>
+              <span>Modo Triage</span>
+            </span>
+            <label class="premium-switch">
+              <input type="checkbox" [(ngModel)]="modoTriageFaltantes" (change)="toggleModoTriage()" />
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-ghost-excel"
+              (click)="exportarPadronNoInconvenienciaCsv()"
+              title="Exportar vista actual a Excel">
+              <i class="bi bi-file-earmark-excel-fill"></i>
+              <span>Exportar</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              (click)="abrirModalDictaminacionFase2()">
+              <i class="bi bi-file-earmark-check-fill"></i>
+              <span>Emitir Constancia</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cajón Desplegable Drag & Drop para Conciliar Recibos de Pago -->
+        @if (mostrarZonaDragDrop) {
+          <div
+            class="inline-csv-dropzone fade-in"
+            [class.dragging]="arrastrandoArchivo"
+            (dragover)="$event.preventDefault(); arrastrandoArchivo = true"
+            (dragleave)="arrastrandoArchivo = false"
+            (drop)="alSoltarArchivoCsv($event)">
+            @if (!procesandoCsvBullMq) {
+              <div class="csv-left">
+                <i class="bi bi-cash-stack text-guinda"></i>
+                <div>
+                  <strong>{{ archivoConciliacion ? archivoConciliacion.name : 'Conciliación Rápida de Pagos (Recursos Financieros)' }}</strong>
+                  <small>Arrastra tu archivo .CSV o .XLSX para acreditar automáticamente los recibos de pago.</small>
+                </div>
+              </div>
+              <div class="csv-right">
+                <label class="btn-outline-mini" *ngIf="!archivoConciliacion">
+                  Seleccionar archivo
+                  <input type="file" accept=".csv,.xlsx" hidden (change)="alSeleccionarArchivoInput($event)" />
+                </label>
+                <button type="button" class="btn-guinda" *ngIf="archivoConciliacion" (click)="procesarLoteArancelesBullMq()">
+                  <i class="bi bi-check2-circle"></i> Validar Pagos
+                </button>
+              </div>
+            } @else {
+              <div class="csv-left">
+                <i class="bi bi-arrow-repeat spin-icon text-guinda"></i>
+                <strong>Validando recibos de pago ({{ progresoBullMq }}%)...</strong>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Fila Inferior: Píldoras de Modalidad + Selector de Carrera -->
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Modalidad:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroCriterio === 'TODOS'"
+              (click)="setFiltroCriterio('TODOS')">
+              <span>Todos ({{ listaTramitesFase2.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroCriterio === 'RESIDENCIA_PROFESIONAL'"
+              (click)="setFiltroCriterio('RESIDENCIA_PROFESIONAL')">
+              <i class="bi bi-building-fill-check text-guinda"></i>
+              <span>Residencia</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroCriterio === 'INNOVACION_TECNOLOGICA'"
+              (click)="setFiltroCriterio('INNOVACION_TECNOLOGICA')">
+              <i class="bi bi-lightbulb-fill text-warning"></i>
+              <span>Innovación</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroCriterio === 'TESIS_TESINA'"
+              (click)="setFiltroCriterio('TESIS_TESINA')">
+              <i class="bi bi-journal-richtext text-blue"></i>
+              <span>Tesis / Tesina</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroCriterio === 'EGEL_CENEVAL'"
+              (click)="setFiltroCriterio('EGEL_CENEVAL')">
+              <i class="bi bi-patch-check-fill text-success"></i>
+              <span>EGEL</span>
+            </button>
+          </div>
+
+          <div class="sort-select-mini">
+            <i class="bi bi-mortarboard-fill"></i>
+            <select [(ngModel)]="carreraFiltro" (ngModelChange)="animarTransicionTarjetas()">
+              <option value="TODAS">Todas las carreras (18)</option>
+              <option *ngFor="let c of catalogoCarreras" [value]="c.nombre">
+                {{ c.clave }} — {{ c.nombre }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. BARRA DINÁMICA DE SEGUIMIENTO CON PASE DIRECTO -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          @if (tramiteActivoBarra) {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">{{ tramiteActivoBarra.expediente?.numControl }}</span>
+                  <span class="chip-career">{{ obtenerEtiquetaModalidad(tramiteActivoBarra) }}</span>
+                  <span class="chip-honors" *ngIf="esCandidatoMencion(tramiteActivoBarra)">
+                    <i class="bi bi-stars"></i> Promedio {{ obtenerPromedio(tramiteActivoBarra) }} (Mención)
+                  </span>
+                </div>
+
+                <h3>{{ obtenerNombreTitular(tramiteActivoBarra) }}</h3>
+                <p>
+                  <i class="bi bi-journal-text text-guinda"></i>
+                  Proyecto:
+                  <strong>{{ obtenerTituloProyecto(tramiteActivoBarra) }}</strong>
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Requisitos de Constancia Completados</span>
+                  <div class="right-lbl-group">
+                    <strong>{{ calcularPorcentajeFase2(tramiteActivoBarra) }}%</strong>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="descargarPdfNoInconveniencia006_02(tramiteActivoBarra, $event)">
+                      <i class="bi bi-printer-fill text-guinda"></i> Imprimir PDF
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      *ngIf="estaListoParaEmitir006_02(tramiteActivoBarra)"
+                      (click)="promoverDirectoASinodo(tramiteActivoBarra, $event)">
+                      <i class="bi bi-send-check-fill text-success"></i> Pasar a Sínodo
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="verResumenGlobalEnBarra($event)">
+                      Vista General
+                    </button>
+                  </div>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="calcularPorcentajeFase2(tramiteActivoBarra)">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5 Pasos con Lenguaje Administrativo Claro -->
+            <div class="dashboard-stepper-strip five-cols">
+              <div
+                class="d-step-node"
+                *ngFor="let nodo of obtenerNodosRubrosFase2(tramiteActivoBarra)"
+                [class.completed]="nodo.completado"
+                [class.current]="!nodo.completado"
+                (click)="abrirModalDictaminacionFase2(tramiteActivoBarra, $event)">
+                <div class="d-node-circle">
+                  <i class="bi" [ngClass]="nodo.completado ? 'bi-check-lg' : nodo.icono"></i>
+                </div>
+                <span class="d-node-label">{{ nodo.numero }}. {{ nodo.titulo }}</span>
+              </div>
+            </div>
+          } @else {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <h3>Avance General de Emisión de Constancias</h3>
+                <p>
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                  Selecciona cualquier tarjeta para inspeccionar su proyecto o usa los botones flotantes al pasar el cursor.
+                </p>
+              </div>
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Progreso promedio de {{ listaTramitesFase2.length }} sustentante(s)</span>
+                  <strong>{{ porcentajeGlobalSaludFase2 }}%</strong>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="porcentajeGlobalSaludFase2 > 4 ? porcentajeGlobalSaludFase2 : 4">
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- 3. DIRECTORIO DE TARJETAS (MODO LIMPIO + MODO TRIAGE)     -->
+      <!-- ========================================================= -->
+      <article class="widget-card animate-slide-up delay-400" [class.triage-border]="modoTriageFaltantes">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>
+              {{
+                modoTriageFaltantes
+                  ? 'Diagnóstico Triage: Acreditación Rápida de Requisitos en Tarjeta'
+                  : 'Directorio de Sustentantes para Constancia de No Inconveniencia'
+              }}
+            </h3>
+            <p>
+              Mostrando <strong class="text-guinda">{{ tramitesFiltrados.length }} sustentante(s)</strong> • Doble clic para abrir Visor 360°
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-icon-soft"
+            (click)="cargarDatosFase2()"
+            title="Actualizar directorio">
+            <i class="bi bi-arrow-clockwise" [class.spin-icon]="estaCargando"></i>
+          </button>
+        </div>
+
+        <div class="widget-body directory-scroll-box custom-scroll">
+          @if (tramitesFiltrados.length > 0) {
+            <div class="student-grid" [class.re-animating-grid]="animarCambioLista">
+
+              @for (item of tramitesFiltrados; track trackByIdTramite($index, item)) {
+                <div
+                  class="student-card-wrapper"
+                  [class.selected-card]="esTramiteSeleccionadoLote(item)"
+                  [class.active-focus-card]="tramiteActivoBarra?.idTramite === item.idTramite"
+                  [class.ring-EXCELENCIA]="esCandidatoMencion(item)"
+                  [class.ring-ALTO]="modoTriageFaltantes && !estaListoParaEmitir006_02(item)"
+                  [class.processing-telemetry]="tramitesPromoviendoSet.has(item.idTramite)"
+                  (click)="seleccionarExpedienteParaBarra(item, $event)"
+                  (dblclick)="abrirVisor360Expediente(item, $event)"
+                  title="Clic para ver proyecto arriba • Doble clic para abrir Visor 360°">
+
+                  <!-- 1. Selector Circular Superior Izquierdo (Acciones en Lote) -->
+                  <button
+                    type="button"
+                    class="bulk-select-indicator"
+                    (click)="toggleSeleccionTramiteLote(item, $event)"
+                    title="Seleccionar para operación en lote">
+                    <i class="bi" [ngClass]="esTramiteSeleccionadoLote(item) ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                  </button>
+
+                  <!-- 2. Badge de Telemetría cuando se promueve en 1 clic -->
+                  <div class="telemetry-badge fade-in" *ngIf="tramitesPromoviendoSet.has(item.idTramite)">
+                    <i class="bi bi-cpu spin-icon"></i> Promoviendo a Sínodo...
+                  </div>
+
+                  <!-- VISTA A: TARJETA NORMAL LIMPIA (SINERGIA 1:1 CON VENTANILLA) -->
+                  @if (!modoTriageFaltantes) {
+                    <div class="sustentante-clean-card">
+                      <div class="card-top-bar">
+                        <span class="matricula-pill">
+                          <i class="bi bi-upc-scan"></i>
+                          <strong>{{ item.expediente?.numControl || 'S/N' }}</strong>
+                        </span>
+
+                        <div class="top-indicators">
+                          <span
+                            class="honor-star-badge"
+                            *ngIf="esCandidatoMencion(item)"
+                            title="Candidato a Mención Honorífica (Promedio {{ obtenerPromedio(item) }})">
+                            <i class="bi bi-stars"></i> {{ obtenerPromedio(item) }}
+                          </span>
+
+                          <span
+                            class="status-dot"
+                            [ngClass]="estaListoParaEmitir006_02(item) ? 'dot-ready' : 'dot-pending'">
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="avatar-bezel-circle" [class.gold-bezel]="esCandidatoMencion(item)">
+                        <span>{{ obtenerIniciales(item) }}</span>
+                      </div>
+
+                      <div class="identity-block">
+                        <h4 class="first-name">{{ obtenerNombrePila(item) }}</h4>
+                        <span class="last-names">{{ obtenerApellidos(item) }}</span>
+
+                        <div class="career-line" [title]="obtenerCarreraLimpia(item)">
+                          <i class="bi bi-mortarboard-fill"></i>
+                          <span>{{ obtenerCarreraLimpia(item) }}</span>
+                        </div>
+                      </div>
+
+                      <div class="card-dashed-divider"></div>
+
+                      <div class="card-bottom-pills">
+                        <span class="modality-pill">
+                          <i class="bi" [ngClass]="obtenerIconoModalidad(item)"></i>
+                          <span>{{ obtenerEtiquetaModalidadCorta(item) }}</span>
+                        </span>
+
+                        @if (estaListoParaEmitir006_02(item)) {
+                          <span class="readiness-pill pill-ready">
+                            <i class="bi bi-patch-check-fill"></i>
+                            <span>Listo para Constancia</span>
+                          </span>
+                        } @else {
+                          <span class="readiness-pill pill-review">
+                            <i class="bi bi-clock-history"></i>
+                            <span>Revisar Datos ({{ calcularPuntosCumplidosFase2(item) }}/5)</span>
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  <!-- VISTA B: TARJETA DIAGNÓSTICA TRIAGE (CHECKLIST RÁPIDO SIN ABRIR MODAL) -->
+                  @if (modoTriageFaltantes) {
+                    <div class="triage-card-content">
+                      <div class="triage-header">
+                        <div class="avatar-container">
+                          <div class="avatar-placeholder">{{ obtenerIniciales(item) }}</div>
+                        </div>
+                        <div class="header-text">
+                          <h4 class="student-name">{{ obtenerNombreTitular(item) }}</h4>
+                          <span class="chip-matricula">
+                            <i class="bi bi-upc"></i> {{ item.expediente?.numControl }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="triage-body">
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="item.pagosConciliados?.tituloProyecto"
+                          [class.danger]="!item.pagosConciliados?.tituloProyecto"
+                          (click)="abrirModalDictaminacionFase2(item, $event)">
+                          <span>1. Proyecto y Modalidad</span>
+                          <span class="value">
+                            {{ item.pagosConciliados?.tituloProyecto ? '✓ Registrado' : 'Capturar →' }}
+                          </span>
+                        </div>
+
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="item.pagosConciliados?.folioLiberacion006_04"
+                          [class.danger]="!item.pagosConciliados?.folioLiberacion006_04"
+                          (click)="autoAsignarFoliosRapidoEnTarjeta(item, $event)">
+                          <span>2. Folios de Liberación</span>
+                          <span class="value">
+                            {{ item.pagosConciliados?.folioLiberacion006_04 ? '✓ Foliado' : 'Auto-Foliar ⚡' }}
+                          </span>
+                        </div>
+
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="tieneArancelConciliado(item)"
+                          [class.danger]="!tieneArancelConciliado(item)"
+                          (click)="acreditarPagoRapidoEnTarjeta(item, $event)">
+                          <span>3. Pago de Derechos</span>
+                          <span class="value">
+                            {{ tieneArancelConciliado(item) ? '✓ Acreditado' : 'Acreditar ⚡' }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+
+                  <!-- 3. OVERLAY DE CRISTAL CON 4 ACCIONES CIRCULARES (2x2 IGUAL A VENTANILLA) -->
+                  <div class="glass-overlay" *ngIf="!modoTriageFaltantes">
+                    <div class="quick-actions-circle">
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Dictaminar o Editar Proyecto"
+                        (click)="abrirModalDictaminacionFase2(item, $event)">
+                        <i class="bi bi-sliders text-guinda"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Imprimir Constancia PDF (006-02)"
+                        (click)="descargarPdfNoInconveniencia006_02(item, $event)">
+                        <i class="bi bi-printer-fill text-warning"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Abrir Expediente en Visor 360°"
+                        (click)="abrirVisor360Expediente(item, $event)">
+                        <i class="bi bi-folder2-open text-blue"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Pase Rápido: Firmar Constancia y Enviar a Sínodo (Fase 3)"
+                        (click)="promoverDirectoASinodo(item, $event)">
+                        <i class="bi bi-send-check-fill text-success"></i>
+                      </button>
+                    </div>
+
+                    <span class="overlay-caption">
+                      {{ obtenerTituloProyecto(item) }}
+                    </span>
+                  </div>
+
+                </div>
+              }
+
+            </div>
+          } @else {
+            <div class="empty-state">
+              <i class="bi bi-file-earmark-check"></i>
+              <h3>{{ modoTriageFaltantes ? '¡Todas las Constancias al Día!' : 'Sin Sustentantes en este Filtro' }}</h3>
+              <p>
+                {{
+                  modoTriageFaltantes
+                    ? 'Ningún sustentante presenta requisitos pendientes en esta vista.'
+                    : 'Cuando un expediente complete su revisión en la Fase 1, aparecerá aquí como tarjeta.'
+                }}
+              </p>
+            </div>
+          }
+        </div>
+      </article>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: WIDGETS DE EXCELENCIA OPERATIVA          -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+
+      <!-- Widget 1: Acciones Rápidas -->
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Acciones Rápidas</h3>
+            <p>Operación Ágil de Constancias</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button type="button" class="ios-btn bg-guinda-light" (click)="abrirModalDictaminacionFase2()">
+              <span class="ios-badge badge-amber" *ngIf="kpisAnimados.totalEnFase2 > 0">
+                {{ kpisAnimados.totalEnFase2 }}
+              </span>
+              <i class="bi bi-file-earmark-check-fill text-guinda"></i>
+              <span>Emitir<br />Constancia</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-gold-light" (click)="imprimirLoteConstancias()">
+              <i class="bi bi-printer-fill text-warning"></i>
+              <span>Imprimir<br />PDF Oficial</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-blue-light" (click)="autoFoliarPendientesMasivo()">
+              <i class="bi bi-magic text-blue"></i>
+              <span>Auto-Foliar<br />Pendientes</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-green-light" (click)="toggleDropzone()">
+              <i class="bi bi-cash-coin text-success"></i>
+              <span>Conciliar<br />Pagos CSV</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-purple-light" (click)="abrirVisor360Expediente()">
+              <i class="bi bi-folder2-open text-purple"></i>
+              <span>Abrir<br />Visor 360°</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-guinda-light" (click)="exportarPadronNoInconvenienciaCsv()">
+              <i class="bi bi-file-earmark-spreadsheet text-guinda"></i>
+              <span>Exportar<br />Excel CSV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Distribución por Opción de Titulación -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Opciones de Titulación</h3>
+            <p>Clic para filtrar las tarjetas</p>
+          </div>
+          <span class="badge-count">{{ listaTramitesFase2.length }}</span>
+        </div>
+
+        <div class="widget-body">
+          <div class="radar-widget-stack">
+            <div class="radar-row" (click)="setFiltroCriterio('RESIDENCIA_PROFESIONAL')">
+              <div class="r-top">
+                <span><i class="bi bi-building-fill-check text-guinda"></i> Residencia Profesional</span>
+                <strong>{{ radarModalidades.residencia }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-guinda" [style.width.%]="porcentajeModResidencia"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="setFiltroCriterio('INNOVACION_TECNOLOGICA')">
+              <div class="r-top">
+                <span><i class="bi bi-lightbulb-fill text-warning"></i> Innovación Tecnológica</span>
+                <strong>{{ radarModalidades.innovacion }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-gold" [style.width.%]="porcentajeModInnovacion"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="setFiltroCriterio('TESIS_TESINA')">
+              <div class="r-top">
+                <span><i class="bi bi-journal-richtext text-blue"></i> Tesis o Tesina</span>
+                <strong>{{ radarModalidades.tesis }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-blue" [style.width.%]="porcentajeModTesis"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="setFiltroCriterio('EGEL_CENEVAL')">
+              <div class="r-top">
+                <span><i class="bi bi-patch-check-fill text-purple"></i> Examen EGEL CENEVAL</span>
+                <strong>{{ radarModalidades.egel }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-purple" [style.width.%]="porcentajeModEgel"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 3: Cuadro de Excelencia Académica -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Candidatos a Mención</h3>
+            <p>Promedio sobresaliente ≥ 95</p>
+          </div>
+          <span class="badge-count" *ngIf="listaCandidatosMencionHonorifica.length > 0">
+            {{ listaCandidatosMencionHonorifica.length }}
+          </span>
+        </div>
+
+        <div class="widget-body inbox-body-wrapper custom-scroll">
+          @if (listaCandidatosMencionHonorifica.length > 0) {
+            <div class="inbox-list">
+              <div
+                class="inbox-item clickable-item"
+                *ngFor="let item of listaCandidatosMencionHonorifica"
+                (click)="abrirModalDictaminacionFase2(item, $event)">
+                <div class="item-icon bg-gold-light">
+                  <i class="bi bi-stars text-warning"></i>
+                </div>
+                <div class="item-content">
+                  <h4>{{ item.expediente?.numControl }} — {{ obtenerNombreTitular(item) }}</h4>
+                  <p>Promedio: <strong>{{ obtenerPromedio(item) }}</strong> • {{ obtenerEtiquetaModalidadCorta(item) }}</p>
+                </div>
+                <i class="bi bi-chevron-right text-secondary"></i>
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state compact-empty">
+              <i class="bi bi-award text-warning"></i>
+              <h3>Sin Candidatos Registrados</h3>
+              <p>Los alumnos con promedio ≥ 95 aparecerán destacados aquí.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- BARRA FLOTANTE DE CRISTAL PARA OPERACIONES EN LOTE        -->
+<!-- ========================================================= -->
+<div class="floating-bulk-toolbar" [class.show]="seleccionMasiva.length > 0">
+  <div class="toolbar-content">
+    <div class="selection-info">
+      <div class="count-badge">{{ seleccionMasiva.length }}</div>
+      <div class="text-data">
+        <span class="title">Sustentantes Seleccionados</span>
+        <span class="subtitle">Operación Rápida en Lote</span>
+      </div>
+    </div>
+
+    <div class="bulk-actions">
+      <button
+        type="button"
+        class="btn-bulk bg-guinda-light"
+        [disabled]="procesandoLoteMasivo"
+        (click)="promoverLoteSeleccionadoASinodo()">
+        <i class="bi bi-send-check-fill"></i>
+        <span>{{ procesandoLoteMasivo ? 'Promoviendo...' : 'Promover Lote a Sínodo' }}</span>
+      </button>
+
+      <button type="button" class="btn-bulk bg-blue-light" (click)="imprimirLoteConstancias()">
+        <i class="bi bi-printer-fill"></i>
+        <span>Imprimir PDF</span>
+      </button>
+
+      <button type="button" class="btn-bulk bg-blue-light" (click)="exportarPadronNoInconvenienciaCsv()">
+        <i class="bi bi-file-earmark-spreadsheet"></i>
+        <span>Exportar</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <button type="button" class="btn-cancel-bulk" title="Limpiar selección" (click)="limpiarSeleccionMasiva()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- COMPONENTES EXTERNOS REUTILIZADOS                         -->
+<!-- ========================================================= -->
+<app-modal-no-inconveniencia-fase2
+  [isOpen]="mostrarModalFase2"
+  [tramite]="tramiteActivoBarra"
+  [listaTramitesDisponibles]="listaTramitesFase2"
+  (close)="mostrarModalFase2 = false"
+  (tramiteSeleccionadoChange)="tramiteActivoBarra = $event"
+  (abrirVisor360)="mostrarModalFase2 = false; abrirVisor360Expediente($event)"
+  (dictaminacionCompletada)="cargarDatosFase2()">
+</app-modal-no-inconveniencia-fase2>
+
+<app-modal-prestar-fisico
+  *ngIf="mostrarModalPrestamo"
+  [modoInicial]="modoModalPrestamo"
+  [expedienteSeleccionado]="expedienteSeleccionadoDrawer"
+  (close)="mostrarModalPrestamo = false"
+  (prestamoExitoso)="cargarDatosFase2()">
+</app-modal-prestar-fisico>
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionadoDrawer"
+  [isOpen]="mostrarDrawerVisor360"
+  (close)="mostrarDrawerVisor360 = false">
+</app-drawer-expediente-detalle>

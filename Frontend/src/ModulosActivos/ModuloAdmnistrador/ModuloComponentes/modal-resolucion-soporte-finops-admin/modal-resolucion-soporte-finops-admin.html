@@ -1,0 +1,375 @@
+@if (isOpen) {
+  <div class="modal-backdrop" (click)="cerrarModal()">
+    <aside
+      class="modal-content executive-solid-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- ========================================================= -->
+      <!-- 1. BLOQUE SÓLIDO INSTITUCIONAL GUINDA Y ORO               -->
+      <!-- ========================================================= -->
+      <header class="solid-guinda-header">
+        <div class="header-left-group">
+          <div class="header-emblem-box">
+            <i
+              class="bi"
+              [ngClass]="{
+                'bi-headset': modo === 'RESPONDER_TICKET',
+                'bi-broadcast-pin': modo === 'EMITIR_COMUNICADO_GLOBAL',
+                'bi-coin': modo === 'DESBLOQUEAR_FINOPS_RENAPO',
+              }"
+            >
+            </i>
+          </div>
+
+          <div class="header-titles">
+            <span class="header-kicker-badge">
+              <i class="bi bi-shield-fill-check"></i>
+              <span>TORRE DE CONTROL Y GOBERNANZA FINOPS • SIGAH ITD</span>
+            </span>
+
+            <h2>
+              @switch (modo) {
+                @case ('RESPONDER_TICKET') {
+                  Dictamen y Resolución de Ticket Operativo
+                }
+                @case ('EMITIR_COMUNICADO_GLOBAL') {
+                  Emitir Comunicado Oficial a Estaciones
+                }
+                @case ('DESBLOQUEAR_FINOPS_RENAPO') {
+                  Liberación de Candado Diario FinOps (RENAPO)
+                }
+              }
+            </h2>
+
+            <p>
+              @switch (modo) {
+                @case ('RESPONDER_TICKET') {
+                  Atiende el requerimiento de Ventanilla o Titulación y ejecuta la acción técnica
+                  correctiva en un solo paso
+                }
+                @case ('EMITIR_COMUNICADO_GLOBAL') {
+                  Envía una notificación prioritaria directo a la campana de los operadores
+                  conectados
+                }
+                @case ('DESBLOQUEAR_FINOPS_RENAPO') {
+                  Autoriza una segunda consulta hacia la API Verificamex RENAPO protegiendo la bolsa
+                  de 100 tokens
+                }
+              }
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close-solid"
+          (click)="cerrarModal()"
+          [disabled]="procesando"
+          title="Cerrar ventana (Esc)"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- 2. CUERPO DESAHOGADO CON RESPIRO VISUAL                   -->
+      <!-- ========================================================= -->
+      <div class="solid-modal-body custom-scroll">
+        <!-- MODO 1: RESOLVER TICKET DE SOPORTE -->
+        @if (modo === 'RESPONDER_TICKET' && ticketSeleccionado; as tk) {
+          <div class="single-verified-card">
+            <div class="svc-icon">
+              <i class="bi bi-life-preserver"></i>
+            </div>
+            <div class="svc-info">
+              <div class="svc-chips">
+                <span class="chip-mat">{{ tk.folioTicket }}</span>
+                <span class="chip-curp">MÓDULO: {{ tk.moduloOrigen }}</span>
+                <span class="chip-status ok">EXPEDIENTE: {{ tk.numControl || 'GLOBAL' }}</span>
+              </div>
+              <h4>{{ tk.asunto }}</h4>
+              <p>
+                {{ tk.descripcion }} • Solicitó: <strong>{{ tk.solicitante }}</strong>
+              </p>
+            </div>
+          </div>
+
+          <div class="clean-fields-grid">
+            <div class="field-card full-span">
+              <label>
+                <i class="bi bi-lightning-charge-fill text-gold"></i>
+                <span>1. Acción Técnica Automática al Firmar Resolución</span>
+              </label>
+              <div class="select-wrapper">
+                <select [(ngModel)]="formResolucionTicket.accionCorrectivaAutomatica">
+                  <option value="SOLO_RESPONDER">
+                    Emitir Dictamen y Notificar a la Campana del Operador
+                  </option>
+                  @if (tk.numControl && tk.numControl !== 'GLOBAL') {
+                    <option value="LIBERAR_CANDADO_RENAPO">
+                      Desbloquear Candado Diario FinOps RENAPO de {{ tk.numControl }} + Notificar
+                    </option>
+                  }
+                  <option value="PURGAR_CACHE_RAM">
+                    Purgar Caché Zero-Trust en RAM (LRU 0ms) + Notificar
+                  </option>
+                </select>
+                <i class="bi bi-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="field-card full-span">
+              <div class="label-with-presets">
+                <label>
+                  <i class="bi bi-chat-square-quote-fill text-guinda"></i>
+                  <span>2. Dictamen Oficial de Respuesta para el Operador *</span>
+                </label>
+
+                <div class="preset-chips-row">
+                  @for (
+                    plantilla of plantillasRespuestasRapidas;
+                    track plantilla;
+                    let idx = $index
+                  ) {
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      (click)="formResolucionTicket.dictamenRespuesta = plantilla"
+                    >
+                      Plantilla {{ idx + 1 }}
+                    </button>
+                  }
+                </div>
+              </div>
+              <textarea
+                rows="3"
+                [(ngModel)]="formResolucionTicket.dictamenRespuesta"
+                placeholder="Escribe la instrucción o resolución técnica..."
+              >
+              </textarea>
+            </div>
+          </div>
+        }
+
+        <!-- MODO 2: EMITIR COMUNICADO OFICIAL A CAMPANAS -->
+        @if (modo === 'EMITIR_COMUNICADO_GLOBAL') {
+          <div class="clean-fields-grid">
+            <div class="field-card">
+              <label>
+                <i class="bi bi-people-fill text-guinda"></i>
+                <span>1. Estación o Destinatario *</span>
+              </label>
+              <div class="select-wrapper">
+                <select [(ngModel)]="formComunicado.idOperadorDestino">
+                  <option value="TODOS">
+                    Todas las Estaciones Activas (Ventanilla, Titulación y Jefatura)
+                  </option>
+                  <option value="ROL:VENTANILLA">Solo Estaciones de Ventanilla</option>
+                  <option value="ROL:TITULACION">Solo Coordinación de Titulación</option>
+                  @for (op of operadoresDisponibles; track op.idUsuario) {
+                    <option [value]="op.idUsuario">{{ op.nombreCompleto }} ({{ op.rol }})</option>
+                  }
+                </select>
+                <i class="bi bi-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="field-card">
+              <label>
+                <i class="bi bi-bell-fill text-gold"></i>
+                <span>2. Nivel de Prioridad</span>
+              </label>
+              <div class="select-wrapper">
+                <select [(ngModel)]="formComunicado.prioridad">
+                  <option value="ALTA">Prioridad Alta (Alerta Inmediata)</option>
+                  <option value="NORMAL">Informativo Normal</option>
+                </select>
+                <i class="bi bi-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="field-card full-span">
+              <label>
+                <i class="bi bi-megaphone-fill text-guinda"></i>
+                <span>3. Título del Comunicado Oficial *</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formComunicado.tituloAlerta"
+                placeholder="Ej. Cierre de corte diario de bóveda física a las 15:00 hrs"
+              />
+            </div>
+
+            <div class="field-card full-span">
+              <label>
+                <i class="bi bi-card-text text-guinda"></i>
+                <span>4. Mensaje e Instrucción Operativa *</span>
+              </label>
+              <textarea
+                rows="3"
+                [(ngModel)]="formComunicado.mensajeInstruccion"
+                placeholder="Describe el aviso que recibirán los operadores en su campana de notificaciones..."
+              >
+              </textarea>
+            </div>
+          </div>
+        }
+
+        <!-- MODO 3: DESBLOQUEO DE CANDADO FINOPS RENAPO (CON BUSCADOR EN BD) -->
+        @if (modo === 'DESBLOQUEAR_FINOPS_RENAPO') {
+          @if (!expedienteVerificado) {
+            <div class="step-search-block fade-in">
+              <label class="clean-step-label">
+                <span class="step-pill">PASO 1</span>
+                <span>Buscar Expediente en PostgreSQL o Seleccionar Trámite Activo *</span>
+              </label>
+
+              <div class="clean-search-bar">
+                <i
+                  class="bi search-icon"
+                  [ngClass]="
+                    buscandoEnBd ? 'bi-arrow-repeat spin-icon text-guinda' : 'bi-search text-guinda'
+                  "
+                >
+                </i>
+                <input
+                  type="text"
+                  placeholder="Escribe matrícula (ej. C22040000) o apellidos del sustentante..."
+                  [ngModel]="terminoBusquedaExp"
+                  (ngModelChange)="alTeclearBusquedaExp($event)"
+                  autocomplete="off"
+                />
+              </div>
+
+              @if (sugerenciasExpedientes.length > 0) {
+                <div class="suggestions-list custom-scroll fade-in">
+                  @for (sug of sugerenciasExpedientes; track sug.idExpediente) {
+                    <div class="sug-row-card" (click)="seleccionarExpedienteDeBd(sug)">
+                      <div class="sug-left">
+                        <span class="mat-badge">{{ sug.numControl }}</span>
+                        <div class="sug-texts">
+                          <strong>{{ obtenerNombreCompleto(sug) }}</strong>
+                          <small
+                            >CURP: {{ sug.persona?.curp || 'Verificada' }} •
+                            {{ obtenerCarrera(sug) }}</small
+                          >
+                        </div>
+                      </div>
+                      <span class="tag-state free">
+                        <i class="bi bi-check-circle-fill"></i> Seleccionar
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (expedienteVerificado; as exp) {
+            <div class="single-verified-card fade-in">
+              <div class="svc-icon">
+                <i class="bi bi-person-vcard-fill"></i>
+              </div>
+              <div class="svc-info">
+                <div class="svc-chips">
+                  <span class="chip-mat">{{ exp.numControl }}</span>
+                  <span class="chip-curp">CURP: {{ exp.persona?.curp || 'VERIFICADA' }}</span>
+                  <span class="chip-status ok">LISTO PARA DESBLOQUEO FINOPS</span>
+                </div>
+                <h4>{{ obtenerNombreCompleto(exp) }}</h4>
+                <p>{{ obtenerCarrera(exp) }}</p>
+              </div>
+              <button
+                type="button"
+                class="btn-change-student"
+                (click)="limpiarExpedienteVerificado()"
+              >
+                <i class="bi bi-arrow-left-right"></i>
+                <span>Cambiar</span>
+              </button>
+            </div>
+          }
+
+          <div class="clean-fields-grid">
+            @if (!expedienteVerificado && listaTramitesActivos.length > 0) {
+              <div class="field-card full-span">
+                <label>
+                  <i class="bi bi-mortarboard-fill text-guinda"></i>
+                  <span>O Selecciona Directamente de los Trámites de Titulación Activos</span>
+                </label>
+                <div class="select-wrapper">
+                  <select [(ngModel)]="formFinops.numControlSeleccionado">
+                    @for (t of listaTramitesActivos; track t.idTramite) {
+                      <option [value]="t.expediente?.numControl">
+                        {{ t.expediente?.numControl }} — {{ t.folio }} ({{ t.estatusActual }})
+                      </option>
+                    }
+                  </select>
+                  <i class="bi bi-chevron-down select-arrow"></i>
+                </div>
+              </div>
+            }
+
+            <div class="field-card full-span">
+              <label>
+                <i class="bi bi-journal-code text-guinda"></i>
+                <span>Justificación FinOps para la Bitácora Forense *</span>
+              </label>
+              <textarea rows="2" [(ngModel)]="formFinops.justificacionFinops"> </textarea>
+            </div>
+          </div>
+        }
+
+        <div class="forensic-guarantee-strip">
+          <i class="bi bi-shield-fill-check"></i>
+          <span
+            >La resolución queda asentada con firma de Jefatura en la Caja Negra de
+            PostgreSQL.</span
+          >
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- 3. PIE EJECUTIVO DE ACCIONES                              -->
+      <!-- ========================================================= -->
+      <footer class="solid-modal-footer">
+        <button
+          type="button"
+          class="btn-footer-cancel"
+          (click)="cerrarModal()"
+          [disabled]="procesando"
+        >
+          <i class="bi bi-x-circle"></i>
+          <span>Cancelar</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-footer-confirm"
+          [disabled]="!formularioListo"
+          (click)="confirmarAccionModal()"
+        >
+          <i
+            class="bi"
+            [ngClass]="procesando ? 'bi-arrow-repeat spin-icon' : 'bi-send-check-fill'"
+          ></i>
+          <span>
+            @switch (modo) {
+              @case ('RESPONDER_TICKET') {
+                Firmar Dictamen y Resolver Ticket
+              }
+              @case ('EMITIR_COMUNICADO_GLOBAL') {
+                Transmitir Comunicado a Estaciones
+              }
+              @case ('DESBLOQUEAR_FINOPS_RENAPO') {
+                Autorizar y Liberar Candado RENAPO
+              }
+            }
+          </span>
+        </button>
+      </footer>
+    </aside>
+  </div>
+}

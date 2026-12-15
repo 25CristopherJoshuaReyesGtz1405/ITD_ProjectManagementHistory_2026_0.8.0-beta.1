@@ -1,0 +1,118 @@
+<div class="login-page">
+  <!-- Barra Superior Flotante: Estado del Clúster y Conmutador de Tema -->
+  <div class="top-utility-bar">
+    <div class="security-pill">
+      <span class="status-dot"></span>
+      <span>SIGAH v3.0 • Servicios Escolares ITD</span>
+    </div>
+
+    <button
+      type="button"
+      class="theme-glass-btn"
+      (click)="temaService.alternarTema()"
+      title="Alternar iluminación (Modo Claro / Modo Oscuro Obsidiana)">
+      <i class="bi" [ngClass]="(temaService.esOscuro$ | async) ? 'bi-sun-fill' : 'bi-moon-stars-fill'"></i>
+      <span>{{ (temaService.esOscuro$ | async) ? 'Modo Claro' : 'Modo Oscuro' }}</span>
+    </button>
+  </div>
+
+  <!-- Carrusel Inmersivo Ken Burns -->
+  <div class="background-slider">
+    <div class="slide slide-1"></div>
+    <div class="slide slide-2"></div>
+    <div class="slide slide-3"></div>
+    <div class="slide slide-4"></div>
+    <div class="slide slide-5"></div>
+    <div class="slide slide-6"></div>
+    <div class="slide slide-7"></div>
+    <div class="slide slide-8"></div>
+  </div>
+
+  <div class="slider-overlay"></div>
+
+  <!-- Tarjeta Principal Glassmorphism -->
+  <div class="login-card">
+    <div class="login-header">
+      <h3 class="titulo-principal">Instituto Tecnológico de Durango</h3>
+      <img
+        src="/branding/logo-itd.png"
+        alt="Escudo ITD"
+        class="logo"
+      />
+      <p class="subtitulo">Sistema de Gestión de Archivos Históricos</p>
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="iniciarSesion()">
+      <!-- Campo 1: Correo o Matrícula -->
+      <div class="form-group">
+        <div class="label-row">
+          <label class="label-text">Correo Institucional o Identificador</label>
+          <span class="domain-preview" *ngIf="f['correo'].value && !f['correo'].value.includes('@')">
+            <i class="bi bi-magic"></i> @itdurango.edu.mx
+          </span>
+        </div>
+
+        <app-campo-entrada-shared
+          label="usuario@itdurango.edu.mx"
+          type="text"
+          autocomplete="username"
+          iconClass="bi bi-person-badge-fill"
+          formControlName="correo">
+        </app-campo-entrada-shared>
+
+        <div *ngIf="f['correo'].invalid && f['correo'].touched" class="error-container fade-in">
+          <span *ngIf="f['correo'].errors?.['required']">
+            <i class="bi bi-exclamation-circle-fill"></i> El identificador o correo es obligatorio.
+          </span>
+        </div>
+      </div>
+
+      <!-- Campo 2: Clave de Acceso con Ojito y Detector de Caps Lock -->
+      <div class="form-group">
+        <label class="label-text">Clave de Acceso</label>
+        <app-campo-entrada-shared
+          label="••••••••"
+          type="password"
+          autocomplete="current-password"
+          iconClass="bi bi-shield-lock-fill"
+          formControlName="contrasena"
+          (capsLockChange)="onCapsLockDetectado($event)">
+        </app-campo-entrada-shared>
+
+        <!-- Alerta preventiva de Bloq Mayús -->
+        <div *ngIf="capsLockActivo" class="warning-container fade-in">
+          <i class="bi bi-capslock-fill"></i>
+          <span><strong>Bloq Mayús activado:</strong> Verifica tus mayúsculas al escribir.</span>
+        </div>
+
+        <div *ngIf="f['contrasena'].invalid && f['contrasena'].touched" class="error-container fade-in">
+          <span *ngIf="f['contrasena'].errors?.['required']">
+            <i class="bi bi-exclamation-circle-fill"></i> La contraseña es obligatoria.
+          </span>
+          <span *ngIf="f['contrasena'].errors?.['minlength']">
+            <i class="bi bi-exclamation-circle-fill"></i> Mínimo 6 caracteres.
+          </span>
+        </div>
+      </div>
+
+      <!-- Opciones de Estación y Recuperación -->
+      <div class="form-actions-row">
+        <label class="remember-station">
+          <input type="checkbox" formControlName="recordarEstacion" />
+          <span>Recordar en esta estación</span>
+        </label>
+
+        <a class="forgot-link" (click)="recuperarAcceso()">¿Olvidaste tu contraseña?</a>
+      </div>
+
+      <!-- Botón Principal con Feedback de Fase -->
+      <app-btn-shared
+        [text]="estaCargando ? faseAutenticacion : 'Ingresar al Sistema'"
+        [iconClass]="estaCargando ? 'bi bi-arrow-repeat spin-icon' : 'bi bi-box-arrow-in-right'"
+        [disabled]="estaCargando"
+        variant="solid">
+      </app-btn-shared>
+    </form>
+
+  </div>
+</div>

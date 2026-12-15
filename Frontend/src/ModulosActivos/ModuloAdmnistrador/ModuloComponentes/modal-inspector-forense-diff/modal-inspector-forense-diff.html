@@ -1,0 +1,126 @@
+@if (isOpen && evento; as ev) {
+  <div class="modal-backdrop" (click)="close.emit()">
+    <aside
+      class="modal-content executive-solid-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()">
+
+      <!-- 1. BLOQUE SÓLIDO INSTITUCIONAL GUINDA Y ORO -->
+      <header class="solid-guinda-header">
+        <div class="header-left-group">
+          <div class="header-emblem-box">
+            <i class="bi bi-shield-shaded"></i>
+          </div>
+
+          <div class="header-titles">
+            <span class="header-kicker-badge">
+              <i class="bi bi-fingerprint"></i>
+              <span>CAJA NEGRA DE AUDITORÍA • EVENT SOURCING POSTGRESQL</span>
+            </span>
+            <h2>Dictamen Forense de Transacción</h2>
+            <p>Inspección inmutable del estado Antes vs. Después, operador autorizador y dirección IP</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close-solid"
+          (click)="close.emit()"
+          title="Cerrar ventana (Esc)">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <!-- 2. CUERPO DESAHOGADO -->
+      <div class="solid-modal-body custom-scroll">
+
+        <!-- Tarjeta de Identidad del Evento -->
+        <div class="single-verified-card">
+          <div class="svc-icon">
+            <i class="bi bi-journal-code"></i>
+          </div>
+
+          <div class="svc-info">
+            <div class="svc-chips">
+              <span class="chip-mat">{{ ev.numControl || 'GLOBAL' }}</span>
+              <span class="chip-status ok">{{ ev.tipoAccion }}</span>
+              <span class="chip-curp">IP: {{ ev.ipOrigen }}</span>
+            </div>
+            <h4>Ejecutado por: {{ ev.responsable }}</h4>
+            <p>Fecha y hora certificada: <strong>{{ ev.fechaAccion | date: 'dd/MM/yyyy HH:mm:ss' }}</strong></p>
+          </div>
+
+          @if (ev.numControl && ev.numControl !== 'GLOBAL') {
+            <button
+              type="button"
+              class="btn-change-student"
+              (click)="solicitarAperturaVisor360()">
+              <i class="bi bi-folder2-open"></i>
+              <span>Abrir 360°</span>
+            </button>
+          }
+        </div>
+
+        <!-- Comparador Visual Lado a Lado (Antes vs. Después) -->
+        @if (filasComparativas.length > 0) {
+          <div class="diff-comparison-container">
+            <span class="diff-section-title">
+              <i class="bi bi-arrow-left-right"></i>
+              COMPARATIVA DE MUTACIÓN EN BASE DE DATOS (ANTES VS. DESPUÉS)
+            </span>
+
+            <div class="diff-table-grid">
+              <div class="diff-header-row">
+                <span>ATRIBUTO AUDITADO</span>
+                <span>VALOR ANTERIOR</span>
+                <span>NUEVO VALOR SELLADO</span>
+              </div>
+
+              @for (fila of filasComparativas; track fila.campo) {
+                <div class="diff-data-row" [class.row-changed]="fila.fueModificado">
+                  <strong class="col-attr">{{ fila.campo }}</strong>
+                  <span class="col-before">{{ fila.valorAnterior }}</span>
+                  <span class="col-after">
+                    <i class="bi bi-check2-circle" *ngIf="fila.fueModificado"></i>
+                    {{ fila.valorNuevo }}
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Píldoras de Metadatos y Justificación Legal -->
+        @if (metadatosResumen.length > 0) {
+          <div class="clean-fields-grid">
+            @for (meta of metadatosResumen; track meta.etiqueta) {
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-patch-check-fill text-guinda"></i>
+                  <span>{{ meta.etiqueta }}</span>
+                </label>
+                <strong class="meta-value-text">{{ meta.valor }}</strong>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="forensic-guarantee-strip">
+          <i class="bi bi-lock-fill"></i>
+          <span>Registro protegido contra borrado físico (Append-Only Audit Trail) en ExpedienteAuditoriaEntity.</span>
+        </div>
+
+      </div>
+
+      <!-- 3. PIE DEL MODAL -->
+      <footer class="solid-modal-footer">
+        <button type="button" class="btn-footer-cancel" (click)="close.emit()">
+          <i class="bi bi-check2"></i>
+          <span>Cerrar Dictamen</span>
+        </button>
+      </footer>
+
+    </aside>
+  </div>
+}

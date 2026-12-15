@@ -1,0 +1,281 @@
+<header class="topbar-console" *ngIf="usuario$ as perfil">
+  <button class="hamburger-btn" (click)="onToggleSidebar()" title="Abrir menú">
+    <i class="bi bi-list"></i>
+  </button>
+
+  <div class="user-identity-module">
+    <div class="avatar-bezel">
+      <span>{{ perfil.usuarioActual.nombreCompleto.charAt(0).toUpperCase() }}</span>
+    </div>
+    <div class="identity-text">
+      <h1 class="user-name">Hola, {{ perfil.usuarioActual.nombreCompleto.split(' ')[0] }}</h1>
+      <div class="role-tag">
+        <i class="bi bi-shield-check"></i> {{ perfil.usuarioActual.departamento }}
+      </div>
+    </div>
+  </div>
+
+  <div class="search-module">
+    <div class="search-display">
+      <i class="bi bi-search icon-left"></i>
+      <input
+        type="text"
+        placeholder="Localizar expediente por nombre, folio o matrícula..."
+        [(ngModel)]="terminoBusquedaRapida"
+        (keyup.enter)="ejecutarBusquedaGlobalTopbar()"
+      />
+      @if (terminoBusquedaRapida.trim()) {
+        <button
+          type="button"
+          class="btn-topbar-go"
+          (click)="ejecutarBusquedaGlobalTopbar()"
+          title="Buscar expediente (Enter)"
+        >
+          <i class="bi bi-arrow-return-left"></i>
+        </button>
+      } @else {
+        <div class="shortcut-hint" title="Presiona Ctrl + K para abrir la Paleta Global">Ctrl + K</div>
+      }
+    </div>
+  </div>
+
+  <div class="actions-module">
+    <div class="hardware-controls">
+      <!-- Botón de Tema Claro / Oscuro -->
+      <button
+        type="button"
+        class="control-btn"
+        (click)="uxPrefs.alternarDensidad()"
+        [title]="
+          uxPrefs.densidad() === 'compacta'
+            ? 'Cambiar a vista Confortable'
+            : 'Cambiar a vista Compacta (alto volumen)'
+        "
+      >
+        <i
+          class="bi"
+          [ngClass]="uxPrefs.densidad() === 'compacta' ? 'bi-view-stacked' : 'bi-list-ul'"
+        ></i>
+      </button>
+
+      <button
+        class="control-btn theme-toggle"
+        (click)="temaService.alternarTema()"
+        title="Iluminación"
+      >
+        <i
+          class="bi"
+          [ngClass]="(temaService.esOscuro$ | async) ? 'bi-sun-fill' : 'bi-moon-stars-fill'"
+        ></i>
+      </button>
+
+      <button
+        type="button"
+        class="control-btn seasonal-toggle"
+        [class.active-seasonal]="uxPrefs.modoNavideno()"
+        [attr.aria-pressed]="uxPrefs.modoNavideno()"
+        (click)="uxPrefs.alternarModoNavideno()"
+        [title]="
+          uxPrefs.modoNavideno()
+            ? 'Pausar Paseo Navideño (Temporada Diciembre)'
+            : 'Activar Paseo Navideño en barra superior'
+        "
+      >
+        <i class="bi bi-snow2"></i>
+      </button>
+
+      <button
+        type="button"
+        class="control-btn tutorial-toggle"
+        [class.has-pending]="tutorialService.tieneGuiasPendientes()"
+        (click)="tutorialService.alternarHub()"
+        title="Centro de Tutoriales Interactivos (Guías paso a paso)"
+      >
+        <i class="bi bi-question-circle-fill"></i>
+      </button>
+
+      <!-- ========================================================= -->
+      <!-- CAMPANA INTERACTIVA CON CENTRO DE NO REPUDIO OTP          -->
+      <!-- ========================================================= -->
+      <div class="notification-dropdown-wrapper">
+        <button
+          type="button"
+          class="control-btn notification"
+          [class.active-bell]="isNotificationMenuOpen"
+          [class.ringing]="alertasNoLeidas.length > 0"
+          (click)="toggleNotificationMenu($event)"
+          title="Centro de Alertas y Firmas OTP"
+        >
+          <i class="bi bi-bell-fill"></i>
+
+          @if (alertasNoLeidas.length > 0) {
+            <span class="pulse-ring"></span>
+            <span class="badge-counter">{{ alertasNoLeidas.length }}</span>
+          }
+        </button>
+
+        <!-- Panel Desplegable de la Campana -->
+        <div
+          class="notification-panel-card"
+          *ngIf="isNotificationMenuOpen"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="notif-header">
+            <div class="notif-title-row">
+              <div>
+                <h4>Centro de Alertas Zero-Trust</h4>
+                <span>Bandeja de No Repudio y Eventos del Sistema</span>
+              </div>
+              <button
+                type="button"
+                class="btn-refresh-notif"
+                (click)="alertasService.refrescarAhora()"
+                title="Sincronizar alertas"
+              >
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+
+            <!-- Pestañas rápidas dentro de la campana -->
+            <div class="notif-tabs">
+              <button
+                type="button"
+                class="ntab-btn"
+                [class.active]="filtroCampana === 'TODAS'"
+                (click)="filtroCampana = 'TODAS'"
+              >
+                <span>Todas ({{ alertasNoLeidas.length }})</span>
+              </button>
+
+              <button
+                type="button"
+                class="ntab-btn"
+                [class.active]="filtroCampana === 'NO_REPUDIO'"
+                (click)="filtroCampana = 'NO_REPUDIO'"
+              >
+                <i class="bi bi-key-fill"></i>
+                <span>Firmas OTP ({{ totalAlertasNoRepudio }})</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="notif-body custom-scroll">
+            @if (alertasFiltradasVista.length > 0) {
+              <div class="notif-list">
+                <div
+                  class="notif-item-card"
+                  *ngFor="let alerta of alertasFiltradasVista"
+                  [class.otp-custody-alert]="alerta.esNoRepudioOtp"
+                >
+                  <div
+                    class="notif-icon-box"
+                    [ngClass]="alerta.esNoRepudioOtp ? 'icon-amber' : 'icon-guinda'"
+                  >
+                    <i
+                      class="bi"
+                      [ngClass]="alerta.esNoRepudioOtp ? 'bi-shield-lock-fill' : 'bi-bell-fill'"
+                    ></i>
+                  </div>
+
+                  <div class="notif-content">
+                    <div class="notif-top-line">
+                      <strong>{{ alerta.titulo }}</strong>
+                      <small>{{ alerta.fechaEmision | date: 'HH:mm' }}</small>
+                    </div>
+
+                    <p>{{ alerta.mensaje }}</p>
+
+                    <!-- CÁPSULA ESPECIAL DE NO REPUDIO CUANDO EL ADMIN EXTRAJO UN EXPEDIENTE -->
+                    @if (alerta.esNoRepudioOtp) {
+                      <div class="otp-non-repudiation-box">
+                        <div class="otp-meta-chips">
+                          <span class="chip-folio" *ngIf="alerta.folioExtraido">
+                            <i class="bi bi-receipt"></i> {{ alerta.folioExtraido }}
+                          </span>
+                          <span class="chip-otp-code" *ngIf="alerta.otpExtraido">
+                            <i class="bi bi-key-fill"></i> OTP:
+                            <strong>{{ alerta.otpExtraido }}</strong>
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          class="btn-sign-otp-now"
+                          (click)="firmarRecepcionConOtp(alerta, $event)"
+                        >
+                          <i class="bi bi-fingerprint"></i>
+                          <span>
+                            {{
+                              alerta.otpExtraido
+                                ? 'Copiar OTP y Firmar Recepción'
+                                : 'Verificar con OTP Ahora'
+                            }}
+                          </span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn-dismiss-notif"
+                    (click)="descartarAlerta(alerta, $event)"
+                    title="Marcar como leída"
+                  >
+                    <i class="bi bi-check2"></i>
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="notif-empty-state">
+                <div class="empty-bell-circle">
+                  <i class="bi bi-shield-check"></i>
+                </div>
+                <h5>Bandeja al Día</h5>
+                <p>No tienes firmas de custodia pendientes ni alertas sin leer en este momento.</p>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hardware-divider"></div>
+
+    <!-- Menú de Perfil Institucional -->
+    <div class="profile-dropdown-wrapper" (click)="toggleProfileMenu($event)">
+      <div class="profile-trigger">
+        <span class="full-name">{{ perfil.usuarioActual.nombreCompleto }}</span>
+        <i class="bi bi-chevron-down arrow" [class.open]="isProfileMenuOpen"></i>
+      </div>
+
+      <div class="dropdown-menu-card" *ngIf="isProfileMenuOpen" (click)="$event.stopPropagation()">
+        <div class="menu-header">
+          <p>Cuenta Institucional</p>
+          <span>{{ $any(perfil).usuarioActual.email }}</span>
+        </div>
+        <div class="menu-body">
+          <a class="menu-item"><i class="bi bi-person-badge"></i> Mi Perfil</a>
+          <a class="menu-item"><i class="bi bi-sliders"></i> Preferencias</a>
+        </div>
+        <div class="menu-footer">
+          <button (click)="logout()" class="btn-logout-premium">
+            <i class="bi bi-power"></i> Cerrar Sesión
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <app-paseo-navideno-topbar></app-paseo-navideno-topbar>
+</header>
+
+<!-- MODAL DE VALIDACIÓN OTP CONECTADO DIRECTAMENTE A LA CAMPANA DE NO REPUDIO -->
+<app-modal-prestar-fisico
+  *ngIf="mostrarModalValidarOtpAdmin"
+  modoInicial="ENTREGAR_OTP"
+  [expedienteSeleccionado]="expedienteParaFirmarOtp"
+  [prestamoActivo]="prestamoParaFirmarOtp"
+  (close)="mostrarModalValidarOtpAdmin = false"
+  (prestamoExitoso)="alCompletarFirmaNoRepudio()"
+>
+</app-modal-prestar-fisico>

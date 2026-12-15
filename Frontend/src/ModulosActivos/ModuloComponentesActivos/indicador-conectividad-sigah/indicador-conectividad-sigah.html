@@ -1,0 +1,181 @@
+<!-- 1. ISLA FLOTANTE GLASSMORPHISM (cuando hay intermitencia o sin red y aún no activa modo local) -->
+@if (conectividad.estado() !== 'EN_LINEA' && !conectividad.modoTrabajoLocal()) {
+  <div class="zona-isla-superior con-backdrop-glass" role="alert" aria-live="assertive">
+    <section
+      class="isla-glass-contingencia"
+      [class.modo-sin-red]="conectividad.estado() === 'SIN_RED'"
+    >
+      <div class="isla-identidad">
+        <div class="emblema-institucional">
+          @if (logoCargado()) {
+            <img
+              [src]="logoUrl"
+              alt="Escudo Institucional ITD"
+              (error)="alFallarLogo()"
+            />
+          } @else {
+            <i class="bi bi-bank2"></i>
+          }
+          <span class="punto-radar"></span>
+        </div>
+
+        <div class="isla-copy">
+          <div class="isla-etiqueta-row">
+            <span class="badge-estado-isla">
+              <i
+                class="bi"
+                [ngClass]="
+                  conectividad.estado() === 'SIN_RED'
+                    ? 'bi-wifi-off'
+                    : 'bi-broadcast'
+                "
+              ></i>
+              {{
+                conectividad.estado() === 'SIN_RED'
+                  ? 'Sin conexión a internet'
+                  : 'Reestableciendo enlace SIGAH ITD'
+              }}
+            </span>
+          </div>
+
+          <p class="isla-mensaje">
+            @if (conectividad.estado() === 'SIN_RED') {
+              Perdimos la señal de red. Puedes seguir consultando en
+              <strong>Modo trabajo local</strong> y reconectaremos automáticamente en cuanto regrese.
+            } @else {
+              El servidor está tomando un breve respiro o reiniciándose. No perderás tu pantalla;
+              puedes continuar en <strong>Modo trabajo local</strong> mientras restablecemos el enlace.
+            }
+          </p>
+        </div>
+      </div>
+
+      <div class="isla-acciones">
+        <button
+          type="button"
+          class="btn-glass-local"
+          (click)="activarModoLocal()"
+          title="Ocultar este aviso y trabajar localmente hasta que regrese la conexión"
+        >
+          <i class="bi bi-laptop"></i>
+          <span>Modo trabajo local</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-glass-reintentar"
+          (click)="reintentarConexion()"
+          [disabled]="conectividad.verificando()"
+        >
+          <i
+            class="bi"
+            [ngClass]="
+              conectividad.verificando()
+                ? 'bi-arrow-repeat giro'
+                : 'bi-arrow-clockwise'
+            "
+          ></i>
+          <span>{{ conectividad.verificando() ? 'Buscando...' : 'Reintentar' }}</span>
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- 2. CÁPSULA DISCRETA DE MODO TRABAJO LOCAL (no estorba el encabezado ni las tablas) -->
+@if (conectividad.estado() !== 'EN_LINEA' && conectividad.modoTrabajoLocal()) {
+  <div class="zona-capsula-local" role="status" aria-live="polite">
+    <div class="capsula-modo-local">
+      <span class="pulso-ambar"></span>
+      <span class="capsula-texto">
+        <strong>Modo trabajo local</strong>
+        <small>Esperando reconexión automática...</small>
+      </span>
+
+      <button
+        type="button"
+        class="btn-mini-capsula"
+        (click)="reintentarConexion()"
+        [disabled]="conectividad.verificando()"
+        title="Comprobar conexión ahora"
+      >
+        <i
+          class="bi"
+          [ngClass]="
+            conectividad.verificando()
+              ? 'bi-arrow-repeat giro'
+              : 'bi-arrow-clockwise'
+          "
+        ></i>
+      </button>
+
+      <button
+        type="button"
+        class="btn-mini-capsula"
+        (click)="expandirPanelContingencia()"
+        title="Ver detalle de conectividad"
+      >
+        <i class="bi bi-arrows-angle-expand"></i>
+      </button>
+    </div>
+  </div>
+}
+
+<!-- 3. CONFIRMACIÓN SUAVE DE RECONEXIÓN AUTOMÁTICA (desaparece sola a los 4s) -->
+@if (conectividad.reconexionExitosa() && conectividad.estado() === 'EN_LINEA') {
+  <div class="zona-isla-superior" role="status" aria-live="polite">
+    <div class="isla-glass-reconectado">
+      <div class="icono-ok-glass">
+        <i class="bi bi-check-circle-fill"></i>
+      </div>
+      <div class="reconectado-texto">
+        <strong>¡Conexión restablecida!</strong>
+        <span>
+          Enlace con SIGAH ITD activo de nuevo
+          @if (conectividad.latenciaDbMs(); as ms) {
+            • BD {{ ms }} ms
+          }
+        </span>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 4. TARJETA FLOTANTE DE RASTREO FORENSE ANTE ERROR 5XX (X-Correlation-ID) -->
+@if (conectividad.ultimoIncidente(); as inc) {
+  <aside class="tarjeta-incidente-cid" role="status" aria-live="polite">
+    <header class="cid-header">
+      <div class="cid-titulo">
+        <i class="bi bi-shield-exclamation"></i>
+        <span>Incidente rastreado ({{ inc.statusCode }})</span>
+      </div>
+      <button
+        type="button"
+        class="btn-cerrar-cid"
+        (click)="conectividad.descartarIncidente()"
+        title="Cerrar aviso"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </header>
+
+    <p class="cid-mensaje">{{ inc.mensaje }}</p>
+
+    <div class="cid-codigo-box">
+      <small>Código de rastreo</small>
+      <code>{{ inc.correlationId }}</code>
+    </div>
+
+    <footer class="cid-acciones">
+      <button type="button" class="btn-cid-secundario" (click)="copiarDiagnostico()">
+        <i class="bi" [ngClass]="copiado() ? 'bi-check2' : 'bi-clipboard'"></i>
+        <span>{{ copiado() ? 'Copiado' : 'Copiar código' }}</span>
+      </button>
+
+      <button type="button" class="btn-cid-primario" (click)="reportarASoporte()">
+        <i class="bi bi-headset"></i>
+        <span>Reportar a Soporte</span>
+      </button>
+    </footer>
+  </aside>
+}

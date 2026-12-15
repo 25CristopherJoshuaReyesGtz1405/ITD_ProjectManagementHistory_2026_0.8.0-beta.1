@@ -1,0 +1,448 @@
+<div class="estacion-backdrop" *ngIf="isOpen" (click)="cerrarEstacion()">
+  <aside class="estacion-modal-card" (click)="$event.stopPropagation()">
+
+    <!-- ========================================================= -->
+    <!-- 1. CABECERA COMPACTA Y AIREADA                            -->
+    <!-- ========================================================= -->
+    <header class="es-header">
+      <div class="student-identity">
+        <div class="avatar-ring">
+          <i class="bi bi-mortarboard-fill"></i>
+        </div>
+        <div class="texts">
+          <div class="chips-row">
+            <span class="chip-matricula">{{ tramite?.expediente?.numControl }}</span>
+            <span class="chip-book">{{ formFase3.libroActasNumero }} • {{ formFase3.fojaActaNumero }}</span>
+          </div>
+          <h2>{{ obtenerNombrePorTramite(tramite) }}</h2>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <select
+          class="select-tramite-pill"
+          *ngIf="colaFase3Rapida.length > 1"
+          [(ngModel)]="tramite"
+          (ngModelChange)="seleccionarTramite($event)">
+          <option *ngFor="let t of colaFase3Rapida" [ngValue]="t">
+            {{ t.expediente?.numControl }} — {{ obtenerNombrePorTramite(t) }}
+          </option>
+        </select>
+
+        <button type="button" class="btn-quick-tool" (click)="imprimirAviso006_03()" title="Imprimir Aviso 006-03">
+          <i class="bi bi-file-earmark-pdf-fill text-red"></i>
+          <span>Aviso 006-03</span>
+        </button>
+
+        <button type="button" class="btn-quick-tool" (click)="abrirPrestamoLibroOtp.emit()" title="Custodia OTP del Libro">
+          <i class="bi bi-key-fill text-gold"></i>
+          <span>Libro OTP</span>
+        </button>
+
+        <button type="button" class="btn-close-circle" (click)="cerrarEstacion()" [disabled]="procesando">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. STEPPER SECUENCIAL ANIMADO (PASO 1 ➔ PASO 2 ➔ PASO 3) -->
+    <!-- ========================================================= -->
+    <nav class="sequence-stepper-bar" *ngIf="tramite">
+      <div class="stepper-track-line">
+        <div class="stepper-track-fill" [style.width.%]="porcentajeLineaSecuencia"></div>
+      </div>
+
+      <button
+        type="button"
+        class="seq-step-node"
+        [class.active]="etapaActiva === '1_JURADO'"
+        [class.completed]="juradoCompleto4Cargos"
+        (click)="irAEtapa('1_JURADO')">
+        <span class="node-bubble">
+          <i class="bi" [ngClass]="juradoCompleto4Cargos ? 'bi-check-lg' : 'bi-people-fill'"></i>
+        </span>
+        <div class="node-labels">
+          <strong>Sinodales</strong>
+          <small>{{ cantidadCargosAsignados }}/4 asignados</small>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="seq-step-node"
+        [class.active]="etapaActiva === '2_AGENDA_LIBRO'"
+        [class.completed]="cumpleSla3DiasSinodales && tramite.estatusActual !== EstadoFSM.PASO_6_EXAMEN_PROGRAMADO"
+        (click)="irAEtapa('2_AGENDA_LIBRO')">
+        <span class="node-bubble">
+          <i class="bi bi-calendar2-check-fill"></i>
+        </span>
+        <div class="node-labels">
+          <strong>Agenda y Libro</strong>
+          <small>{{ formFase3.fechaExamenProtocolario }}</small>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="seq-step-node"
+        [class.active]="etapaActiva === '3_FIRMAS_SEP'"
+        [class.completed]="quorumCompletado"
+        (click)="irAEtapa('3_FIRMAS_SEP')">
+        <span class="node-bubble">
+          <i class="bi" [ngClass]="quorumCompletado ? 'bi-award-fill' : 'bi-pen-fill'"></i>
+        </span>
+        <div class="node-labels">
+          <strong>Firmas en Acta</strong>
+          <small>Quórum {{ totalFirmasActuales }}/3</small>
+        </div>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- 3. LIENZO DE TRABAJO CON RESPIRO VISUAL Y ANIMACIÓN       -->
+    <!-- ========================================================= -->
+    <main class="es-canvas custom-scroll" *ngIf="tramite" [class.stage-transitioning]="animandoEtapa">
+
+      <!-- ======================================================= -->
+      <!-- PASO 1: ASIGNACIÓN DE JURADO (2 COLUMNAS DESAHOGADAS)   -->
+      <!-- ======================================================= -->
+      @if (etapaActiva === '1_JURADO') {
+        <div class="step1-split-layout">
+
+          <!-- Columna Izquierda: Los 4 Cargos del Jurado -->
+          <div class="roles-column">
+            <div class="col-caption">
+              <span>CARGOS DEL ACTO</span>
+              <small>Toca un cargo para cambiarlo</small>
+            </div>
+
+            <div
+              class="role-slot-pill stagger-1"
+              [class.focused]="rolActivoAsignacion === 'PRESIDENTE'"
+              [class.filled]="formFase3.presidenteNombre"
+              (click)="rolActivoAsignacion = 'PRESIDENTE'">
+              <div class="slot-icon">P</div>
+              <div class="slot-meta">
+                <small>PRESIDENTE</small>
+                <strong>{{ formFase3.presidenteNombre || 'Selecciona del catálogo...' }}</strong>
+              </div>
+              <button
+                type="button"
+                class="btn-unassign"
+                *ngIf="formFase3.presidenteNombre"
+                (click)="limpiarCargoJurado('PRESIDENTE', $event)">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <div
+              class="role-slot-pill stagger-2"
+              [class.focused]="rolActivoAsignacion === 'SECRETARIO'"
+              [class.filled]="formFase3.secretarioNombre"
+              (click)="rolActivoAsignacion = 'SECRETARIO'">
+              <div class="slot-icon">S</div>
+              <div class="slot-meta">
+                <small>SECRETARIO • CUSTODIO</small>
+                <strong>{{ formFase3.secretarioNombre || 'Selecciona del catálogo...' }}</strong>
+              </div>
+              <button
+                type="button"
+                class="btn-unassign"
+                *ngIf="formFase3.secretarioNombre"
+                (click)="limpiarCargoJurado('SECRETARIO', $event)">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <div
+              class="role-slot-pill stagger-3"
+              [class.focused]="rolActivoAsignacion === 'VOCAL'"
+              [class.filled]="formFase3.vocalNombre"
+              (click)="rolActivoAsignacion = 'VOCAL'">
+              <div class="slot-icon">V</div>
+              <div class="slot-meta">
+                <small>VOCAL PROPIETARIO</small>
+                <strong>{{ formFase3.vocalNombre || 'Selecciona del catálogo...' }}</strong>
+              </div>
+              <button
+                type="button"
+                class="btn-unassign"
+                *ngIf="formFase3.vocalNombre"
+                (click)="limpiarCargoJurado('VOCAL', $event)">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <div
+              class="role-slot-pill stagger-4"
+              [class.focused]="rolActivoAsignacion === 'SUPLENTE'"
+              [class.filled]="formFase3.suplenteNombre"
+              (click)="rolActivoAsignacion = 'SUPLENTE'">
+              <div class="slot-icon">SP</div>
+              <div class="slot-meta">
+                <small>SUPLENTE</small>
+                <strong>{{ formFase3.suplenteNombre || 'Selecciona del catálogo...' }}</strong>
+              </div>
+              <button
+                type="button"
+                class="btn-unassign"
+                *ngIf="formFase3.suplenteNombre"
+                (click)="limpiarCargoJurado('SUPLENTE', $event)">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Catálogo Normalizado con Checkboxes -->
+          <div class="catalog-column stagger-2">
+            <div class="catalog-top-bar">
+              <div class="search-pill">
+                <i class="bi bi-search"></i>
+                <input
+                  type="text"
+                  placeholder="Buscar catedrático..."
+                  [(ngModel)]="busquedaSinodal" />
+              </div>
+
+              <button
+                type="button"
+                class="btn-add-teacher"
+                [class.active]="mostrarFormularioNuevoSinodal"
+                (click)="mostrarFormularioNuevoSinodal = !mostrarFormularioNuevoSinodal">
+                <i class="bi" [ngClass]="mostrarFormularioNuevoSinodal ? 'bi-x-lg' : 'bi-plus-lg'"></i>
+                <span>{{ mostrarFormularioNuevoSinodal ? 'Cerrar' : 'Nuevo' }}</span>
+              </button>
+            </div>
+
+            <!-- Alta Rápida en Base de Datos -->
+            @if (mostrarFormularioNuevoSinodal) {
+              <div class="quick-create-teacher">
+                <select [(ngModel)]="nuevoSinodalForm.gradoAcademico">
+                  <option value="Dr.">Dr.</option>
+                  <option value="Dra.">Dra.</option>
+                  <option value="M.C.">M.C.</option>
+                  <option value="M.I.">M.I.</option>
+                  <option value="Ing.">Ing.</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Nombre completo del docente..."
+                  [(ngModel)]="nuevoSinodalForm.nombreCompleto"
+                  (keyup.enter)="guardarYSeleccionarNuevoSinodal()" />
+                <button
+                  type="button"
+                  class="btn-save-teacher"
+                  [disabled]="!nuevoSinodalForm.nombreCompleto.trim() || guardandoNuevoSinodal"
+                  (click)="guardarYSeleccionarNuevoSinodal()">
+                  Guardar
+                </button>
+              </div>
+            }
+
+            <div class="teachers-scroll-list custom-scroll">
+              <div
+                class="teacher-check-item"
+                *ngFor="let doc of sinodalesFiltrados"
+                [class.is-checked]="obtenerRolActualDeSinodal(doc) !== null"
+                (click)="toggleSeleccionCheckboxSinodal(doc)">
+
+                <div class="spring-checkbox" [class.checked]="obtenerRolActualDeSinodal(doc) !== null">
+                  <i class="bi bi-check-lg" *ngIf="obtenerRolActualDeSinodal(doc) !== null"></i>
+                </div>
+
+                <div class="teacher-texts">
+                  <strong>{{ formatearNombreConGrado(doc) }}</strong>
+                  <small>{{ doc.departamento }}</small>
+                </div>
+
+                @if (obtenerRolActualDeSinodal(doc)) {
+                  <span class="role-badge">{{ obtenerRolActualDeSinodal(doc) }}</span>
+                }
+              </div>
+            </div>
+          </div>
+
+        </div>
+      }
+
+      <!-- ======================================================= -->
+      <!-- PASO 2: AGENDA Y LIBRO DE ACTAS (TARJETAS ESPACIOSAS)   -->
+      <!-- ======================================================= -->
+      @if (etapaActiva === '2_AGENDA_LIBRO') {
+        <div class="step2-airy-container">
+
+          <div class="sla-pill-banner stagger-1" [ngClass]="cumpleSla3DiasSinodales ? 'sla-ok' : 'sla-warn'">
+            <div class="sla-left">
+              <i class="bi" [ngClass]="cumpleSla3DiasSinodales ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"></i>
+              <span>
+                {{
+                  cumpleSla3DiasSinodales
+                    ? 'Anticipación normativa válida (' + diasRestantesParaExamen + ' días para el examen)'
+                    : 'Se requieren mínimo 3 días de anticipación para el aviso sinodal'
+                }}
+              </span>
+            </div>
+            <span class="sla-tag">TecNM-AC-PO-006-03</span>
+          </div>
+
+          <div class="airy-cards-grid">
+            <div class="airy-field-card stagger-2">
+              <div class="card-lbl"><i class="bi bi-calendar-event"></i> FECHA DEL EXAMEN</div>
+              <input type="date" class="clean-input" [(ngModel)]="formFase3.fechaExamenProtocolario" />
+            </div>
+
+            <div class="airy-field-card stagger-2">
+              <div class="card-lbl"><i class="bi bi-clock"></i> HORA</div>
+              <input type="time" class="clean-input" [(ngModel)]="formFase3.horaExamenProtocolario" />
+            </div>
+
+            <div class="airy-field-card span-2 stagger-3">
+              <div class="card-lbl"><i class="bi bi-geo-alt"></i> SALA O RECINTO PROTOCOLARIO</div>
+              <input type="text" class="clean-input" [(ngModel)]="formFase3.salaExamen" />
+            </div>
+
+            <div class="airy-field-card stagger-4">
+              <div class="card-lbl"><i class="bi bi-journal-bookmark"></i> LIBRO DE ACTAS</div>
+              <input type="text" class="clean-input" [(ngModel)]="formFase3.libroActasNumero" />
+            </div>
+
+            <div class="airy-field-card stagger-4">
+              <div class="card-lbl"><i class="bi bi-file-earmark-text"></i> FOJA / FOLIO AVISO</div>
+              <input type="text" class="clean-input" [(ngModel)]="formFase3.fojaActaNumero" />
+            </div>
+          </div>
+
+        </div>
+      }
+
+      <!-- ======================================================= -->
+      <!-- PASO 3: FIRMAS EN ACTA CON 1 CLIC (SIN PIN) Y SEP       -->
+      <!-- ======================================================= -->
+      @if (etapaActiva === '3_FIRMAS_SEP') {
+        <div class="step3-signatures-container">
+
+          <div class="quorum-progress-header stagger-1">
+            <div>
+              <strong>Asentamiento de Firmas en el Libro de Actas</strong>
+              <p>Marca la casilla de cada sinodal para registrar su firma oficial</p>
+            </div>
+            <span class="quorum-counter" [class.complete]="quorumCompletado">
+              {{ totalFirmasActuales }} / 3 Firmas
+            </span>
+          </div>
+
+          <div class="signatures-tactile-grid">
+            <div
+              class="sig-tactile-card stagger-2"
+              *ngFor="let rol of ['PRESIDENTE', 'SECRETARIO', 'VOCAL']"
+              [class.is-signed]="tieneRolFirmado($any(rol))"
+              (click)="estamparFirmaPorCheckbox($any(rol))">
+
+              <div class="spring-checkbox large" [class.checked]="tieneRolFirmado($any(rol))">
+                <i class="bi bi-check-lg" *ngIf="tieneRolFirmado($any(rol))"></i>
+              </div>
+
+              <div class="sig-card-texts">
+                <span class="role-kicker">{{ rol }}</span>
+                <h4>{{ obtenerNombreDeRol($any(rol)) }}</h4>
+                <small *ngIf="tieneRolFirmado($any(rol)) as f">
+                  Sello: {{ f.selloCriptografico.slice(0, 18) }}...
+                </small>
+                <small *ngIf="!tieneRolFirmado($any(rol))">
+                  Toca para confirmar firma en acta
+                </small>
+              </div>
+
+              <span class="sig-status-pill" [class.done]="tieneRolFirmado($any(rol))">
+                {{ tieneRolFirmado($any(rol)) ? 'Firmado' : 'Pendiente' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Cierre SEP Deslizable al Completar 3/3 -->
+          @if (quorumCompletado) {
+            <div class="sep-completion-strip stagger-3">
+              <div class="sep-left">
+                <i class="bi bi-patch-check-fill"></i>
+                <div>
+                  <strong>Acta Protocolaria Completa (3/3)</strong>
+                  <small>Opcional: Verifica Cédula SEP en BullMQ antes de cerrar</small>
+                </div>
+              </div>
+
+              <div class="sep-right">
+                <input
+                  type="text"
+                  placeholder="Cédula SEP (opcional)..."
+                  [(ngModel)]="formFase3.cedulaProfesionalSep" />
+                <button
+                  type="button"
+                  class="btn-sep-Verify"
+                  *ngIf="formFase3.cedulaProfesionalSep.trim()"
+                  (click)="dispararValidacionSepBullMq()">
+                  Validar SEP
+                </button>
+              </div>
+            </div>
+          }
+
+        </div>
+      }
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 4. PIE DE NAVEGACIÓN SECUENCIAL LIMPIO                    -->
+    <!-- ========================================================= -->
+    <footer class="es-footer">
+      <button type="button" class="btn-ghost" (click)="cerrarEstacion()" [disabled]="procesando">
+        Cerrar
+      </button>
+
+      <div class="step-nav-buttons">
+        @if (etapaActiva === '1_JURADO') {
+          <button
+            type="button"
+            class="btn-guinda"
+            [disabled]="!juradoCompleto4Cargos"
+            (click)="irAEtapa('2_AGENDA_LIBRO')">
+            <span>Siguiente: Agenda y Libro</span>
+            <i class="bi bi-arrow-right"></i>
+          </button>
+        }
+
+        @if (etapaActiva === '2_AGENDA_LIBRO') {
+          <button type="button" class="btn-ghost" (click)="irAEtapa('1_JURADO')">
+            <i class="bi bi-arrow-left"></i>
+            <span>Atrás</span>
+          </button>
+          <button
+            type="button"
+            class="btn-guinda"
+            [disabled]="!cumpleSla3DiasSinodales || procesando"
+            (click)="programarActoYPasarAFirmas()">
+            <span>Confirmar y Pasar a Firmas</span>
+            <i class="bi bi-arrow-right"></i>
+          </button>
+        }
+
+        @if (etapaActiva === '3_FIRMAS_SEP') {
+          <button type="button" class="btn-ghost" (click)="irAEtapa('2_AGENDA_LIBRO')">
+            <i class="bi bi-arrow-left"></i>
+            <span>Atrás</span>
+          </button>
+          <button
+            type="button"
+            class="btn-guinda btn-finish"
+            [disabled]="!quorumCompletado || procesando"
+            (click)="concluirProtocoloEntregaTitulo()">
+            <i class="bi bi-award-fill"></i>
+            <span>Entregar Título y Concluir (100%)</span>
+          </button>
+        }
+      </div>
+    </footer>
+
+  </aside>
+</div>

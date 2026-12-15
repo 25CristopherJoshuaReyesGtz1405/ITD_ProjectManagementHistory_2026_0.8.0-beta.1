@@ -1,0 +1,211 @@
+<div class="modal-backdrop" *ngIf="isOpen && tramite" (click)="cerrarModal()">
+  <div class="fase2-modal-card" (click)="$event.stopPropagation()">
+
+    <!-- ========================================================= -->
+    <!-- 1. CABECERA EJECUTIVA CON CONMUTADOR DE SUSTENTANTE       -->
+    <!-- ========================================================= -->
+    <header class="f2-header">
+      <div class="ambient-glow"></div>
+
+      <div class="header-top-bar">
+        <span class="phase-pill">
+          <i class="bi bi-file-earmark-medical-fill"></i>
+          <span>CONSTANCIA DE NO INCONVENIENCIA</span>
+        </span>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="btn-switch-student"
+            [class.active]="mostrarSelectorExpediente"
+            (click)="mostrarSelectorExpediente = !mostrarSelectorExpediente">
+            <i class="bi" [ngClass]="mostrarSelectorExpediente ? 'bi-chevron-up' : 'bi-arrow-left-right'"></i>
+            <span>{{ mostrarSelectorExpediente ? 'Ocultar Lista' : 'Cambiar Sustentante' }}</span>
+          </button>
+
+          <button type="button" class="btn-close-circle" (click)="cerrarModal()" [disabled]="procesando">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ficha del Sustentante Activo -->
+      <div class="student-hero-row" [class.re-animating]="animandoCambioAlumno">
+        <div class="avatar-badge">{{ obtenerIniciales(tramite) }}</div>
+
+        <div class="student-texts">
+          <div class="chips-row">
+            <span class="chip-matricula">{{ tramite.expediente?.numControl }}</span>
+            <span class="chip-folio">{{ tramite.folio }}</span>
+            <span class="chip-state">{{ tramite.estatusActual }} ({{ tramite.progresoPorcentaje }}%)</span>
+          </div>
+          <h2>{{ obtenerNombrePorTramite(tramite) }}</h2>
+          <p><i class="bi bi-mortarboard-fill"></i> {{ obtenerCarreraLimpia(tramite) }}</p>
+        </div>
+
+        <button type="button" class="btn-visor-header" (click)="solicitarVisor360()">
+          <i class="bi bi-layout-sidebar-inset-reverse"></i>
+          <span>Visor 360°</span>
+        </button>
+      </div>
+
+      <!-- Selector Desplegable In-Modal -->
+      @if (mostrarSelectorExpediente) {
+        <div class="in-modal-selector">
+          <div class="search-bar-mini">
+            <i class="bi bi-search"></i>
+            <input
+              type="text"
+              placeholder="Buscar otro sustentante por matrícula, folio o nombre..."
+              [(ngModel)]="terminoBusquedaInterna" />
+          </div>
+
+          <div class="selector-list custom-scroll">
+            <div
+              class="selector-row"
+              *ngFor="let item of tramitesFiltradosSelector"
+              [class.active]="tramite.idTramite === item.idTramite"
+              (click)="seleccionarTramiteEnModal(item)">
+              <strong>{{ item.expediente?.numControl }}</strong>
+              <span>{{ obtenerNombrePorTramite(item) }}</span>
+              <small>{{ item.progresoPorcentaje }}%</small>
+            </div>
+          </div>
+        </div>
+      }
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. CUERPO DESAHOGADO EN 2 BLOQUES NORMATIVOS              -->
+    <!-- ========================================================= -->
+    <div class="f2-body custom-scroll" [class.re-animating]="animandoCambioAlumno">
+
+      <!-- BLOQUE 1: SELECCIÓN TÁCTIL DE MODALIDAD Y MENCIÓN HONORÍFICA -->
+      <section class="normative-card stagger-1">
+        <div class="card-title-row">
+          <div class="title-left">
+            <div class="icon-box"><i class="bi bi-award-fill"></i></div>
+            <div>
+              <h4>1. Clasificación de Modalidad de Titulación Integral</h4>
+              <p>Selecciona la vía de titulación avalada por la División de Estudios Profesionales</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cuadrícula de 4 Tarjetas Táctiles de Modalidad -->
+        <div class="modalities-grid">
+          <div
+            class="modality-card"
+            *ngFor="let mod of modalidadesTecNM"
+            [class.selected]="formFase2.modalidadTitulacion === mod.id"
+            (click)="seleccionarModalidad(mod.id)">
+            <div class="mod-top">
+              <div class="mod-icon"><i class="bi" [ngClass]="mod.icono"></i></div>
+              <div class="radio-dot"></div>
+            </div>
+            <strong>{{ mod.titulo }}</strong>
+            <small>{{ mod.subtitulo }}</small>
+          </div>
+        </div>
+
+        <!-- Campos Dinámicos del Proyecto + Promedio General -->
+        <div class="project-inputs-grid mt-3">
+          <div class="field-box span-2">
+            <label>{{ modalidadActivaInfo.etiquetaCampoProyecto }}</label>
+            <input
+              type="text"
+              class="glass-input"
+              [placeholder]="modalidadActivaInfo.placeholderProyecto"
+              [(ngModel)]="formFase2.tituloProyecto" />
+          </div>
+
+          <div class="field-box">
+            <label>Clave / Registro Técnico</label>
+            <input
+              type="text"
+              class="glass-input"
+              placeholder="Ej. ITD-DEP-2026-01"
+              [(ngModel)]="formFase2.claveInformeTecnico" />
+          </div>
+
+          <div class="field-box">
+            <label>Promedio Acumulado (70 - 100)</label>
+            <input
+              type="number"
+              min="70"
+              max="100"
+              class="glass-input highlight-number"
+              [(ngModel)]="formFase2.promedioGeneral" />
+          </div>
+        </div>
+
+        <!-- Switch exclusivo si elige EGEL CENEVAL -->
+        @if (formFase2.modalidadTitulacion === 'EGEL_CENEVAL') {
+          <div
+            class="egel-excellence-toggle mt-3"
+            [class.active]="formFase2.egelSobresaliente"
+            (click)="formFase2.egelSobresaliente = !formFase2.egelSobresaliente">
+            <div class="check-box">
+              <i class="bi bi-check-lg" *ngIf="formFase2.egelSobresaliente"></i>
+            </div>
+            <div>
+              <strong>Testimonio Oficial CENEVAL con Resultado "Sobresaliente"</strong>
+              <small>Requisito normativo indispensable para proponer Mención Honorífica por vía EGEL</small>
+            </div>
+          </div>
+        }
+
+        <!-- Banner Automático de Candidato a Mención Honorífica -->
+        @if (esCandidatoMencionHonorifica) {
+          <div class="honors-banner fade-in mt-3">
+            <div class="honors-icon"><i class="bi bi-stars"></i></div>
+            <div class="honors-texts">
+              <strong>Protocolo de Mención Honorífica Institucional Activado</strong>
+              <span>
+                El sustentante acredita un promedio de excelencia ({{ formFase2.promedioGeneral }}) y cumple los criterios normativos del TecNM para distinción honorífica en su constancia.
+              </span>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- BLOQUE 2: FLUJO DE FORMATOS OFICIALES (006-04 -> 006-01 -> 006-02) -->
+      
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 3. PIE DEL MODAL CON PREVISUALIZACIÓN PDF Y PROMOCIÓN FSM -->
+    <!-- ========================================================= -->
+    <footer class="f2-footer">
+      <button type="button" class="btn-ghost" (click)="cerrarModal()" [disabled]="procesando">
+        Cancelar
+      </button>
+
+      <div class="footer-right-actions">
+        <button
+          type="button"
+          class="btn-preview-pdf"
+          (click)="previsualizarPdfNoInconveniencia006_02()">
+          <i class="bi bi-file-earmark-pdf-fill"></i>
+          <span>Vista Previa PDF</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-guinda"
+          [disabled]="!formularioFase2Valido || procesando"
+          (click)="firmarYPromoverFase2()">
+          <i class="bi" [ngClass]="procesando ? 'bi-arrow-repeat spin-icon' : 'bi-patch-check-fill'"></i>
+          <span>
+            {{
+              tramite.estatusActual === EstadoFSM.PASO_5_CARTA_NO_INCONVENIENCIA
+                ? 'Emitir Constancia De No Inconveniencia'
+                : 'Firmar Constancia De No Inconveniencia'
+            }}
+          </span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+</div>

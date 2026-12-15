@@ -1,0 +1,464 @@
+@if (usuario$; as perfil) {
+  <div class="dashboard-page custom-scroll">
+    <!-- ========================================================= -->
+    <!-- 1. ENCABEZADO EJECUTIVO HOMOLOGADO CON ADMIN              -->
+    <!-- ========================================================= -->
+    <header class="page-header animate-slide-in-left">
+      <div class="header-content">
+        <div class="header-badges-row">
+          <span class="badge-date">
+            <i class="bi bi-calendar3"></i>
+            <span>{{ today | date: "EEEE, dd 'de' MMMM" }}</span>
+          </span>
+
+          <span class="authority-seal-pill">
+            <i class="bi bi-shield-fill-check"></i>
+            <span>ESTACIÓN OPERATIVA • {{ perfil.rol | uppercase }} • SIGAH ITD</span>
+          </span>
+        </div>
+
+        <h1 class="titulo-principal">
+          ¡{{ saludoDelDia }}, {{ perfil.usuarioActual.nombreCompleto }}!
+        </h1>
+        <p class="subtitle">
+          Centro de Control de Ventanilla • Archivo Histórico y Aduana Física ITD
+        </p>
+
+        <div class="executive-briefing mt-3">
+          <div class="briefing-icon pulse-glow">
+            <i class="bi bi-archive-fill"></i>
+          </div>
+          <p>
+            <strong>Resumen de tu Estación de Trabajo:</strong> Tienes
+            <span class="text-guinda font-bold">{{ prestamosEnCustodiaCount }} expediente(s)</span>
+            bajo tu custodia física actual y
+            <span class="text-warning font-bold">{{ prestamosPendientesOtpCount }} solicitud(es)</span>
+            pendientes de confirmar con código OTP. Usa <kbd>Ctrl + K</kbd> para la paleta rápida o
+            <kbd>Ctrl + B</kbd> para el buscador OCR.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. CUADRÍCULA DE 4 KPIs INSTITUCIONALES                   -->
+    <!-- ========================================================= -->
+    <section class="kpi-grid mt-4">
+      <app-tarjeta-stadistic
+        titulo="Acervo Registrado"
+        [valor]="(totalExpedientesActivos | number) + ' / 60,000'"
+        tendenciaTexto="Meta Institucional ITD"
+        icono="bi-folder2-open"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-archive"
+        delayAnimacion="delay-100"
+      ></app-tarjeta-stadistic>
+
+      <app-tarjeta-stadistic
+        titulo="En mi Custodia Física"
+        [valor]="prestamosEnCustodiaCount"
+        [tendenciaTexto]="
+          prestamosPendientesOtpCount > 0
+            ? prestamosPendientesOtpCount + ' por validar OTP'
+            : 'Sin OTPs pendientes'
+        "
+        iconoPrincipal="bi-journal-arrow-up"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-person-bounding-box"
+        delayAnimacion="delay-200"
+      ></app-tarjeta-stadistic>
+
+      <app-tarjeta-stadistic
+        titulo="Mayor Volumen"
+        [valor]="totalExpedientesActivos > 0 ? 'Activo' : 'Inicial'"
+        [tendenciaTexto]="carreraLider"
+        icono="bi-mortarboard"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-bar-chart"
+        delayAnimacion="delay-300"
+      ></app-tarjeta-stadistic>
+
+      <app-tarjeta-stadistic
+        titulo="Seguridad Zero-Trust"
+        [valor]="perfil.usuarioActual.trustScore + '%'"
+        tendenciaTexto="Bloqueo Pesimista ACID"
+        iconoPrincipal="bi-shield-lock"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-bank"
+        delayAnimacion="delay-400"
+      ></app-tarjeta-stadistic>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 3. LAYOUT MAESTRO (PRINCIPAL + CONTROL CENTER)            -->
+    <!-- ========================================================= -->
+    <div class="main-layout mt-4">
+      <div class="col-primary">
+        <!-- Barra de Salud y Meta 60,000 (Progreso Real) -->
+        <article class="widget-card cycle-health-card animate-slide-up delay-400">
+          <div class="widget-body p-4 flex-row-between">
+            <div class="health-info">
+              <span class="health-kicker">
+                <i class="bi bi-database-fill-check"></i> POSTGRESQL + BULLMQ ACTIVO
+              </span>
+              <h3>Progreso de Captura del Padrón Histórico (60,000 Expedientes)</h3>
+              <p>
+                <i class="bi bi-shield-check text-success"></i>
+                Sincronización en tiempo real con Bóveda Digital y trazabilidad forense.
+              </p>
+            </div>
+
+            <div class="progress-section">
+              <div class="progress-labels">
+                <span>Avance sobre meta institucional</span>
+                <strong>{{ porcentajeMeta60k | number: '1.1-2' }}%</strong>
+              </div>
+              <div class="progress-bar-container">
+                <div class="progress-fill bg-guinda" [style.width.%]="anchoBarraMeta60k"></div>
+              </div>
+              <div class="progress-foot-meta">
+                <span>{{ totalExpedientesActivos | number }} registrados</span>
+                <button type="button" class="link-inline-go" (click)="irAExpedientes()">
+                  Ir al padrón <i class="bi bi-arrow-right-short"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Tabla de Mis Préstamos Activos con Filtros Rápidos -->
+        <article class="widget-card animate-slide-up delay-500">
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>Mis Préstamos Activos (Auto-Custodia de Ventanilla)</h3>
+              <p>Expedientes solicitados o retirados físicamente bajo tu cuenta</p>
+            </div>
+
+            <div class="header-table-controls">
+              <div class="mini-filter-pills" role="tablist">
+                <button
+                  type="button"
+                  [class.active]="filtroTablaPrestamos === 'TODOS'"
+                  (click)="cambiarFiltroTabla('TODOS')"
+                >
+                  Todos ({{ misPrestamosActivos.length }})
+                </button>
+                <button
+                  type="button"
+                  [class.active]="filtroTablaPrestamos === 'SOLICITADO'"
+                  (click)="cambiarFiltroTabla('SOLICITADO')"
+                >
+                  OTP ({{ prestamosPendientesOtpCount }})
+                </button>
+                <button
+                  type="button"
+                  [class.active]="filtroTablaPrestamos === 'EN_CUSTODIA'"
+                  (click)="cambiarFiltroTabla('EN_CUSTODIA')"
+                >
+                  Custodia ({{ prestamosEnCustodiaCount }})
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="btn-icon-soft"
+                title="Actualizar tabla"
+                (click)="cargarTelemetriaVentanilla()"
+                [disabled]="cargandoDatos"
+              >
+                <i
+                  class="bi"
+                  [ngClass]="cargandoDatos ? 'bi-arrow-repeat spin-icon' : 'bi-arrow-clockwise'"
+                ></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="widget-body p-0" [class.re-animating-view]="animandoTabla">
+            @if (cargandoDatos) {
+              <div class="table-skeleton-stack">
+                <div class="sk-row"></div>
+                <div class="sk-row"></div>
+                <div class="sk-row short"></div>
+              </div>
+            } @else {
+              <div class="table-container custom-scroll">
+                <table class="itd-premium-table">
+                  <thead>
+                    <tr>
+                      <th>Identidad del Documento</th>
+                      <th>Ubicación Topográfica</th>
+                      <th>Estado del Trámite</th>
+                      <th>SLA / Vencimiento</th>
+                      <th class="text-right">Acción Operativa</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @if (prestamosFiltradosDashboard.length === 0) {
+                      <tr>
+                        <td colspan="5">
+                          <div class="empty-table-state">
+                            <div class="empty-icon-ring">
+                              <i class="bi bi-inboxes"></i>
+                            </div>
+                            <h4>Escritorio físico despejado</h4>
+                            <p>
+                              No tienes expedientes en esta categoría en este momento. Puedes
+                              iniciar un auto-préstamo desde el Control Center.
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    } @else {
+                      @for (
+                        prestamo of prestamosFiltradosDashboard;
+                        track prestamo.idPrestamo || prestamo.folio || $index;
+                        let idx = $index
+                      ) {
+                        <tr
+                          class="row-hover-effect cascade-row"
+                          [style.animation-delay]="idx * 0.045 + 's'"
+                        >
+                          <td>
+                            <div class="doc-identity">
+                              <div class="doc-icon bg-guinda-light">
+                                <i class="bi bi-folder-fill text-guinda"></i>
+                              </div>
+                              <div class="doc-info">
+                                <strong class="matricula">
+                                  {{ prestamo.expediente?.numControl || 'S/N' }}
+                                </strong>
+                                <span class="nombre">
+                                  {{ prestamo.expediente?.persona?.nombre || '' }}
+                                  {{
+                                    prestamo.expediente?.persona?.primerApellido &&
+                                    prestamo.expediente?.persona?.primerApellido !== 'N/A'
+                                      ? prestamo.expediente?.persona?.primerApellido
+                                      : ''
+                                  }}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td>
+                            <span class="location-chip">
+                              <i class="bi bi-archive text-warning"></i>
+                              {{ prestamo.expediente?.ubicacion?.caja || 'C-RECEPCION' }} •
+                              {{ prestamo.expediente?.ubicacion?.estante || 'E-01' }}
+                            </span>
+                          </td>
+
+                          <td>
+                            <span
+                              class="badge"
+                              [ngClass]="
+                                prestamo.estatusPrestamo?.idEstatusPrestamo === 1
+                                  ? 'badge-warning'
+                                  : 'badge-success'
+                              "
+                            >
+                              <i
+                                class="bi"
+                                [ngClass]="
+                                  prestamo.estatusPrestamo?.idEstatusPrestamo === 1
+                                    ? 'bi-key-fill'
+                                    : 'bi-shield-check'
+                                "
+                              ></i>
+                              {{
+                                prestamo.estatusPrestamo?.nombre ||
+                                  (prestamo.estatusPrestamo?.idEstatusPrestamo === 1
+                                    ? 'SOLICITADO'
+                                    : 'EN CUSTODIA')
+                              }}
+                            </span>
+                          </td>
+
+                          <td>
+                            <div class="sla-indicator" [class.sla-danger]="esSlaCritico(prestamo)">
+                              <i class="bi bi-stopwatch"></i>
+                              <span>{{ calcularTiempoRestanteSla(prestamo) }}</span>
+                            </div>
+                          </td>
+
+                          <td class="text-right">
+                            @if (prestamo.estatusPrestamo?.idEstatusPrestamo === 1) {
+                              <button
+                                type="button"
+                                class="action-btn btn-outline-warning"
+                                (click)="abrirModalConfirmarOtp(prestamo)"
+                                title="Ingresar código OTP para liberar carpeta"
+                              >
+                                <span>Validar OTP</span>
+                                <i class="bi bi-arrow-right-short"></i>
+                              </button>
+                            }
+
+                            @if (prestamo.estatusPrestamo?.idEstatusPrestamo === 4) {
+                              <button
+                                type="button"
+                                class="action-btn btn-solid-guinda"
+                                (click)="abrirModalDevolverFisico(prestamo)"
+                                title="Registrar Check-in en archivo central"
+                              >
+                                <i class="bi bi-box-arrow-in-left"></i>
+                                <span>Devolver</span>
+                              </button>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        </article>
+
+        <!-- Widgets SLA Inferiores -->
+        <section class="sla-widgets-grid animate-slide-up delay-600">
+          <div class="sla-widget-premium border-warning-subtle">
+            <div class="sla-icon-soft text-warning">
+              <i class="bi bi-hourglass-bottom"></i>
+            </div>
+            <div class="sla-content">
+              <h4>Alertas de Expiración OTP</h4>
+              <p>
+                <strong class="text-warning">{{ calcularOtpsPorVencer() }}</strong> solicitud(es) de
+                préstamo están próximas a caducar (menos de 4h).
+              </p>
+            </div>
+          </div>
+
+          <div class="sla-widget-premium border-danger-subtle">
+            <div class="sla-icon-soft text-danger">
+              <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="sla-content">
+              <h4>Auditoría de Custodia Física</h4>
+              <p>
+                <strong class="text-danger">{{ calcularCarpetasRetenidas() }}</strong> expediente(s)
+                superan el límite de 48h fuera del archivo.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- COLUMNA DERECHA: CONTROL CENTER + ESTADO DE CUSTODIA -->
+      <aside class="col-secondary">
+        <div class="widget-card control-center-card animate-slide-up delay-400">
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>Control Center</h3>
+              <p>Operaciones Rápidas de Ventanilla</p>
+            </div>
+          </div>
+          <div class="widget-body p-4">
+            <div class="ios-grid">
+              <button type="button" class="ios-btn bg-guinda-light" (click)="abrirModalNuevo()">
+                <i class="bi bi-folder-plus text-guinda"></i>
+                <span>Nuevo<br />Exped.</span>
+              </button>
+              <button type="button" class="ios-btn bg-blue-light" (click)="abrirModalBuscador()">
+                <i class="bi bi-search text-blue"></i>
+                <span>Buscar<br />OCR</span>
+              </button>
+              <button
+                type="button"
+                class="ios-btn bg-gold-light"
+                (click)="abrirModalSolicitarPrestamo()"
+              >
+                <i class="bi bi-journal-arrow-up text-warning"></i>
+                <span>Auto-Prestar<br />Físico</span>
+              </button>
+              <button
+                type="button"
+                class="ios-btn bg-green-light"
+                (click)="abrirModalDevolverFisico()"
+              >
+                <i class="bi bi-journal-check text-success"></i>
+                <span>Devolver<br />Físico</span>
+              </button>
+              <button type="button" class="ios-btn bg-purple-light" (click)="irADigitalizacion()">
+                <i class="bi bi-upc-scan text-purple"></i>
+                <span>Escáner<br />OCR / PDF</span>
+              </button>
+              <button
+                type="button"
+                class="ios-btn bg-gray-light"
+                (click)="abrirModalConfirmarOtp()"
+              >
+                <i class="bi bi-shield-check text-dark"></i>
+                <span>Canjear<br />Código OTP</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="widget-card alert-card animate-slide-up delay-600">
+          <div class="widget-header-simple warning-bg">
+            <i class="bi bi-shield-exclamation text-danger pulse-glow"></i>
+            <h3>Estado de Custodia</h3>
+          </div>
+          <div class="widget-body p-0">
+            <ul class="alert-list">
+              <li>
+                <div class="alert-content">
+                  <span class="alert-title">Expedientes en tu escritorio</span>
+                  <span class="alert-desc">
+                    Recuerda registrar su devolución al finalizar tu turno.
+                  </span>
+                </div>
+                <span class="badge-pill-count" [ngClass]="prestamosEnCustodiaCount > 0 ? 'red' : 'green'">
+                  {{ prestamosEnCustodiaCount }}
+                </span>
+              </li>
+              <li>
+                <div class="alert-content">
+                  <span class="alert-title">Firmas OTP pendientes</span>
+                  <span class="alert-desc">
+                    Canjea los códigos activos antes de su vencimiento de 24h.
+                  </span>
+                </div>
+                <span
+                  class="badge-pill-count"
+                  [ngClass]="prestamosPendientesOtpCount > 0 ? 'amber' : 'green'"
+                >
+                  {{ prestamosPendientesOtpCount }}
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+}
+
+<!-- MODALES OPERATIVOS CONECTADOS -->
+<app-modal-nuevo-expediente
+  *ngIf="isModalNuevoOpen"
+  (close)="cerrarModalNuevo()"
+  (expedienteCreado)="alCrearExpedienteExitoso()"
+></app-modal-nuevo-expediente>
+
+<app-modal-busqueda-expediente
+  *ngIf="isModalBuscadorOpen"
+  (close)="cerrarModalBuscador()"
+></app-modal-busqueda-expediente>
+
+<app-modal-prestar-fisico
+  *ngIf="mostrarModalPrestamo"
+  [modoInicial]="modoModalPrestamo"
+  [expedienteSeleccionado]="expedienteSeleccionado"
+  [prestamoActivo]="prestamoSeleccionadoParaAccion"
+  (close)="cerrarModalPrestamo()"
+  (prestamoExitoso)="manejarPrestamoExitoso()"
+></app-modal-prestar-fisico>

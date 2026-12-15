@@ -1,0 +1,975 @@
+<div
+  class="dashboard-page custom-scroll"
+  [class.auditoria-active-bg]="modoTriageIncompletos">
+
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO Y CERCANO AL USUARIO              -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <span class="badge-date">
+        <i class="bi bi-calendar3"></i>
+        <span>{{ today | date: "EEEE, dd 'De' MMMM" }}</span>
+      </span>
+
+      <h1 class="titulo-principal" [ngClass]="modoTriageIncompletos ? 'text-red' : ''">
+        Verificación Documental y Egreso (Fase 1)
+      </h1>
+      <p class="subtitulo">
+        Revisión Ágil de Kardex, Certificados, Créditos Académicos, Validación RENAPO y Liberación de No Adeudo
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi" [ngClass]="modoTriageIncompletos ? 'bi-sliders' : 'bi-shield-check'"></i>
+        </div>
+        <p>
+          <strong>Estado de tu Bandeja Inicial:</strong> Tienes
+          <span class="text-guinda font-bold">{{ kpisAnimados.totalEnFiscalizacion }} expediente(s)</span>
+          en revisión documental y
+          <span class="text-success font-bold">{{ kpisAnimados.listosParaAprobar }} sustentante(s) al 100%</span>
+          listos para pasar a Constancias de No Inconveniencia. Activa <strong>"Modo Rayos X (Triage)"</strong> para marcar requisitos directamente en cada tarjeta.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS                      -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroEstado === 'TODOS' && !modoTriageIncompletos"
+      (click)="modoTriageIncompletos = false; setFiltroEstado('TODOS')">
+      <app-tarjeta-stadistic
+        titulo="En Revisión Fase 1"
+        [valor]="kpisAnimados.totalEnFiscalizacion"
+        tendenciaTexto="Expedientes en filtro inicial"
+        icono="bi-folder2-open"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-folder-check"
+        delayAnimacion="delay-100">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroEstado === 'LISTOS'"
+      (click)="setFiltroEstado('LISTOS')">
+      <app-tarjeta-stadistic
+        titulo="Listos para Promover"
+        [valor]="kpisAnimados.listosParaAprobar"
+        tendenciaTexto="10/10 Requisitos completos"
+        icono="bi-patch-check-fill"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-shield-fill-check"
+        delayAnimacion="delay-200">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroEstado === 'FALTA_INGLES'"
+      (click)="setFiltroEstado('FALTA_INGLES')">
+      <app-tarjeta-stadistic
+        titulo="Por Liberar Créditos"
+        [valor]="kpisAnimados.pendientesCreditos"
+        tendenciaTexto="Inglés B1, Servicio o Residencia"
+        icono="bi-hourglass-split"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-stopwatch"
+        delayAnimacion="delay-300">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroEstado === 'INVASION_CICLOS'"
+      (click)="setFiltroEstado('INVASION_CICLOS')">
+      <app-tarjeta-stadistic
+        titulo="Vigilancia de Ciclos"
+        [valor]="kpisAnimados.alertasCiclos"
+        tendenciaTexto="Revisión de fechas o ≥ 11 sem."
+        icono="bi-calendar-range-fill"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-shield-lock"
+        delayAnimacion="delay-400">
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO HOMOLOGADO (2.35fr Izquierda / 1fr Der) -->
+  <!-- ========================================================= -->
+  <div class="main-layout">
+
+    <!-- COLUMNA IZQUIERDA -->
+    <div class="col-primary">
+
+      <!-- 1. BARRA DE HERRAMIENTAS EN 2 NIVELES BIEN PROPORCIONADOS -->
+      <div
+        class="toolbar-section animate-slide-up delay-300"
+        [class.auditoria-toolbar]="modoTriageIncompletos">
+
+        <!-- NIVEL 1: BUSCADOR AMPLIO + MODO RAYOS X + BOTONES DE ACCIÓN -->
+        <div class="toolbar-row-search">
+          <div class="search-box-wide" [class.scanner-mode-active]="modoLectorQrActivo">
+            <i class="bi" [ngClass]="modoLectorQrActivo ? 'bi-upc-scan text-guinda' : 'bi-search'"></i>
+            <input
+              type="text"
+              [placeholder]="
+                modoLectorQrActivo
+                  ? 'Modo QR activo: Escanea matrícula o folio y presiona Enter...'
+                  : 'Buscar por matrícula (ej. 22040000), nombre del sustentante o carrera...'
+              "
+              [(ngModel)]="terminoBusqueda"
+              (keyup.enter)="ejecutarAccionRapidaBuscador()" />
+
+            <button
+              type="button"
+              class="btn-clear-search"
+              *ngIf="terminoBusqueda.trim().length > 0"
+              (click)="terminoBusqueda = ''">
+              <i class="bi bi-x-lg"></i>
+            </button>
+
+            <button
+              type="button"
+              class="btn-scanner-mode"
+              [class.active]="modoLectorQrActivo"
+              (click)="toggleModoLectorQr()">
+              <i class="bi bi-qr-code-scan"></i>
+              <span>{{ modoLectorQrActivo ? 'QR Activo' : 'QR' }}</span>
+            </button>
+          </div>
+
+          <!-- Switch Modo Rayos X (Checklist Interactivo en Tarjeta) -->
+          <div class="triage-toggle" [class.active]="modoTriageIncompletos">
+            <span class="triage-label">
+              <i class="bi bi-sliders"></i>
+              <span>Ráfaga</span>
+            </span>
+            <label class="premium-switch">
+              <input type="checkbox" [(ngModel)]="modoTriageIncompletos" (change)="toggleModoRayosX()" />
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-ghost-excel"
+              (click)="toggleDropzone()"
+              title="Conciliar archivo CSV de No Adeudos">
+              <i class="bi bi-filetype-csv"></i>
+            </button>
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              (click)="abrirDrawerFiscalizacionExterno()">
+              <i class="bi bi-shield-check"></i>
+              <span>Explorador Fase 1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cajón Desplegable de Conciliación Masiva CSV -->
+        @if (mostrarZonaDragDrop) {
+          <div
+            class="inline-csv-dropzone fade-in"
+            [class.dragging]="arrastrandoArchivo"
+            (dragover)="$event.preventDefault(); arrastrandoArchivo = true"
+            (dragleave)="arrastrandoArchivo = false"
+            (drop)="alSoltarArchivoCsv($event)">
+            @if (!procesandoCsvBullMq) {
+              <div class="csv-left">
+                <i class="bi bi-cloud-arrow-up-fill text-guinda"></i>
+                <div>
+                  <strong>{{ archivoConciliacion ? archivoConciliacion.name : 'Conciliación Masiva de No Adeudos (Cajas, Biblioteca y Laboratorios)' }}</strong>
+                  <small>Arrastra tu archivo .CSV o .XLSX para acreditar automáticamente los sellos de No Adeudo.</small>
+                </div>
+              </div>
+              <div class="csv-right">
+                <label class="btn-outline-mini" *ngIf="!archivoConciliacion">
+                  Explorar CSV
+                  <input type="file" accept=".csv,.xlsx" hidden (change)="alSeleccionarArchivoInput($event)" />
+                </label>
+                <button type="button" class="btn-guinda" *ngIf="archivoConciliacion" (click)="procesarLoteEnBullMq()">
+                  <i class="bi bi-cpu-fill"></i> Procesar Lote
+                </button>
+              </div>
+            } @else {
+              <div class="csv-left">
+                <i class="bi bi-arrow-repeat spin-icon text-guinda"></i>
+                <strong>Procesando lote asíncrono en BullMQ ({{ progresoBullMq }}%)...</strong>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- NIVEL 2: PÍLDORAS DE CRITERIO + SELECTORES DE CARRERA Y ORDEN -->
+        <div class="toolbar-row-filters">
+          <div class="smart-filters">
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEstado === 'TODOS'"
+              (click)="setFiltroEstado('TODOS')">
+              <span>Todos ({{ listaTramitesFase1.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEstado === 'LISTOS'"
+              (click)="setFiltroEstado('LISTOS')">
+              <i class="bi bi-patch-check-fill text-success"></i>
+              <span>Listos 10/10</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEstado === 'FALTA_INGLES'"
+              (click)="setFiltroEstado('FALTA_INGLES')">
+              <i class="bi bi-translate text-guinda"></i>
+              <span>Falta Inglés B1</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEstado === 'FALTA_ADEUDO'"
+              (click)="setFiltroEstado('FALTA_ADEUDO')">
+              <i class="bi bi-cash-coin text-warning"></i>
+              <span>Con Adeudo</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEstado === 'INVASION_CICLOS'"
+              (click)="setFiltroEstado('INVASION_CICLOS')">
+              <i class="bi bi-calendar-range text-red"></i>
+              <span>Vigilancia Ciclos</span>
+            </button>
+          </div>
+
+          <div class="filters-dropdowns-group">
+            <div class="sort-select-mini">
+              <i class="bi bi-mortarboard-fill"></i>
+              <select [(ngModel)]="carreraFiltro" (ngModelChange)="animarTransicionTarjetas()">
+                <option value="TODAS">Todas las carreras (18)</option>
+                <option *ngFor="let c of catalogoCarreras" [value]="c.nombre">
+                  {{ c.clave }} — {{ c.nombre }}
+                </option>
+              </select>
+            </div>
+
+            <div class="sort-select-mini">
+              <i class="bi bi-sort-down"></i>
+              <select [(ngModel)]="ordenActivo" (ngModelChange)="animarTransicionTarjetas()">
+                <option value="PROGRESO_DESC">Prioridad: Mayor avance</option>
+                <option value="URGENCIA">Prioridad: Por completar</option>
+                <option value="MATRICULA">Ordenar: Matrícula (A-Z)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. BARRA DINÁMICA DE INSPECCIÓN DOCUMENTAL -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          @if (tramiteActivoBarra) {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">{{ tramiteActivoBarra.expediente?.numControl }}</span>
+                  <span class="chip-career">{{ obtenerCarreraLimpia(tramiteActivoBarra) }}</span>
+                  <span class="chip-renapo" *ngIf="esIdentidadValidadaRenapo(tramiteActivoBarra)">
+                    <i class="bi bi-patch-check-fill"></i> CURP RENAPO OK
+                  </span>
+                </div>
+
+                <h3>{{ obtenerNombreTitular(tramiteActivoBarra) }}</h3>
+                <p>
+                  <i class="bi bi-shield-check text-guinda"></i>
+                  Requisitos acreditados:
+                  <strong>{{ calcularRequisitosCumplidosCount(tramiteActivoBarra) }} de 10 puntos ({{ calcularPorcentajeChecklist(tramiteActivoBarra) }}%)</strong>
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Avance Individual de Verificación</span>
+                  <div class="right-lbl-group">
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="validarIdentidadRenapo(tramiteActivoBarra, $event)">
+                      <i class="bi bi-fingerprint text-guinda"></i> Validar CURP
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="aprobarYPromoverEnUnClic(tramiteActivoBarra, $event)">
+                      <i class="bi bi-send-check-fill text-success"></i> Promover a Fase 2
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="verResumenGlobalEnBarra($event)">
+                      Vista General
+                    </button>
+                  </div>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="calcularPorcentajeChecklist(tramiteActivoBarra)">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5 Nodos Interactivos de la Fase 1 -->
+            <div class="dashboard-stepper-strip five-cols">
+              <div
+                class="d-step-node"
+                *ngFor="let nodo of obtenerNodosRubrosFase1(tramiteActivoBarra)"
+                [class.completed]="nodo.completado"
+                [class.current]="!nodo.completado"
+                (click)="abrirDrawerFiscalizacionExterno(tramiteActivoBarra, $event)">
+                <div class="d-node-circle">
+                  <i class="bi" [ngClass]="nodo.completado ? 'bi-check-lg' : nodo.icono"></i>
+                </div>
+                <span class="d-node-label">{{ nodo.numero }}. {{ nodo.titulo }}</span>
+              </div>
+            </div>
+          } @else {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <h3>Índice Global de Completitud Documental (Fase 1)</h3>
+                <p>
+                  <i class="bi bi-shield-fill-check text-success"></i>
+                  Haz clic en cualquier tarjeta inferior para inspeccionar sus 5 rubros o activa el <strong>Modo Rayos X</strong> para acreditar requisitos con 1 clic.
+                </p>
+              </div>
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Salud promedio de {{ listaTramitesFase1.length }} expediente(s)</span>
+                  <strong>{{ porcentajeGlobalSaludFase1 }}%</strong>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="porcentajeGlobalSaludFase1 > 4 ? porcentajeGlobalSaludFase1 : 4">
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- 3. DIRECTORIO DE TARJETAS CON ANILLO RADIAL SVG + RAYOS X -->
+      <!-- ========================================================= -->
+      <article class="widget-card animate-slide-up delay-400" [class.triage-border]="modoTriageIncompletos">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>
+              {{
+                modoTriageIncompletos
+                  ? 'Modo Rayos X Activo: Marca o Acredita Requisitos Directamente en la Tarjeta'
+                  : 'Directorio de Expedientes en Verificación Documental (Fase 1)'
+              }}
+            </h3>
+            <p>
+              Mostrando <strong class="text-guinda">{{ tramitesFiltrados.length }} sustentante(s)</strong> • El anillo alrededor del avatar muestra el porcentaje de requisitos cumplidos
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-icon-soft"
+            (click)="cargarDatosFiscalizacion()"
+            title="Sincronizar con PostgreSQL">
+            <i class="bi bi-arrow-clockwise" [class.spin-icon]="estaCargando"></i>
+          </button>
+        </div>
+
+        <div class="widget-body directory-scroll-box custom-scroll">
+          @if (tramitesFiltrados.length > 0) {
+            <div class="student-grid" [class.re-animating-grid]="animarCambioLista">
+
+              @for (item of tramitesFiltrados; track trackByIdTramite($index, item)) {
+                <div
+                  class="student-card-wrapper"
+                  [class.selected-card]="esExpedienteSeleccionadoLote(item)"
+                  [class.active-focus-card]="tramiteActivoBarra?.idTramite === item.idTramite"
+                  [class.ring-EXCELENCIA]="tieneTodosLosRequisitos(item) && !tieneInvasionDeCiclos(item)"
+                  [class.ring-ALTO]="tieneInvasionDeCiclos(item)"
+                  [class.processing-telemetry]="expedientesPromoviendoSet.has(item.idTramite)"
+                  (click)="seleccionarExpedienteParaBarra(item, $event)"
+                  (dblclick)="abrirDrawerFiscalizacionExterno(item, $event)"
+                  title="Clic para inspeccionar arriba • Doble clic para abrir el Drawer de Fiscalización">
+
+                  <!-- 1. Selector Circular Superior Izquierdo (Operación en Lote) -->
+                  <button
+                    type="button"
+                    class="bulk-select-indicator"
+                    (click)="toggleSeleccionLote(item, $event)"
+                    title="Seleccionar para aprobación masiva en lote">
+                    <i class="bi" [ngClass]="esExpedienteSeleccionadoLote(item) ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                  </button>
+
+                  <!-- 2. Badge de Telemetría durante Promoción a Fase 2 -->
+                  <div class="telemetry-badge fade-in" *ngIf="expedientesPromoviendoSet.has(item.idTramite)">
+                    <i class="bi bi-cpu spin-icon"></i> Promoviendo a Fase 2...
+                  </div>
+
+                  <!-- ===================================================== -->
+                  <!-- VISTA A: TARJETA CON ANILLO RADIAL SVG Y 5 SELLOS     -->
+                  <!-- ===================================================== -->
+                  @if (!modoTriageIncompletos) {
+                    <div class="sustentante-clean-card">
+
+                      <!-- Fila Superior: Matrícula y Semáforo de Estado -->
+                      <div class="card-top-bar">
+                        <span class="matricula-pill">
+                          <i class="bi bi-upc-scan"></i>
+                          <strong>{{ item.expediente?.numControl || 'S/N' }}</strong>
+                        </span>
+
+                        <div class="top-indicators">
+                          <span
+                            class="semester-mini-badge"
+                            *ngIf="calcularSemestresEstimados(item) >= 11"
+                            title="Vigilancia de 12 semestres">
+                            Sem. {{ calcularSemestresEstimados(item) }}°
+                          </span>
+
+                          <span
+                            class="status-dot"
+                            [ngClass]="
+                              tieneInvasionDeCiclos(item)
+                                ? 'dot-danger'
+                                : tieneTodosLosRequisitos(item)
+                                  ? 'dot-ready'
+                                  : 'dot-pending'
+                            ">
+                          </span>
+                        </div>
+                      </div>
+
+                      <!-- INNOVACIÓN: AVATAR CON ANILLO RADIAL SVG ANIMADO (0% A 100%) -->
+                      <div class="radial-avatar-container">
+                        <svg class="radial-progress-svg" viewBox="0 0 84 84">
+                          <circle class="radial-bg" cx="42" cy="42" r="37"></circle>
+                          <circle
+                            class="radial-meter"
+                            [class.meter-complete]="tieneTodosLosRequisitos(item)"
+                            cx="42"
+                            cy="42"
+                            r="37"
+                            [style.stroke-dashoffset]="calcularStrokeDashoffsetRadial(item)">
+                          </circle>
+                        </svg>
+
+                        <div class="avatar-inner-circle" [class.complete-avatar]="tieneTodosLosRequisitos(item)">
+                          <span>{{ obtenerIniciales(item) }}</span>
+                        </div>
+
+                        <span class="radial-score-pill" [class.score-ok]="tieneTodosLosRequisitos(item)">
+                          {{ calcularRequisitosCumplidosCount(item) }}/10
+                        </span>
+                      </div>
+
+                      <!-- Nombre, Apellidos y Carrera sin recortes -->
+                      <div class="identity-block">
+                        <h4 class="first-name">{{ obtenerNombrePila(item) }}</h4>
+                        <span class="last-names">{{ obtenerApellidos(item) }}</span>
+
+                        <div class="career-line" [title]="obtenerCarreraLimpia(item)">
+                          <i class="bi bi-mortarboard-fill"></i>
+                          <span>{{ obtenerCarreraLimpia(item) }}</span>
+                        </div>
+                      </div>
+
+                      <div class="card-dashed-divider"></div>
+
+                      <!-- MICRO-RADAR DE 5 SELLOS DOCUMENTALES EN LA TARJETA -->
+                      <div class="five-seals-dock">
+                        <div
+                          class="seal-chip"
+                          [class.seal-ok]="item.expediente?.titulacion?.tieneActaNacimiento"
+                          title="1. Acta de Nacimiento y CURP">
+                          <i class="bi bi-person-vcard-fill"></i>
+                          <span>CURP</span>
+                        </div>
+
+                        <div
+                          class="seal-chip"
+                          [class.seal-ok]="item.expediente?.titulacion?.tieneCertificadoPrepa && !tieneInvasionDeCiclos(item)"
+                          [class.seal-err]="tieneInvasionDeCiclos(item)"
+                          title="2. Certificado de Bachillerato y Ciclo Legal">
+                          <i class="bi bi-calendar-check-fill"></i>
+                          <span>PREPA</span>
+                        </div>
+
+                        <div
+                          class="seal-chip"
+                          [class.seal-ok]="item.expediente?.titulacion?.tieneCertificadoLicenciatura"
+                          title="3. Kardex y Certificado de Licenciatura (100%)">
+                          <i class="bi bi-journal-check"></i>
+                          <span>KARDEX</span>
+                        </div>
+
+                        <div
+                          class="seal-chip"
+                          [class.seal-ok]="
+                            item.expediente?.titulacion?.inglesB1 &&
+                            item.expediente?.titulacion?.servicioSocial &&
+                            item.expediente?.titulacion?.residenciaProfesional
+                          "
+                          title="4. Créditos: Inglés B1, Servicio Social y Residencia">
+                          <i class="bi bi-award-fill"></i>
+                          <span>CRÉD</span>
+                        </div>
+
+                        <div
+                          class="seal-chip"
+                          [class.seal-ok]="!tieneAdeudosPendientes(item)"
+                          title="5. Cero Adeudos (Finanzas, Biblioteca y Labs)">
+                          <i class="bi bi-patch-check-fill"></i>
+                          <span>ADEUDO</span>
+                        </div>
+                      </div>
+
+                      <!-- Píldora Inferior de Estado General -->
+                      <div class="card-bottom-pills mt-2">
+                        @if (tieneInvasionDeCiclos(item)) {
+                          <span class="readiness-pill pill-danger-alert">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <span>Revisar Fechas de Bachillerato</span>
+                          </span>
+                        } @else if (tieneTodosLosRequisitos(item)) {
+                          <span class="readiness-pill pill-ready">
+                            <i class="bi bi-patch-check-fill"></i>
+                            <span>Listo para Fase 2 (10/10)</span>
+                          </span>
+                        } @else {
+                          <span class="readiness-pill pill-review">
+                            <i class="bi bi-clock-history"></i>
+                            <span>En Revisión ({{ calcularPorcentajeChecklist(item) }}%)</span>
+                          </span>
+                        }
+                      </div>
+
+                    </div>
+                  }
+
+                  <!-- ===================================================== -->
+                  <!-- VISTA B: MODO RAYOS X (CHECKLIST 1-CLIC EN TARJETA)   -->
+                  <!-- ===================================================== -->
+                  @if (modoTriageIncompletos) {
+                    <div class="triage-card-content">
+                      <div class="triage-header">
+                        <div class="avatar-container">
+                          <div class="avatar-placeholder">{{ obtenerIniciales(item) }}</div>
+                        </div>
+                        <div class="header-text">
+                          <h4 class="student-name">{{ obtenerNombreTitular(item) }}</h4>
+                          <div class="triage-sub-badges">
+                            <span class="chip-matricula">{{ item.expediente?.numControl }}</span>
+                            <span class="chip-score-live">{{ calcularRequisitosCumplidosCount(item) }}/10 puntos</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Interruptores Táctiles de 1 Clic sin abrir el Drawer -->
+                      <div class="triage-body">
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="
+                            item.expediente?.titulacion?.tieneActaNacimiento &&
+                            item.expediente?.titulacion?.tieneCertificadoPrepa &&
+                            item.expediente?.titulacion?.tieneCertificadoLicenciatura
+                          "
+                          [class.danger]="
+                            !(
+                              item.expediente?.titulacion?.tieneActaNacimiento &&
+                              item.expediente?.titulacion?.tieneCertificadoPrepa &&
+                              item.expediente?.titulacion?.tieneCertificadoLicenciatura
+                            )
+                          "
+                          (click)="toggleRubroRapidoEnTarjeta(item, 'CERTIFICADOS_BASE', $event)">
+                          <span>1. Acta, Prepa y Kardex 100%</span>
+                          <span class="value">
+                            {{
+                              item.expediente?.titulacion?.tieneActaNacimiento &&
+                              item.expediente?.titulacion?.tieneCertificadoPrepa &&
+                              item.expediente?.titulacion?.tieneCertificadoLicenciatura
+                                ? '✓ Acreditado'
+                                : 'Acreditar ⚡'
+                            }}
+                          </span>
+                        </div>
+
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="item.expediente?.titulacion?.inglesB1"
+                          [class.danger]="!item.expediente?.titulacion?.inglesB1"
+                          (click)="toggleRubroRapidoEnTarjeta(item, 'INGLES_B1', $event)">
+                          <span>2. Lengua Extranjera (B1)</span>
+                          <span class="value">
+                            {{ item.expediente?.titulacion?.inglesB1 ? '✓ Liberado' : 'Liberar ⚡' }}
+                          </span>
+                        </div>
+
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="
+                            item.expediente?.titulacion?.servicioSocial &&
+                            item.expediente?.titulacion?.residenciaProfesional
+                          "
+                          [class.danger]="
+                            !(
+                              item.expediente?.titulacion?.servicioSocial &&
+                              item.expediente?.titulacion?.residenciaProfesional
+                            )
+                          "
+                          (click)="toggleRubroRapidoEnTarjeta(item, 'SS_RESIDENCIA', $event)">
+                          <span>3. Servicio Social y Residencia</span>
+                          <span class="value">
+                            {{
+                              item.expediente?.titulacion?.servicioSocial &&
+                              item.expediente?.titulacion?.residenciaProfesional
+                                ? '✓ Liberados'
+                                : 'Liberar ⚡'
+                            }}
+                          </span>
+                        </div>
+
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="!tieneAdeudosPendientes(item)"
+                          [class.danger]="tieneAdeudosPendientes(item)"
+                          (click)="toggleRubroRapidoEnTarjeta(item, 'CERO_ADEUDOS', $event)">
+                          <span>4. Sello Cero Adeudos</span>
+                          <span class="value">
+                            {{ !tieneAdeudosPendientes(item) ? '✓ Sin Adeudo' : 'Liberar ⚡' }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        class="btn-promote-triage-card"
+                        (click)="aprobarYPromoverEnUnClic(item, $event)">
+                        <i class="bi bi-send-check-fill"></i>
+                        <span>
+                          {{
+                            tieneTodosLosRequisitos(item)
+                              ? 'Promover Ahora a Fase 2 (10/10)'
+                              : 'Aprobar 10/10 y Promover a Fase 2'
+                          }}
+                        </span>
+                      </button>
+                    </div>
+                  }
+
+                  <!-- 3. OVERLAY DE CRISTAL CON 4 ACCIONES CIRCULARES (2x2 IGUAL A VENTANILLA) -->
+                  <div class="glass-overlay" *ngIf="!modoTriageIncompletos">
+                    <div class="quick-actions-circle">
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Abrir Explorador Completo de Fase 1 (Drawer)"
+                        (click)="abrirDrawerFiscalizacionExterno(item, $event)">
+                        <i class="bi bi-shield-check text-guinda"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Validar o Corregir CURP en RENAPO"
+                        (click)="validarIdentidadRenapo(item, $event)">
+                        <i class="bi bi-fingerprint text-warning"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Inspeccionar Bóveda en Visor 360°"
+                        (click)="abrirVisor360Expediente(item, $event)">
+                        <i class="bi bi-folder2-open text-blue"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Pase Rápido: Aprobar 10/10 y Promover a No Inconveniencia (Fase 2)"
+                        (click)="aprobarYPromoverEnUnClic(item, $event)">
+                        <i class="bi bi-send-check-fill text-success"></i>
+                      </button>
+                    </div>
+
+                    <span class="overlay-caption">
+                      Avance: {{ calcularRequisitosCumplidosCount(item) }}/10 requisitos • Doble clic para auditar
+                    </span>
+                  </div>
+
+                </div>
+              }
+
+            </div>
+          } @else {
+            <div class="empty-state">
+              <i class="bi bi-shield-check"></i>
+              <h3>Sin Expedientes Pendientes en este Criterio</h3>
+              <p>Todos los sustentantes de Fase 1 cumplen con el filtro seleccionado.</p>
+            </div>
+          }
+        </div>
+      </article>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: WIDGETS EJECUTIVOS HOMOLOGADOS           -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+
+      <!-- Widget 1: Control Center de Fase 1 -->
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Acciones Rápidas</h3>
+            <p>Verificación y Aduana Documental</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="abrirDrawerFiscalizacionExterno()">
+              <span class="ios-badge badge-amber" *ngIf="kpisAnimados.totalEnFiscalizacion > 0">
+                {{ kpisAnimados.totalEnFiscalizacion }}
+              </span>
+              <i class="bi bi-shield-check text-guinda"></i>
+              <span>Auditar<br />en Drawer</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-gold-light"
+              (click)="modoTriageIncompletos = !modoTriageIncompletos; toggleModoRayosX()">
+              <i class="bi bi-sliders text-warning"></i>
+              <span>Modo<br />Rayos X</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-blue-light" (click)="validarIdentidadRenapo()">
+              <i class="bi bi-fingerprint text-blue"></i>
+              <span>Validar<br />RENAPO</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-green-light" (click)="toggleDropzone()">
+              <i class="bi bi-filetype-csv text-success"></i>
+              <span>Conciliar<br />No Adeudo</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-purple-light" (click)="abrirVisor360Expediente()">
+              <i class="bi bi-folder2-open text-purple"></i>
+              <span>Abrir<br />Visor 360°</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-guinda-light" (click)="exportarReporteFiscalizacionCsv()">
+              <i class="bi bi-file-earmark-spreadsheet text-guinda"></i>
+              <span>Exportar<br />Padrón CSV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Radar Analítico de Retención -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Radar de Requisitos</h3>
+            <p>Clic para filtrar las tarjetas</p>
+          </div>
+          <span class="badge-count">{{ kpisAnimados.pendientesCreditos }}</span>
+        </div>
+
+        <div class="widget-body">
+          <div class="radar-widget-stack">
+            <div class="radar-row" (click)="setFiltroEstado('FALTA_INGLES')">
+              <div class="r-top">
+                <span><i class="bi bi-translate text-guinda"></i> Lengua Extranjera (Inglés B1)</span>
+                <strong>{{ cuellosDeBotella.inglesB1 }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-guinda" [style.width.%]="porcentajeCuelloIngles"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="setFiltroEstado('TODOS')">
+              <div class="r-top">
+                <span><i class="bi bi-people-fill text-warning"></i> Liberación Servicio Social</span>
+                <strong>{{ cuellosDeBotella.servicioSocial }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-gold" [style.width.%]="porcentajeCuelloServicio"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="setFiltroEstado('TODOS')">
+              <div class="r-top">
+                <span><i class="bi bi-building-fill-check text-blue"></i> Residencia Profesional</span>
+                <strong>{{ cuellosDeBotella.residencia }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-blue" [style.width.%]="porcentajeCuelloResidencia"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="setFiltroEstado('FALTA_ADEUDO')">
+              <div class="r-top">
+                <span><i class="bi bi-cash-coin text-purple"></i> Formato de No Adeudo</span>
+                <strong>{{ cuellosDeBotella.adeudos }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-purple" [style.width.%]="porcentajeCuelloAdeudos"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 3: Cola Prioritaria Fase 1 -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Cola Prioritaria Fase 1</h3>
+            <p>Clic para abrir en el Drawer lateral</p>
+          </div>
+        </div>
+
+        <div class="widget-body inbox-body-wrapper custom-scroll">
+          @if (expedientesConAlertaNormativaList.length > 0) {
+            <div class="inbox-list">
+              <div
+                class="inbox-item clickable-item"
+                *ngFor="let item of expedientesConAlertaNormativaList"
+                (click)="abrirDrawerFiscalizacionExterno(item, $event)">
+                <div class="item-icon bg-gold-light">
+                  <i class="bi bi-shield-exclamation text-warning"></i>
+                </div>
+                <div class="item-content">
+                  <h4>{{ item.expediente?.numControl }} — {{ obtenerNombreTitular(item) }}</h4>
+                  <p>Avance: <strong>{{ calcularRequisitosCumplidosCount(item) }}/10 puntos</strong></p>
+                  <span class="date">Semestre estimado: {{ calcularSemestresEstimados(item) }}°</span>
+                </div>
+                <i class="bi bi-chevron-right text-secondary"></i>
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state compact-empty">
+              <i class="bi bi-check2-circle text-success"></i>
+              <h3>Sin Rezago Documental</h3>
+              <p>Todos los expedientes en Fase 1 están al 100%.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- BARRA FLOTANTE DE CRISTAL PARA OPERACIONES EN LOTE        -->
+<!-- ========================================================= -->
+<div class="floating-bulk-toolbar" [class.show]="seleccionMasiva.length > 0">
+  <div class="toolbar-content">
+    <div class="selection-info">
+      <div class="count-badge">{{ seleccionMasiva.length }}</div>
+      <div class="text-data">
+        <span class="title">Expedientes Seleccionados</span>
+        <span class="subtitle">Aprobación Masiva de Fase 1</span>
+      </div>
+    </div>
+
+    <div class="bulk-actions">
+      <button
+        type="button"
+        class="btn-bulk bg-guinda-light"
+        [disabled]="procesandoLoteMasivo"
+        (click)="promoverLoteSeleccionadoAFase2()">
+        <i class="bi bi-send-check-fill"></i>
+        <span>{{ procesandoLoteMasivo ? 'Promoviendo...' : 'Aprobar 10/10 y Enviar a Fase 2' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn-bulk bg-blue-light"
+        (click)="exportarReporteFiscalizacionCsv()">
+        <i class="bi bi-file-earmark-spreadsheet"></i>
+        <span>Exportar Selección</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <button type="button" class="btn-cancel-bulk" title="Limpiar selección" (click)="limpiarSeleccionMasiva()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- COMPONENTES EXTERNOS DESACOPLADOS                         -->
+<!-- ========================================================= -->
+<app-drawer-fiscalizacion-fase1
+  [isOpen]="mostrarDrawerAuditoria"
+  [tramite]="tramiteActivoBarra"
+  [listaTramitesDisponibles]="listaTramitesFase1"
+  (close)="mostrarDrawerAuditoria = false"
+  (tramiteSeleccionadoChange)="tramiteActivoBarra = $event"
+  (abrirVisor360)="mostrarDrawerAuditoria = false; abrirVisor360Expediente($event)"
+  (fiscalizacionCompletada)="cargarDatosFiscalizacion()"
+  (abrirNuevoGatekeeper)="mostrarModalIniciarTramite = true">
+</app-drawer-fiscalizacion-fase1>
+
+<app-modal-prestar-fisico
+  *ngIf="mostrarModalPrestamo"
+  [modoInicial]="modoModalPrestamo"
+  [expedienteSeleccionado]="expedienteSeleccionadoDrawer"
+  (close)="mostrarModalPrestamo = false"
+  (prestamoExitoso)="cargarDatosFiscalizacion()">
+</app-modal-prestar-fisico>
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionadoDrawer"
+  [isOpen]="mostrarDrawerVisor360"
+  (close)="mostrarDrawerVisor360 = false">
+</app-drawer-expediente-detalle>
+
+<app-modal-validar-curp-renapo
+  [isOpen]="mostrarModalRenapo"
+  [tramiteInicial]="tramiteActivoBarra"
+  [listaTramitesActivos]="listaTramitesFase1"
+  (close)="mostrarModalRenapo = false"
+  (curpVerificada)="alVerificarCurpDesdeModal($event)">
+</app-modal-validar-curp-renapo>

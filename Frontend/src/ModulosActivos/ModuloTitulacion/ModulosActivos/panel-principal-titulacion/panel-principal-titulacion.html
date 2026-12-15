@@ -1,0 +1,841 @@
+<div class="dashboard-page custom-scroll" [class.auditoria-active-bg]="modoAuditoriaBloqueos">
+
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO DEL CENTRO DE MANDO               -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <span class="badge-date">
+        <i class="bi bi-calendar3"></i>
+        <span>{{ today | date: "EEEE, dd 'De' MMMM" }}</span>
+      </span>
+
+      <h1 class="titulo-principal" [ngClass]="modoAuditoriaBloqueos ? 'text-red' : ''">
+        ¡{{ saludoDelDia }}, {{ usuario$?.usuarioActual?.nombreCompleto?.split(' ')?.[0] || 'Coordinador' }}!
+      </h1>
+      <p class="subtitulo">
+        Centro de Mando de Titulación Integral ITD • Monitoreo Panorámico de Fases, Constancias Oficiales y Libro de Actas
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi" [ngClass]="modoAuditoriaBloqueos ? 'bi-shield-exclamation' : 'bi-mortarboard-fill'"></i>
+        </div>
+        <p>
+          <strong>Panorama General de la Oficina:</strong> Tienes
+          <span class="text-guinda font-bold">{{ listaTramites.length }} trámite(s) activo(s)</span>
+          en seguimiento y
+          <span class="text-warning font-bold">{{ kpisAnimados.actosProgramados }} examen(es)</span>
+          en etapa de jurado sinodal. Alterna entre la <strong>Vista de Ruta Horizontal</strong> y el <strong>Tablero Kanban</strong> o haz clic en cualquier hito de un alumno para abrir su estación.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS                      -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroFase === 'FASE_1'"
+      (click)="setFiltroFase('FASE_1')">
+      <app-tarjeta-stadistic
+        titulo="1. Verificación Documental"
+        [valor]="kpisAnimados.fiscalizacion"
+        tendenciaTexto="Kardex, Créditos y No Adeudo"
+        icono="bi-shield-check"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-folder-check"
+        delayAnimacion="delay-100">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroFase === 'FASE_2'"
+      (click)="setFiltroFase('FASE_2')">
+      <app-tarjeta-stadistic
+        titulo="2. No Inconveniencia"
+        [valor]="kpisAnimados.noInconveniencia"
+        tendenciaTexto="Constancias TecNM 006-02"
+        icono="bi-file-earmark-medical-fill"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-receipt"
+        delayAnimacion="delay-200">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroFase === 'FASE_3'"
+      (click)="setFiltroFase('FASE_3')">
+      <app-tarjeta-stadistic
+        titulo="3. Sínodo y Libro de Actas"
+        [valor]="kpisAnimados.actosProgramados"
+        tendenciaTexto="Jurado y Firmas en Acta"
+        icono="bi-journal-bookmark-fill"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-journal-bookmark-fill"
+        delayAnimacion="delay-300">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroFase === 'FINALIZADOS'"
+      (click)="setFiltroFase('FINALIZADOS')">
+      <app-tarjeta-stadistic
+        titulo="4. Títulos Entregados"
+        [valor]="kpisAnimados.firmasYSep"
+        tendenciaTexto="Expedientes concluidos 100%"
+        icono="bi-award-fill"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-award"
+        delayAnimacion="delay-400">
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO (2.35fr Izquierda / 1fr Derecha)        -->
+  <!-- ========================================================= -->
+  <div class="main-layout">
+
+    <div class="col-primary">
+
+      <!-- 1. BARRA DE HERRAMIENTAS CON SELECTOR DE VISTA (RUTA VS KANBAN) -->
+      <div class="toolbar-section animate-slide-up delay-300" [class.auditoria-toolbar]="modoAuditoriaBloqueos">
+        <div class="toolbar-top">
+          <div class="search-box" [class.scanner-mode-active]="modoLectorQrActivo">
+            <i class="bi" [ngClass]="modoLectorQrActivo ? 'bi-upc-scan text-guinda' : 'bi-search'"></i>
+            <input
+              type="text"
+              [placeholder]="
+                modoLectorQrActivo
+                  ? 'Modo QR activo: Escanea matrícula o folio y presiona Enter...'
+                  : 'Buscar por matrícula (ej. 22040123), nombre del sustentante o carrera...'
+              "
+              [(ngModel)]="terminoBusqueda"
+              (keyup.enter)="ejecutarAccionRapidaBuscador()" />
+
+            <button
+              type="button"
+              class="btn-scanner-mode"
+              [class.active]="modoLectorQrActivo"
+              (click)="toggleModoLectorQr()">
+              <i class="bi bi-qr-code-scan"></i>
+              <span>{{ modoLectorQrActivo ? 'QR Activo' : 'QR' }}</span>
+            </button>
+          </div>
+
+          <!-- Conmutador de Vista: Ruta Horizontal vs. Tablero Kanban -->
+          <div class="view-mode-switcher">
+            <button
+              type="button"
+              class="vmode-btn"
+              [class.active]="modoVistaTablero === 'RUTA_HORIZONTAL'"
+              (click)="cambiarModoVista('RUTA_HORIZONTAL')"
+              title="Vista de bandas horizontales con mapa de ruta">
+              <i class="bi bi-distribute-horizontal"></i>
+              <span>Vista Ruta</span>
+            </button>
+
+            <button
+              type="button"
+              class="vmode-btn"
+              [class.active]="modoVistaTablero === 'KANBAN_FASES'"
+              (click)="cambiarModoVista('KANBAN_FASES')"
+              title="Tablero Kanban por etapas de titulación">
+              <i class="bi bi-kanban-fill"></i>
+              <span>Kanban</span>
+            </button>
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-ghost-excel"
+              (click)="exportarBitacoraTitulacionExcel()"
+              title="Exportar padrón general a Excel">
+              <i class="bi bi-file-earmark-excel-fill"></i>
+              <span>Exportar</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              (click)="mostrarModalIniciarTramite = true">
+              <i class="bi bi-mortarboard-fill"></i>
+              <span>Nuevo Trámite</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Etapa:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroFase === 'TODOS'"
+              (click)="setFiltroFase('TODOS')">
+              <span>Todos ({{ listaTramites.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroFase === 'FASE_1'"
+              (click)="setFiltroFase('FASE_1')">
+              <i class="bi bi-shield-check text-guinda"></i>
+              <span>1. Fiscalización</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroFase === 'FASE_2'"
+              (click)="setFiltroFase('FASE_2')">
+              <i class="bi bi-file-earmark-medical text-warning"></i>
+              <span>2. No Inconveniencia</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroFase === 'FASE_3'"
+              (click)="setFiltroFase('FASE_3')">
+              <i class="bi bi-journal-bookmark-fill text-blue"></i>
+              <span>3. Sínodo y Actas</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroFase === 'FINALIZADOS'"
+              (click)="setFiltroFase('FINALIZADOS')">
+              <i class="bi bi-award-fill text-success"></i>
+              <span>4. Entregados</span>
+            </button>
+          </div>
+
+          <div class="sort-select-mini">
+            <i class="bi bi-sort-down"></i>
+            <select [(ngModel)]="ordenActivo" (ngModelChange)="dispararAnimacionLista()">
+              <option value="URGENCIA_PROTOCOLO">Orden: Actividad reciente</option>
+              <option value="PROGRESO_DESC">Orden: Mayor avance (%)</option>
+              <option value="MATRICULA">Orden: Matrícula (A-Z)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- 2. EMBUDO MACRO-PIPELINE / INSPECTOR DE 8 PASOS           -->
+      <!-- ========================================================= -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          @if (tramiteActivoBarra) {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">{{ tramiteActivoBarra.expediente?.numControl }}</span>
+                  <span class="chip-folio">{{ tramiteActivoBarra.folio }}</span>
+                  <span class="chip-career">{{ obtenerCarreraLimpia(tramiteActivoBarra) }}</span>
+                </div>
+
+                <h3>{{ obtenerNombreTitular(tramiteActivoBarra) }}</h3>
+                <p>
+                  <i class="bi bi-compass-fill text-guinda"></i>
+                  Etapa actual:
+                  <strong>{{ obtenerEtiquetaFase(tramiteActivoBarra.estatusActual) }}</strong>
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Progreso General del Sustentante (8 Hitos)</span>
+                  <div class="right-lbl-group">
+                    <strong>{{ tramiteActivoBarra.progresoPorcentaje }}%</strong>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="imprimirCaratulaExpediente(tramiteActivoBarra, $event)">
+                      <i class="bi bi-qr-code text-guinda"></i> Carátula QR
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="descargarPdfNoInconveniencia006_02(tramiteActivoBarra, $event)">
+                      <i class="bi bi-printer-fill text-warning"></i> 006-02
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="verResumenGlobalEnBarra($event)">
+                      Ver Embudo Global
+                    </button>
+                  </div>
+                </div>
+
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="tramiteActivoBarra.progresoPorcentaje">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stepper Horizontal de 8 Pasos -->
+            <div class="dashboard-stepper-strip">
+              <div
+                class="d-step-node"
+                *ngFor="let p of pasosPipelineFSM"
+                [class.completed]="esPasoCompletadoEnBarra(p)"
+                [class.current]="tramiteActivoBarra.estatusActual === p.codigo"
+                (click)="abrirFaseDesdeHito(tramiteActivoBarra, p.fase, $event)">
+                <div class="d-node-circle">
+                  <i class="bi" [ngClass]="esPasoCompletadoEnBarra(p) ? 'bi-check-lg' : p.icono"></i>
+                </div>
+                <span class="d-node-label">{{ p.numero }}. {{ p.tituloCorto }}</span>
+              </div>
+            </div>
+          } @else {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <h3>Embudo Ejecutivo de Flujo Terminal</h3>
+                <p>
+                  <i class="bi bi-shield-fill-check text-success"></i>
+                  Distribución en vivo de los <strong>{{ listaTramites.length }} expediente(s)</strong> a lo largo de las 4 etapas de titulación.
+                </p>
+              </div>
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Avance promedio del padrón activo</span>
+                  <strong>{{ porcentajeAvanceGlobalFlujo }}%</strong>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="porcentajeAvanceGlobalFlujo > 4 ? porcentajeAvanceGlobalFlujo : 4">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Píldoras Interactivas del Embudo Global de 4 Etapas -->
+            <div class="macro-funnel-strip">
+              <div class="funnel-stage-pill stage-f1" (click)="setFiltroFase('FASE_1')">
+                <span class="fs-dot"></span>
+                <div class="fs-texts">
+                  <small>ETAPA 1 • DOCUMENTOS</small>
+                  <strong>{{ kpisAnimados.fiscalizacion }} sustentantes</strong>
+                </div>
+              </div>
+
+              <div class="funnel-stage-pill stage-f2" (click)="setFiltroFase('FASE_2')">
+                <span class="fs-dot"></span>
+                <div class="fs-texts">
+                  <small>ETAPA 2 • CONSTANCIA 006-02</small>
+                  <strong>{{ kpisAnimados.noInconveniencia }} sustentantes</strong>
+                </div>
+              </div>
+
+              <div class="funnel-stage-pill stage-f3" (click)="setFiltroFase('FASE_3')">
+                <span class="fs-dot"></span>
+                <div class="fs-texts">
+                  <small>ETAPA 3 • SÍNODO Y ACTAS</small>
+                  <strong>{{ kpisAnimados.actosProgramados }} sustentantes</strong>
+                </div>
+              </div>
+
+              <div class="funnel-stage-pill stage-f4" (click)="setFiltroFase('FINALIZADOS')">
+                <span class="fs-dot"></span>
+                <div class="fs-texts">
+                  <small>ETAPA 4 • ENTREGADOS 100%</small>
+                  <strong>{{ kpisAnimados.firmasYSep }} titulados</strong>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- 3. FLUJO PANORÁMICO DE SUSTENTANTES (RUTA O KANBAN)       -->
+      <!-- ========================================================= -->
+      <article class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>
+              {{
+                modoVistaTablero === 'RUTA_HORIZONTAL'
+                  ? 'Bandeja Ejecutiva de Flujo y Mapa de Ruta por Sustentante'
+                  : 'Tablero Kanban por Etapas de Titulación Integral'
+              }}
+            </h3>
+            <p>
+              Mostrando <strong class="text-guinda">{{ tramitesFiltrados.length }} sustentante(s)</strong> • Haz clic en cualquier estación de la línea de tiempo para abrir su ventana de trabajo
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-icon-soft"
+            (click)="cargarTramitesTitulacion()"
+            title="Sincronizar con PostgreSQL">
+            <i class="bi bi-arrow-clockwise" [class.spin-icon]="estaCargando"></i>
+          </button>
+        </div>
+
+        <div class="widget-body custody-scroll-box custom-scroll" [class.re-animating-view]="animarCambioLista">
+
+          @if (tramitesFiltrados.length > 0) {
+
+            <!-- =================================================== -->
+            <!-- MODO 1: TARJETAS HORIZONTALES DE RUTA (SUBWAY MAP)  -->
+            <!-- =================================================== -->
+            @if (modoVistaTablero === 'RUTA_HORIZONTAL') {
+              <div class="journey-cards-stack">
+
+                @for (item of tramitesFiltrados; track trackByIdTramite($index, item)) {
+                  <div
+                    class="journey-horizontal-card"
+                    [class.selected-journey]="tramiteActivoBarra?.idTramite === item.idTramite"
+                    [ngClass]="'phase-border-' + obtenerNumeroFaseActual(item)"
+                    (click)="seleccionarExpedienteParaBarra(item, $event)"
+                    (dblclick)="abrirVisor360Expediente(item, $event)">
+
+                    <!-- ZONA 1: IDENTIDAD DEL SUSTENTANTE -->
+                    <div class="j-col-identity">
+                      <div class="j-avatar" [ngClass]="'av-phase-' + obtenerNumeroFaseActual(item)">
+                        <span>{{ obtenerIniciales(item) }}</span>
+                      </div>
+
+                      <div class="j-id-texts">
+                        <div class="j-badges-line">
+                          <span class="j-matricula">{{ item.expediente?.numControl || 'S/N' }}</span>
+                          <span class="j-honors-pill" *ngIf="item.pagosConciliados?.candidatoMencionHonorifica">
+                            <i class="bi bi-stars"></i> Mención
+                          </span>
+                        </div>
+                        <h4 class="j-name">{{ obtenerNombreTitular(item) }}</h4>
+                        <span class="j-career">{{ obtenerCarreraLimpia(item) }}</span>
+                      </div>
+                    </div>
+
+                    <!-- ZONA 2: MAPA DE RUTA INTERACTIVO DE 4 HITOS (SUBWAY TIMELINE) -->
+                    <div class="j-col-timeline">
+                      <div class="subway-track-line">
+                        <div class="subway-track-fill" [style.width.%]="item.progresoPorcentaje"></div>
+                      </div>
+
+                      <!-- Hito 1: Fiscalización -->
+                      <button
+                        type="button"
+                        class="subway-stop"
+                        [class.done]="obtenerNumeroFaseActual(item) > 1"
+                        [class.current]="obtenerNumeroFaseActual(item) === 1"
+                        (click)="abrirFaseDesdeHito(item, 1, $event)"
+                        title="Abrir Fase 1: Verificación Documental">
+                        <span class="stop-dot">
+                          <i class="bi" [ngClass]="obtenerNumeroFaseActual(item) > 1 ? 'bi-check-lg' : 'bi-shield-check'"></i>
+                        </span>
+                        <small>1. Documentos</small>
+                      </button>
+
+                      <!-- Hito 2: No Inconveniencia -->
+                      <button
+                        type="button"
+                        class="subway-stop"
+                        [class.done]="obtenerNumeroFaseActual(item) > 2"
+                        [class.current]="obtenerNumeroFaseActual(item) === 2"
+                        (click)="abrirFaseDesdeHito(item, 2, $event)"
+                        title="Abrir Fase 2: Constancia 006-02">
+                        <span class="stop-dot">
+                          <i class="bi" [ngClass]="obtenerNumeroFaseActual(item) > 2 ? 'bi-check-lg' : 'bi-file-earmark-check'"></i>
+                        </span>
+                        <small>2. Constancia</small>
+                      </button>
+
+                      <!-- Hito 3: Sínodo y Acta -->
+                      <button
+                        type="button"
+                        class="subway-stop"
+                        [class.done]="obtenerNumeroFaseActual(item) > 3"
+                        [class.current]="obtenerNumeroFaseActual(item) === 3"
+                        (click)="abrirFaseDesdeHito(item, 3, $event)"
+                        title="Abrir Fase 3: Sínodo y Libro de Actas">
+                        <span class="stop-dot">
+                          <i class="bi" [ngClass]="obtenerNumeroFaseActual(item) > 3 ? 'bi-check-lg' : 'bi-people-fill'"></i>
+                        </span>
+                        <small>3. Sínodo ({{ item.firmasSinodo?.length || 0 }}/3)</small>
+                      </button>
+
+                      <!-- Hito 4: Título Entregado -->
+                      <button
+                        type="button"
+                        class="subway-stop"
+                        [class.done]="obtenerNumeroFaseActual(item) === 4"
+                        [class.current]="obtenerNumeroFaseActual(item) === 4"
+                        (click)="abrirFaseDesdeHito(item, 3, $event)"
+                        title="Estado de Entrega de Título">
+                        <span class="stop-dot">
+                          <i class="bi bi-award-fill"></i>
+                        </span>
+                        <small>4. Título</small>
+                      </button>
+                    </div>
+
+                    <!-- ZONA 3: AVANCE Y BOTONES DE ACCIÓN DIRECTA -->
+                    <div class="j-col-actions">
+                      <span class="j-percent-badge" [class.complete]="item.progresoPorcentaje >= 100">
+                        {{ item.progresoPorcentaje }}%
+                      </span>
+
+                      <div class="j-btn-group">
+                        <button
+                          type="button"
+                          class="btn-icon-soft-row"
+                          title="Abrir Expediente en Visor 360°"
+                          (click)="abrirVisor360Expediente(item, $event)">
+                          <i class="bi bi-folder2-open"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="btn-action-fsm"
+                          [class.btn-done-green]="obtenerNumeroFaseActual(item) === 4"
+                          (click)="ejecutarAccionContextualExpediente(item, $event)">
+                          <span>{{ obtenerTextoBotonContextual(item.estatusActual) }}</span>
+                          <i class="bi bi-arrow-right-short"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                  </div>
+                }
+
+              </div>
+            }
+
+            <!-- =================================================== -->
+            <!-- MODO 2: TABLERO KANBAN EJECUTIVO DE 4 COLUMNAS      -->
+            <!-- =================================================== -->
+            @if (modoVistaTablero === 'KANBAN_FASES') {
+              <div class="kanban-board-grid">
+
+                <!-- Columna Kanban 1: Fiscalización -->
+                <div class="kanban-lane lane-f1">
+                  <div class="lane-header">
+                    <span class="lane-title"><i class="bi bi-shield-check"></i> 1. Fiscalización</span>
+                    <span class="lane-count">{{ obtenerPorColumnaKanban(1).length }}</span>
+                  </div>
+                  <div class="lane-cards custom-scroll">
+                    <div
+                      class="k-card"
+                      *ngFor="let item of obtenerPorColumnaKanban(1)"
+                      (click)="ejecutarAccionContextualExpediente(item, $event)">
+                      <div class="k-top">
+                        <strong>{{ item.expediente?.numControl }}</strong>
+                        <span>{{ item.progresoPorcentaje }}%</span>
+                      </div>
+                      <h4>{{ obtenerNombreTitular(item) }}</h4>
+                      <small>{{ obtenerCarreraLimpia(item) }}</small>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Columna Kanban 2: No Inconveniencia -->
+                <div class="kanban-lane lane-f2">
+                  <div class="lane-header">
+                    <span class="lane-title"><i class="bi bi-file-earmark-check"></i> 2. No Inconveniencia</span>
+                    <span class="lane-count">{{ obtenerPorColumnaKanban(2).length }}</span>
+                  </div>
+                  <div class="lane-cards custom-scroll">
+                    <div
+                      class="k-card"
+                      *ngFor="let item of obtenerPorColumnaKanban(2)"
+                      (click)="ejecutarAccionContextualExpediente(item, $event)">
+                      <div class="k-top">
+                        <strong>{{ item.expediente?.numControl }}</strong>
+                        <span>006-02</span>
+                      </div>
+                      <h4>{{ obtenerNombreTitular(item) }}</h4>
+                      <small>{{ obtenerCarreraLimpia(item) }}</small>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Columna Kanban 3: Sínodo y Actas -->
+                <div class="kanban-lane lane-f3">
+                  <div class="lane-header">
+                    <span class="lane-title"><i class="bi bi-people-fill"></i> 3. Sínodo y Actas</span>
+                    <span class="lane-count">{{ obtenerPorColumnaKanban(3).length }}</span>
+                  </div>
+                  <div class="lane-cards custom-scroll">
+                    <div
+                      class="k-card"
+                      *ngFor="let item of obtenerPorColumnaKanban(3)"
+                      (click)="ejecutarAccionContextualExpediente(item, $event)">
+                      <div class="k-top">
+                        <strong>{{ item.expediente?.numControl }}</strong>
+                        <span>Firmas {{ item.firmasSinodo?.length || 0 }}/3</span>
+                      </div>
+                      <h4>{{ obtenerNombreTitular(item) }}</h4>
+                      <small>{{ obtenerCarreraLimpia(item) }}</small>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Columna Kanban 4: Títulos Entregados -->
+                <div class="kanban-lane lane-f4">
+                  <div class="lane-header">
+                    <span class="lane-title"><i class="bi bi-award-fill"></i> 4. Entregados (100%)</span>
+                    <span class="lane-count">{{ obtenerPorColumnaKanban(4).length }}</span>
+                  </div>
+                  <div class="lane-cards custom-scroll">
+                    <div
+                      class="k-card k-done"
+                      *ngFor="let item of obtenerPorColumnaKanban(4)"
+                      (click)="seleccionarExpedienteParaBarra(item, $event)">
+                      <div class="k-top">
+                        <strong>{{ item.expediente?.numControl }}</strong>
+                        <span>100%</span>
+                      </div>
+                      <h4>{{ obtenerNombreTitular(item) }}</h4>
+                      <small>{{ obtenerCarreraLimpia(item) }}</small>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            }
+
+          } @else {
+            <div class="empty-state">
+              <i class="bi bi-award"></i>
+              <h3>Sin Trámites en este Filtro</h3>
+              <p>Puedes limpiar el filtro activo o iniciar un nuevo expediente con el botón "Nuevo Trámite".</p>
+            </div>
+          }
+
+        </div>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- 4. DOBLE TARJETA INFERIOR DE INTELIGENCIA OPERATIVA       -->
+      <!-- ========================================================= -->
+      <section class="sla-widgets-grid animate-slide-up delay-500">
+        <div class="sla-widget-premium border-warning-subtle" (click)="setFiltroFase('FASE_2')">
+          <div class="sla-icon-soft text-warning">
+            <i class="bi bi-stars"></i>
+          </div>
+          <div class="sla-content">
+            <h4>Distinción y Mención Honorífica</h4>
+            <p>
+              <strong class="text-warning">{{ candidatosMencionCount }}</strong> sustentante(s) cumplen con promedio de excelencia académica para mención honorífica.
+            </p>
+          </div>
+        </div>
+
+        <div class="sla-widget-premium border-danger-subtle" (click)="setFiltroFase('FASE_3')">
+          <div class="sla-icon-soft text-guinda">
+            <i class="bi bi-journal-bookmark-fill"></i>
+          </div>
+          <div class="sla-content">
+            <h4>Seguimiento de Libro de Actas y Sínodo</h4>
+            <p>
+              <strong class="text-guinda">{{ pendientesQuorumSinodalList.length }}</strong> acta(s) protocolarias se encuentran activas recabando las 3 firmas del jurado.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: CONTROL CENTER + CARRERAS + AGENDA       -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+
+      <!-- Widget 1: Control Center -->
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Control Center</h3>
+            <p>Accesos Directos de Titulación</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button type="button" class="ios-btn bg-guinda-light" (click)="mostrarModalIniciarTramite = true">
+              <i class="bi bi-mortarboard-fill text-guinda"></i>
+              <span>Iniciar<br />Trámite</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-gold-light" (click)="mostrarDrawerFase1 = true">
+              <span class="ios-badge badge-amber" *ngIf="kpisAnimados.fiscalizacion > 0">
+                {{ kpisAnimados.fiscalizacion }}
+              </span>
+              <i class="bi bi-shield-check text-warning"></i>
+              <span>Fiscalizar<br />Fase 1</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-blue-light" (click)="mostrarModalFase2 = true">
+              <i class="bi bi-file-earmark-medical-fill text-blue"></i>
+              <span>Constancia<br />006-02</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-purple-light" (click)="mostrarEstacionFase3 = true">
+              <i class="bi bi-people-fill text-purple"></i>
+              <span>Asignar<br />Sínodo</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-green-light" (click)="descargarPdfAvisoSinodales006_03()">
+              <i class="bi bi-printer-fill text-success"></i>
+              <span>Citatorio<br />006-03</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-guinda-light" (click)="irAEscanerOcr()">
+              <i class="bi bi-upc-scan text-guinda"></i>
+              <span>Escáner<br />OCR / PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Distribución por Programa Educativo (Top Carreras) -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Programas Educativos</h3>
+            <p>Demanda activa por carrera</p>
+          </div>
+          <span class="badge-count">{{ listaTramites.length }}</span>
+        </div>
+
+        <div class="widget-body">
+          <div class="career-stats-stack">
+            <div
+              class="c-stat-row"
+              *ngFor="let c of topCarrerasActivas"
+              (click)="terminoBusqueda = c.carrera">
+              <div class="cs-top">
+                <span class="cs-name">{{ c.carrera }}</span>
+                <strong>{{ c.total }}</strong>
+              </div>
+              <div class="cs-bar">
+                <div class="cs-fill" [style.width.%]="c.porcentaje"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 3: Exámenes en Comité Sinodal -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Exámenes en Sínodo</h3>
+            <p>Clic para abrir estación de firmas</p>
+          </div>
+          <span class="badge-count" *ngIf="pendientesQuorumSinodalList.length > 0">
+            {{ pendientesQuorumSinodalList.length }}
+          </span>
+        </div>
+
+        <div class="widget-body inbox-body-wrapper custom-scroll">
+          @if (pendientesQuorumSinodalList.length > 0) {
+            <div class="inbox-list">
+              <div
+                class="inbox-item clickable-item"
+                *ngFor="let act of pendientesQuorumSinodalList"
+                (click)="abrirFaseDesdeHito(act, 3, $event)">
+                <div class="item-icon bg-blue-light">
+                  <i class="bi bi-pen-fill text-blue"></i>
+                </div>
+                <div class="item-content">
+                  <h4>{{ act.expediente?.numControl }} — {{ obtenerNombreTitular(act) }}</h4>
+                  <p>Firmas registradas: <strong>{{ act.firmasSinodo?.length || 0 }} de 3</strong></p>
+                  <span class="date">{{ act.folio }}</span>
+                </div>
+                <i class="bi bi-chevron-right text-secondary"></i>
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state compact-empty">
+              <i class="bi bi-check2-circle text-success"></i>
+              <h3>Sin Exámenes Pendientes</h3>
+              <p>Todos los actos programados cuentan con su jurado al día.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODALES Y DRAWERS CONECTADOS                              -->
+<!-- ========================================================= -->
+<app-modal-iniciar-tramite
+  *ngIf="mostrarModalIniciarTramite"
+  (close)="mostrarModalIniciarTramite = false"
+  (tramiteIniciado)="cargarTramitesTitulacion()">
+</app-modal-iniciar-tramite>
+
+<app-modal-prestar-fisico
+  *ngIf="mostrarModalPrestamo"
+  [modoInicial]="modoModalPrestamo"
+  [expedienteSeleccionado]="expedienteSeleccionadoDrawer"
+  (close)="mostrarModalPrestamo = false"
+  (prestamoExitoso)="cargarTramitesTitulacion()">
+</app-modal-prestar-fisico>
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionadoDrawer"
+  [isOpen]="mostrarDrawer360"
+  (close)="mostrarDrawer360 = false">
+</app-drawer-expediente-detalle>
+
+<app-drawer-fiscalizacion-fase1
+  [isOpen]="mostrarDrawerFase1"
+  [tramite]="tramiteActivoBarra"
+  [listaTramitesDisponibles]="listaTramites"
+  (close)="mostrarDrawerFase1 = false"
+  (tramiteSeleccionadoChange)="tramiteActivoBarra = $event"
+  (abrirVisor360)="mostrarDrawerFase1 = false; abrirVisor360Expediente($event)"
+  (abrirNuevoGatekeeper)="mostrarModalIniciarTramite = true"
+  (fiscalizacionCompletada)="cargarTramitesTitulacion()">
+</app-drawer-fiscalizacion-fase1>
+
+<app-modal-no-inconveniencia-fase2
+  [isOpen]="mostrarModalFase2"
+  [tramite]="tramiteActivoBarra"
+  [listaTramitesDisponibles]="listaTramites"
+  (close)="mostrarModalFase2 = false"
+  (tramiteSeleccionadoChange)="tramiteActivoBarra = $event"
+  (abrirVisor360)="mostrarModalFase2 = false; abrirVisor360Expediente($event)"
+  (dictaminacionCompletada)="cargarTramitesTitulacion()">
+</app-modal-no-inconveniencia-fase2>
+
+<app-estacion-acto-protocolario-fase3
+  [isOpen]="mostrarEstacionFase3"
+  [tramite]="tramiteActivoBarra"
+  [listaTramitesDisponibles]="listaTramites"
+  (close)="mostrarEstacionFase3 = false"
+  (tramiteSeleccionadoChange)="tramiteActivoBarra = $event"
+  (abrirVisor360)="mostrarEstacionFase3 = false; abrirVisor360Expediente($event)"
+  (abrirPrestamoLibroOtp)="mostrarEstacionFase3 = false; abrirCustodiaFisicaOtp('SOLICITAR')"
+  (protocoloConcluido)="cargarTramitesTitulacion()">
+</app-estacion-acto-protocolario-fase3>

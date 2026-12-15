@@ -1,0 +1,225 @@
+<div class="modal-backdrop fade-in" (click)="cerrar()">
+  <div class="gk-modal-card animate-slide-up" (click)="$event.stopPropagation()">
+    <header class="gk-header">
+      <div class="header-texts">
+        <span class="badge-tag">
+          <i class="bi bi-shield-lock-fill"></i> MÓDULO DE TITULACIÓN INTEGRAL
+        </span>
+        <h2>Iniciar Trámite de Titulación Integral</h2>
+        <p>
+          Localiza al egresado para verificar Inglés B1, Servicio Social y Residencia Profesional
+        </p>
+      </div>
+      <button type="button" class="btn-close-white" (click)="cerrar()" [disabled]="procesando">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </header>
+
+    <div class="gk-body custom-scroll">
+      <!-- PASO 1: BUSCADOR DE EGRESADOS -->
+      @if (!candidato) {
+        <label class="field-label">Buscar Egresado por Matrícula, Nombre o Apellidos</label>
+
+        <div class="gk-search-wrapper">
+          <i class="bi bi-search search-icon" *ngIf="!buscando && !esperandoTemporizador"></i>
+          <i
+            class="bi bi-hourglass-split spin-icon search-icon text-warning"
+            *ngIf="esperandoTemporizador"
+          ></i>
+          <i class="bi bi-arrow-repeat spin-icon search-icon text-guinda" *ngIf="buscando"></i>
+
+          <input
+            type="text"
+            class="gk-search-input"
+            placeholder="Escribe matrícula (ej. 22040000) o nombre del egresado..."
+            [ngModel]="terminoBusqueda"
+            (ngModelChange)="alEscribir($event)"
+            (keyup.enter)="buscarAhora()"
+            autocomplete="off"
+          />
+
+          <button
+            type="button"
+            class="btn-instant-search"
+            *ngIf="terminoBusqueda.trim().length >= 2"
+            (click)="buscarAhora()"
+          >
+            Buscar ahora
+          </button>
+        </div>
+
+        <div class="timer-feedback" *ngIf="esperandoTemporizador">
+          <div class="timer-bar"></div>
+          <span
+            ><i class="bi bi-clock-history"></i> Consultando en <strong>3 segundos</strong> (o
+            presiona <strong>Enter</strong>)...</span
+          >
+        </div>
+
+        <!-- Lista de Resultados con Insignia si ya está en Titulación -->
+        <div class="results-list" *ngIf="resultados.length > 0">
+          <div
+            class="result-item"
+            *ngFor="let exp of resultados"
+            (click)="seleccionarCandidato(exp)"
+          >
+            <div class="avatar-icon"><i class="bi bi-mortarboard-fill"></i></div>
+            <div class="info">
+              <strong>{{ exp.numControl }} — {{ obtenerNombreCompleto(exp) }}</strong>
+              <span>{{ exp.carrera }}</span>
+            </div>
+
+            @if (obtenerTramiteActivoPorMatricula(exp.numControl)) {
+              <span class="status-pill pill-in-progress">
+                <i class="bi bi-hourglass-split"></i> En Proceso ({{
+                  obtenerTramiteActivoPorMatricula(exp.numControl)?.progresoPorcentaje
+                }}%)
+              </span>
+            } @else {
+              <span class="status-pill">{{ exp.estatus }}</span>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- PASO 2: TARJETA DEL CANDIDATO -->
+      @if (candidato) {
+        <div class="candidate-card">
+          @if (candidatoEstaPrestadoEnVentanilla) {
+            <div class="friendly-active-process-card fade-in mt-3">
+              <div class="fap-icon"><i class="bi bi-journal-arrow-up"></i></div>
+              <div class="fap-content">
+                <h4>Expediente en Préstamo Físico por Ventanilla</h4>
+                <p>
+                  La carpeta física de la matrícula <strong>{{ candidato?.numControl }}</strong> se
+                  encuentra actualmente prestada fuera del archivo central. Para iniciar su trámite
+                  de Titulación Integral, primero debe registrarse su devolución física en
+                  Ventanilla.
+                </p>
+              </div>
+            </div>
+          }
+          <div class="cand-icon"><i class="bi bi-person-vcard-fill"></i></div>
+          <div class="cand-info">
+            <span class="lbl">Sustentante Seleccionado</span>
+            <h4>{{ candidato.numControl }} — {{ obtenerNombreCompleto(candidato) }}</h4>
+            <small>{{ candidato.carrera }}</small>
+          </div>
+          <button type="button" class="btn-change" (click)="cambiarCandidato()">
+            <i class="bi bi-arrow-left-right"></i> Cambiar
+          </button>
+        </div>
+
+        <!-- CASO A: AVISO AMIGABLE SI YA SE ENCUENTRA EN TRÁMITE DE TITULACIÓN -->
+        @if (tramiteExistenteDelCandidato) {
+          <div class="friendly-active-process-card fade-in mt-3">
+            <div class="fap-icon">
+              <i class="bi bi-info-circle-fill"></i>
+            </div>
+            <div class="fap-content">
+              <h4>Este expediente ya se encuentra en proceso de Titulación Integral</h4>
+              <p>
+                El sustentante cuenta actualmente con el folio activo
+                <strong>{{ tramiteExistenteDelCandidato.folio }}</strong> ubicado en la etapa
+                <strong
+                  >{{ tramiteExistenteDelCandidato.estatusActual }} ({{
+                    tramiteExistenteDelCandidato.progresoPorcentaje
+                  }}% de avance)</strong
+                >. No es necesario iniciar un trámite duplicado.
+              </p>
+            </div>
+          </div>
+        } @else {
+          <!-- CASO B: VERIFICACIÓN DE CRÉDITOS PARA NUEVO TRÁMITE -->
+          <label class="field-label mt-3">
+            Verificación Zero-Trust de Créditos Complementarios Obligatorios:
+          </label>
+
+          <div class="credits-grid">
+            <label class="credit-pill" [class.active]="creditosGatekeeper.inglesB1">
+              <input type="checkbox" [(ngModel)]="creditosGatekeeper.inglesB1" />
+              <i
+                class="bi"
+                [ngClass]="creditosGatekeeper.inglesB1 ? 'bi-check-circle-fill' : 'bi-circle'"
+              ></i>
+              <div>
+                <strong>Inglés Nivel B1</strong>
+                <small>Centro de Idiomas / MCERL</small>
+              </div>
+            </label>
+
+            <label class="credit-pill" [class.active]="creditosGatekeeper.servicioSocial">
+              <input type="checkbox" [(ngModel)]="creditosGatekeeper.servicioSocial" />
+              <i
+                class="bi"
+                [ngClass]="creditosGatekeeper.servicioSocial ? 'bi-check-circle-fill' : 'bi-circle'"
+              ></i>
+              <div>
+                <strong>Servicio Social</strong>
+                <small>Liberación GTV Oficial</small>
+              </div>
+            </label>
+
+            <label class="credit-pill" [class.active]="creditosGatekeeper.residenciaProfesional">
+              <input type="checkbox" [(ngModel)]="creditosGatekeeper.residenciaProfesional" />
+              <i
+                class="bi"
+                [ngClass]="
+                  creditosGatekeeper.residenciaProfesional ? 'bi-check-circle-fill' : 'bi-circle'
+                "
+              ></i>
+              <div>
+                <strong>Residencia Profesional</strong>
+                <small>Dictamen Aprobado</small>
+              </div>
+            </label>
+          </div>
+
+          <div class="gatekeeper-alert" [ngClass]="gatekeeperListo ? 'alert-ok' : 'alert-warn'">
+            <i
+              class="bi"
+              [ngClass]="gatekeeperListo ? 'bi-shield-fill-check' : 'bi-exclamation-triangle-fill'"
+            ></i>
+            <span>
+              {{
+                gatekeeperListo
+                  ? 'Gatekeeper ACID listo: Los 3 créditos obligatorios están acreditados para iniciar el PASO 1 (12.5%).'
+                  : 'Marca los 3 créditos obligatorios liberados para habilitar el inicio de la Máquina de Estados.'
+              }}
+            </span>
+          </div>
+        }
+      }
+    </div>
+
+    <footer class="gk-footer">
+      <button type="button" class="btn-ghost" (click)="cerrar()" [disabled]="procesando">
+        Cancelar
+      </button>
+
+      @if (tramiteExistenteDelCandidato) {
+        <button type="button" class="btn-guinda" (click)="irAlTramiteExistente()">
+          <i class="bi bi-arrow-right-circle-fill"></i>
+          <span
+            >Ver Expediente en Curso ({{ tramiteExistenteDelCandidato.progresoPorcentaje }}%)</span
+          >
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn-guinda"
+          [disabled]="!gatekeeperListo || procesando"
+          (click)="confirmarEIniciarFSM()"
+        >
+          <i
+            class="bi"
+            [ngClass]="procesando ? 'bi-arrow-repeat spin-icon' : 'bi-shield-fill-check'"
+          ></i>
+          <span>{{
+            procesando ? 'Inicializando FSM...' : 'Verificar Créditos e Iniciar FSM'
+          }}</span>
+        </button>
+      }
+    </footer>
+  </div>
+</div>

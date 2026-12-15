@@ -1,0 +1,259 @@
+@if (isOpen) {
+  <div class="modal-backdrop" (click)="close.emit()">
+    <aside
+      class="modal-content executive-solid-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()">
+
+      <!-- 1. BLOQUE SÓLIDO INSTITUCIONAL GUINDA Y ORO -->
+      <header
+        class="solid-guinda-header"
+        [class.amber-variant]="modoArbitraje === 'RELEVO_PRESTAMO'">
+        <div class="header-left-group">
+          <div class="header-emblem-box">
+            <i
+              class="bi"
+              [ngClass]="{
+                'bi-diagram-3-fill': modoArbitraje === 'OVERRIDE_FSM',
+                'bi-folder-symlink-fill': modoArbitraje === 'RELEVO_PRESTAMO',
+                'bi-fingerprint': modoArbitraje === 'LIBERAR_RENAPO'
+              }">
+            </i>
+          </div>
+
+          <div class="header-titles">
+            <span class="header-kicker-badge">
+              <i class="bi bi-shield-fill-check"></i>
+              <span>POTESTAD DE ARBITRAJE TRANSACCIONAL • JEFATURA ITD</span>
+            </span>
+
+            <h2>
+              @switch (modoArbitraje) {
+                @case ('OVERRIDE_FSM') { Arbitraje de Fase en el Grafo de Titulación (FSM) }
+                @case ('RELEVO_PRESTAMO') { Liberación Momentánea o Relevo de Custodia Física }
+                @case ('LIBERAR_RENAPO') { Desbloqueo de Candado Diario FinOps (RENAPO) }
+              }
+            </h2>
+
+            <p>
+              @switch (modoArbitraje) {
+                @case ('OVERRIDE_FSM') {
+                  Autoriza un avance extraordinario, retroceso controlado (Rollback) o nota marginal asentando el fundamento jurídico
+                }
+                @case ('RELEVO_PRESTAMO') {
+                  Libera momentáneamente la carpeta física para Ventanilla sin cancelar el trámite de Titulación
+                }
+                @case ('LIBERAR_RENAPO') {
+                  Habilita una nueva consulta oficial hacia la API Verificamex RENAPO para un expediente validado hoy
+                }
+              }
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close-solid"
+          (click)="close.emit()"
+          [disabled]="ejecutando"
+          title="Cerrar ventana (Esc)">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <!-- 2. CUERPO DESAHOGADO -->
+      <div class="solid-modal-body custom-scroll">
+
+        <!-- MODO A: OVERRIDE / ROLLBACK DEL GRAFO DE TITULACIÓN -->
+        @if (modoArbitraje === 'OVERRIDE_FSM' && tramiteSeleccionado; as t) {
+          <div class="single-verified-card">
+            <div class="svc-icon">
+              <i class="bi bi-mortarboard-fill"></i>
+            </div>
+            <div class="svc-info">
+              <div class="svc-chips">
+                <span class="chip-mat">{{ t.expediente?.numControl }}</span>
+                <span class="chip-curp">{{ t.folio }}</span>
+                <span class="chip-status ok">AVANCE ACTUAL: {{ t.progresoPorcentaje }}%</span>
+              </div>
+              <h4>{{ obtenerNombrePersona(t.expediente?.persona) }}</h4>
+              <p>Estado actual en PostgreSQL: <strong>{{ t.estatusActual }}</strong></p>
+            </div>
+          </div>
+
+          <!-- Cinta Visual de Transición Antes -> Después -->
+          <div class="transition-preview-strip">
+            <div class="tp-node origin">
+              <small>ESTADO ACTUAL</small>
+              <strong>{{ t.estatusActual }}</strong>
+            </div>
+            <div class="tp-arrow">
+              <i class="bi bi-arrow-right-circle-fill"></i>
+            </div>
+            <div class="tp-node target">
+              <small>NUEVO ESTADO AUTORIZADO</small>
+              <strong>{{ formArbitraje.estadoDestinoFsm }}</strong>
+            </div>
+          </div>
+
+          <div class="clean-fields-grid">
+            <div class="field-card">
+              <label>
+                <i class="bi bi-sliders text-guinda"></i>
+                <span>1. Etapa Destino Autorizada *</span>
+              </label>
+              <div class="select-wrapper">
+                <select [(ngModel)]="formArbitraje.estadoDestinoFsm">
+                  @for (est of estadosFsmCatalogo; track est.codigo) {
+                    <option [value]="est.codigo">{{ est.etiqueta }}</option>
+                  }
+                </select>
+                <i class="bi bi-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="field-card">
+              <label>
+                <i class="bi bi-file-earmark-medical-fill text-gold"></i>
+                <span>2. Folio de Oficio / Acta Marginal</span>
+              </label>
+              <input type="text" [(ngModel)]="formArbitraje.folioOficioAutorizacion" />
+            </div>
+          </div>
+        }
+
+        <!-- MODO B: LIBERACIÓN MOMENTÁNEA O RELEVO DE CUSTODIA FÍSICA -->
+        @if (modoArbitraje === 'RELEVO_PRESTAMO' && prestamoSeleccionado; as p) {
+          <div class="single-verified-card is-conflict">
+            <div class="svc-icon">
+              <i class="bi bi-folder-symlink-fill"></i>
+            </div>
+            <div class="svc-info">
+              <div class="svc-chips">
+                <span class="chip-mat">{{ p.expediente?.numControl }}</span>
+                <span class="chip-status conflict">FOLIO: {{ p.folio }}</span>
+              </div>
+              <h4>{{ obtenerNombrePersona(p.expediente?.persona) }}</h4>
+              <p>
+                Custodio actual:
+                <strong>{{ p.usuarioSolicitante?.nombreCompleto || p.usuarioSolicitante?.email }}</strong>
+                ({{ p.horasTranscurridas }}h afuera)
+              </p>
+            </div>
+          </div>
+
+          <div class="clean-fields-grid">
+            <div class="field-card full-span">
+              <label>
+                <i class="bi bi-unlock-fill text-guinda"></i>
+                <span>1. Modalidad de Liberación o Relevo *</span>
+              </label>
+              <div class="select-wrapper">
+                <select [(ngModel)]="formArbitraje.accionRelevoPrestamo">
+                  <option value="DEVOLVER_BOVEDA">
+                    Liberar Momentáneamente a Bóveda Central (Permite préstamo en Ventanilla conservando Titulación)
+                  </option>
+                  <option value="TRANSFERIR_OPERADOR">
+                    Transferir Custodia Directamente a Otro Operador Activo
+                  </option>
+                </select>
+                <i class="bi bi-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            @if (formArbitraje.accionRelevoPrestamo === 'TRANSFERIR_OPERADOR') {
+              <div class="field-card full-span">
+                <label>
+                  <i class="bi bi-person-check-fill text-gold"></i>
+                  <span>2. Nuevo Operador Custodio *</span>
+                </label>
+                <div class="select-wrapper">
+                  <select [(ngModel)]="formArbitraje.idNuevoUsuarioCustodio">
+                    @for (op of operadoresDisponibles; track op.idUsuario) {
+                      <option [value]="op.idUsuario">
+                        {{ op.nombreCompleto }} ({{ op.rol }}) — {{ op.email }}
+                      </option>
+                    }
+                  </select>
+                  <i class="bi bi-chevron-down select-arrow"></i>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- MODO C: DESBLOQUEO DE CANDADO DIARIO FINOPS RENAPO -->
+        @if (modoArbitraje === 'LIBERAR_RENAPO') {
+          <div class="clean-fields-grid">
+            <div class="field-card full-span">
+              <label>
+                <i class="bi bi-person-vcard-fill text-guinda"></i>
+                <span>1. Expediente en Trámite de Titulación a Desbloquear *</span>
+              </label>
+              <div class="select-wrapper">
+                <select [(ngModel)]="formArbitraje.numControlRenapoSeleccionado">
+                  @for (t of listaTramitesActivos; track t.idTramite) {
+                    <option [value]="t.expediente?.numControl">
+                      {{ t.expediente?.numControl }} — {{ obtenerNombrePersona(t.expediente?.persona) }} ({{ t.estatusActual }})
+                    </option>
+                  }
+                </select>
+                <i class="bi bi-chevron-down select-arrow"></i>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- JUSTIFICACIÓN OBLIGATORIA PARA CAJA NEGRA -->
+        <div class="clean-fields-grid">
+          <div class="field-card full-span">
+            <label>
+              <i class="bi bi-journal-code text-guinda"></i>
+              <span>Justificación Jurídica / Forense para la Bitácora Inmutable *</span>
+            </label>
+            <textarea
+              rows="2"
+              [(ngModel)]="formArbitraje.justificacionLegal"
+              placeholder="Describe el fundamento normativo de esta autorización...">
+            </textarea>
+          </div>
+        </div>
+
+        <div class="forensic-guarantee-strip">
+          <i class="bi bi-shield-fill-check"></i>
+          <span>Se grabará el estado Antes vs. Después con tu firma e IP en ExpedienteAuditoriaEntity.</span>
+        </div>
+
+      </div>
+
+      <!-- 3. PIE EJECUTIVO DE ACCIONES -->
+      <footer class="solid-modal-footer">
+        <button
+          type="button"
+          class="btn-footer-cancel"
+          (click)="close.emit()"
+          [disabled]="ejecutando">
+          <i class="bi bi-x-circle"></i>
+          <span>Cancelar</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-footer-confirm"
+          [disabled]="ejecutando || !formArbitraje.justificacionLegal.trim()"
+          (click)="ejecutarIntervencion()">
+          <i class="bi" [ngClass]="ejecutando ? 'bi-arrow-repeat spin-icon' : 'bi-check2-circle'"></i>
+          <span>
+            {{
+              ejecutando
+                ? 'Sellando en PostgreSQL...'
+                : 'Firmar y Ejecutar Intervención Oficial'
+            }}
+          </span>
+        </button>
+      </footer>
+
+    </aside>
+  </div>
+}

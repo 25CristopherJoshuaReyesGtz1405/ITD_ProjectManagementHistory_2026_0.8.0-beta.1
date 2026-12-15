@@ -1,0 +1,506 @@
+<!-- Backdrop translúcido con desenfoque progresivo -->
+<div class="drawer-backdrop" [class.open]="isOpen" (click)="cerrarDrawer()"></div>
+
+<!-- Panel Lateral Flotante (Floating Glass Sheet) -->
+<aside
+  class="premium-drawer"
+  [class.open]="isOpen"
+  [class.wide-pdf-mode]="vistaInterna === 'lector-pdf'"
+  role="dialog"
+  aria-modal="true"
+  (click)="$event.stopPropagation()"
+>
+  @if (expediente) {
+    <!-- ========================================================= -->
+    <!-- CABECERA SÓLIDA INSTITUCIONAL GUINDA Y ORO (ESTILO ADMIN) -->
+    <!-- ========================================================= -->
+    <header class="drawer-header solid-guinda-header">
+      <div class="header-top-row">
+        <span class="header-kicker-badge">
+          <i class="bi" [ngClass]="vistaInterna === 'ficha' ? 'bi-radar' : 'bi-shield-lock-fill'"></i>
+          <span>
+            {{
+              vistaInterna === 'ficha'
+                ? 'VISOR 360° DE EXPEDIENTE • SIGAH ITD'
+                : 'LECTOR SEGURO ZERO-TRUST • MARCA DE AGUA'
+            }}
+          </span>
+        </span>
+
+        <button
+          type="button"
+          class="btn-close-solid"
+          (click)="cerrarDrawer()"
+          title="Cerrar panel (Esc)"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="student-hero">
+        <div class="hero-avatar">
+          {{ iniciales }}
+        </div>
+        <div class="hero-info">
+          <h2 [title]="nombreCompleto">{{ nombreCompleto }}</h2>
+          <div class="hero-chips">
+            <button
+              type="button"
+              class="chip-control interactive-chip"
+              (click)="copiarDato(expediente.numControl, 'Matrícula')"
+              title="Clic para copiar matrícula"
+            >
+              <i
+                class="bi"
+                [ngClass]="campoCopiado === 'Matrícula' ? 'bi-check2-all text-gold' : 'bi-upc-scan'"
+              ></i>
+              <span>{{ expediente.numControl }}</span>
+            </button>
+
+            <span
+              class="chip-status"
+              [ngClass]="{
+                'chip-green': estadoVisual === 'COMPLETADO',
+                'chip-amber': estadoVisual === 'FASE_1_HISTORICO',
+                'chip-baja': estadoVisual === 'BAJA_DEFINITIVA',
+              }"
+            >
+              <i
+                class="bi"
+                [ngClass]="{
+                  'bi-patch-check-fill': estadoVisual === 'COMPLETADO',
+                  'bi-clock-history': estadoVisual === 'FASE_1_HISTORICO',
+                  'bi-x-octagon-fill': estadoVisual === 'BAJA_DEFINITIVA',
+                }"
+              ></i>
+              <span>{{ etiquetaEstadoVisual }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Navegación Segmentada (Divulgación Progresiva) -->
+      @if (vistaInterna === 'ficha') {
+        <nav class="drawer-Segmented-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="tab-pill"
+            [class.active]="tabActiva === 'RESUMEN'"
+            [attr.aria-selected]="tabActiva === 'RESUMEN'"
+            (click)="cambiarTab('RESUMEN')"
+          >
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span>Ficha y Ubicación</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            class="tab-pill"
+            [class.active]="tabActiva === 'BOVEDA'"
+            [attr.aria-selected]="tabActiva === 'BOVEDA'"
+            (click)="cambiarTab('BOVEDA')"
+          >
+            <i class="bi bi-file-earmark-pdf-fill"></i>
+            <span>Bóveda PDF</span>
+            <span class="tab-counter">{{ documentosDigitalizados.length }}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            class="tab-pill"
+            [class.active]="tabActiva === 'AUDITORIA'"
+            [attr.aria-selected]="tabActiva === 'AUDITORIA'"
+            (click)="cambiarTab('AUDITORIA')"
+          >
+            <i class="bi bi-shield-lock-fill"></i>
+            <span>Auditoría</span>
+            <span class="tab-counter">{{ historialForense.length }}</span>
+          </button>
+        </nav>
+      }
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- CUERPO DEL DRAWER CON TRANSICIÓN DIRECCIONAL              -->
+    <!-- ========================================================= -->
+    <div class="drawer-body custom-scroll">
+      @if (vistaInterna === 'ficha') {
+        <!-- PESTAÑA 1: FICHA ACADÉMICA Y COORDENADAS FÍSICAS -->
+        @if (tabActiva === 'RESUMEN') {
+          <div
+            class="tab-pane-anim"
+            [class.tab-enter-forward]="direccionTab === 'adelante'"
+            [class.tab-enter-backward]="direccionTab === 'atras'"
+          >
+            <!-- Tarjeta 1: Identidad y Trayectoria Académica -->
+            <section class="drawer-section cascade-item d-1">
+              <div class="section-heading-row">
+                <h4 class="section-heading mb-0">
+                  <span class="heading-icon bg-guinda-soft">
+                    <i class="bi bi-mortarboard-fill"></i>
+                  </span>
+                  <span>Identidad y Trayectoria Académica</span>
+                </h4>
+              </div>
+
+              <div class="info-grid-2col">
+                <div class="info-pill-box full-span">
+                  <span class="lbl">Programa Educativo</span>
+                  <strong>{{ expediente.carrera }}</strong>
+                </div>
+
+                <div
+                  class="info-pill-box interactive-box"
+                  (click)="copiarDato(esCurpProvisional ? documentoAlternoPersona : expediente.persona?.curp, esCurpProvisional ? 'Doc. Histórico' : 'CURP')"
+                  title="Clic para copiar identificador"
+                >
+                  <div class="lbl-row">
+                    <span class="lbl">
+                      {{ esCurpProvisional ? 'Identidad Histórica' : 'CURP Registrada' }}
+                    </span>
+                    <i
+                      class="bi"
+                      [ngClass]="
+                        campoCopiado === 'CURP' || campoCopiado === 'Doc. Histórico'
+                          ? 'bi-check2 text-success'
+                          : 'bi-copy'
+                      "
+                    ></i>
+                  </div>
+                  <strong>
+                    {{
+                      esCurpProvisional
+                        ? documentoAlternoPersona || 'Pendiente (Fase 1 / Histórico)'
+                        : expediente.persona?.curp
+                    }}
+                  </strong>
+                </div>
+
+                <div class="info-pill-box">
+                  <span class="lbl">Modalidad</span>
+                  <strong>{{ expediente.modalidad || 'PRESENCIAL' }}</strong>
+                </div>
+
+                <div class="info-pill-box">
+                  <span class="lbl">Nivel Académico</span>
+                  <strong>{{ expediente.nivel || 'Licenciatura' }}</strong>
+                </div>
+
+                <div class="info-pill-box">
+                  <span class="lbl">Generación</span>
+                  <strong>{{ expediente.generacion || 'Registrada' }}</strong>
+                </div>
+
+                @if (expediente.observaciones) {
+                  <div class="info-pill-box full-span obs-box">
+                    <span class="lbl">Observaciones / Notas Históricas</span>
+                    <strong class="obs-text">{{ expediente.observaciones }}</strong>
+                  </div>
+                }
+              </div>
+            </section>
+
+            <!-- Tarjeta 2: Coordenadas Topográficas y Salud Documental -->
+            <section class="drawer-section mt-section cascade-item d-2">
+              <div class="section-heading-row">
+                <h4 class="section-heading mb-0">
+                  <span class="heading-icon bg-gold-soft">
+                    <i class="bi bi-archive-fill"></i>
+                  </span>
+                  <span>Coordenadas Físicas y Custodia</span>
+                </h4>
+              </div>
+
+              <div class="info-grid-2col">
+                <div class="info-pill-box">
+                  <span class="lbl">Edificio / Estante</span>
+                  <strong>
+                    {{ expediente.ubicacion?.edificio || 'Archivo Central' }} •
+                    {{ expediente.ubicacion?.estante || 'E-01' }}
+                  </strong>
+                </div>
+
+                <div class="info-pill-box highlight-box">
+                  <span class="lbl">Caja / Carpeta</span>
+                  <strong>
+                    {{ expediente.ubicacion?.caja || 'C-RECEPCION' }} /
+                    {{ expediente.ubicacion?.carpeta || 'EXP-' + expediente.numControl }}
+                  </strong>
+                </div>
+
+                <div class="info-pill-box">
+                  <span class="lbl">Conservación Física</span>
+                  <strong class="text-success">
+                    {{ expediente.ubicacion?.estadoConservacion || 'BUENO' }}
+                  </strong>
+                </div>
+
+                <div class="info-pill-box">
+                  <span class="lbl">Disponibilidad</span>
+                  <strong
+                    [class.text-warning]="analiticaExpediente?.actividadFisica?.prestamosActivosEnCurso"
+                  >
+                    {{
+                      analiticaExpediente?.actividadFisica?.prestamosActivosEnCurso
+                        ? 'Fuera de Archivo (En Custodia)'
+                        : 'Disponible en Archivo Central'
+                    }}
+                  </strong>
+                </div>
+              </div>
+            </section>
+          </div>
+        }
+
+        <!-- PESTAÑA 2: BÓVEDA DE DOCUMENTOS PDF DIGITALIZADOS -->
+        @if (tabActiva === 'BOVEDA') {
+          <div
+            class="tab-pane-anim"
+            [class.tab-enter-forward]="direccionTab === 'adelante'"
+            [class.tab-enter-backward]="direccionTab === 'atras'"
+          >
+            <section class="drawer-section">
+              <div class="section-heading-row">
+                <h4 class="section-heading mb-0">
+                  <span class="heading-icon bg-red-soft">
+                    <i class="bi bi-file-earmark-pdf-fill"></i>
+                  </span>
+                  <span>Acervo Digital ({{ documentosDigitalizados.length }})</span>
+                </h4>
+                <span class="watermark-tag">
+                  <i class="bi bi-shield-fill-check"></i> Marca de Agua
+                </span>
+              </div>
+
+              @if (cargandoDetalles) {
+                <div class="drawer-skeleton-list">
+                  <div class="sk-card"></div>
+                  <div class="sk-card"></div>
+                  <div class="sk-card short"></div>
+                </div>
+              } @else if (documentosDigitalizados.length === 0) {
+                <div class="empty-vault-card">
+                  <div class="empty-circle"><i class="bi bi-cloud-slash"></i></div>
+                  <h5>Sin Documentos Digitalizados</h5>
+                  <p>Este expediente aún no cuenta con archivos PDF sellados en la bóveda.</p>
+                </div>
+              } @else {
+                <div class="vault-list">
+                  @for (doc of documentosDigitalizados; track doc.idArchivo; let idx = $index) {
+                    <div
+                      class="vault-item"
+                      [style.animation-delay]="idx * 0.045 + 's'"
+                      (click)="abrirPdfConMarcaDeAgua(doc)"
+                    >
+                      <div class="doc-icon">
+                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                      </div>
+                      <div class="doc-info">
+                        <strong [title]="doc.nombreOriginal">{{ doc.nombreOriginal }}</strong>
+                        <span>
+                          {{ doc.tipoArchivo?.nombre || 'Documento Oficial' }} •
+                          {{ doc.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        class="btn-view-pdf"
+                        (click)="abrirPdfConMarcaDeAgua(doc); $event.stopPropagation()"
+                        [disabled]="cargandoPdf"
+                      >
+                        <i class="bi bi-eye-fill"></i>
+                        <span>Ver PDF</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+        }
+
+        <!-- PESTAÑA 3: LÍNEA DE TIEMPO FORENSE (AUDITORÍA ZERO-TRUST) -->
+        @if (tabActiva === 'AUDITORIA') {
+          <div
+            class="tab-pane-anim"
+            [class.tab-enter-forward]="direccionTab === 'adelante'"
+            [class.tab-enter-backward]="direccionTab === 'atras'"
+          >
+            <section class="drawer-section">
+              <div class="section-heading-row">
+                <h4 class="section-heading mb-0">
+                  <span class="heading-icon bg-blue-soft">
+                    <i class="bi bi-diagram-3-fill"></i>
+                  </span>
+                  <span>Bitácora Criptográfica</span>
+                </h4>
+                <span class="watermark-tag">
+                  <i class="bi bi-lock-fill"></i> Inmutable
+                </span>
+              </div>
+
+              @if (cargandoDetalles) {
+                <div class="drawer-skeleton-list">
+                  <div class="sk-card"></div>
+                  <div class="sk-card"></div>
+                  <div class="sk-card short"></div>
+                </div>
+              } @else if (historialForense.length === 0) {
+                <div class="empty-vault-card">
+                  <div class="empty-circle"><i class="bi bi-shield-check"></i></div>
+                  <h5>Sin Movimientos Adicionales</h5>
+                  <p>No se registran modificaciones posteriores a la apertura del expediente.</p>
+                </div>
+              } @else {
+                <div class="forensic-timeline">
+                  @for (evento of historialForense; track evento.idEvento || $index; let i = $index) {
+                    <div class="timeline-event" [style.animation-delay]="i * 0.04 + 's'">
+                      <div class="event-marker">
+                        @if (i !== historialForense.length - 1) {
+                          <div class="line"></div>
+                        }
+                        <div class="icon-ring" [ngClass]="getIconoEventoForense(evento.accion).bg">
+                          <i
+                            class="bi"
+                            [ngClass]="[
+                              getIconoEventoForense(evento.accion).icon,
+                              getIconoEventoForense(evento.accion).color,
+                            ]"
+                          ></i>
+                        </div>
+                      </div>
+
+                      <div class="event-details">
+                        <div
+                          class="event-card-surface"
+                          [class.expanded]="eventoExpandidoId === evento.idEvento"
+                          (click)="toggleDetalleEvento(evento.idEvento)"
+                        >
+                          <div class="event-header">
+                            <strong>{{ (evento.accion || 'EVENTO').replace(/_/g, ' ') }}</strong>
+                            <span class="event-date">
+                              {{ evento.fecha | date: 'dd/MMM/yyyy • HH:mm' }}
+                            </span>
+                          </div>
+
+                          <div class="event-meta">
+                            <span class="meta-pill">
+                              <i class="bi bi-person-badge-fill"></i>
+                              {{ evento.responsable || 'Sistema Automático' }}
+                            </span>
+                            @if (evento.ip) {
+                              <span class="meta-pill">
+                                <i class="bi bi-hdd-network"></i>
+                                {{ evento.ip === '::1' ? 'Estación Local' : evento.ip }}
+                              </span>
+                            }
+                          </div>
+
+                          @if (evento.detalles?.despues) {
+                            <div class="event-changes-box">
+                              <span>
+                                <i class="bi bi-arrow-left-right"></i>
+                                Nivel: <strong>{{ evento.detalles.despues.idNivelAcademico }}</strong>
+                                • Estatus: <strong>{{ evento.detalles.despues.idEstatus }}</strong>
+                              </span>
+                            </div>
+                          }
+
+                          @if (evento.detalles?.archivosCongelados) {
+                            <div class="event-changes-box">
+                              <span>
+                                <i class="bi bi-snow2"></i>
+                                Bóveda Fría:
+                                <strong>{{ evento.detalles.archivosCongelados }} archivo(s)</strong>
+                              </span>
+                            </div>
+                          }
+
+                          <!-- Detalle Forense Desplegable al Clic -->
+                          @if (obtenerClavesDetalleEvento(evento).length > 0) {
+                            <div
+                              class="event-expand-collapse"
+                              [class.open]="eventoExpandidoId === evento.idEvento"
+                            >
+                              <div class="event-expand-inner">
+                                <div class="event-kv-grid">
+                                  @for (kv of obtenerClavesDetalleEvento(evento); track kv.clave) {
+                                    <div class="kv-pill">
+                                      <small>{{ kv.clave }}</small>
+                                      <code>{{ kv.valor }}</code>
+                                    </div>
+                                  }
+                                </div>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+        }
+      }
+
+      <!-- VISTA 2: LECTOR DE PDF INTEGRADO CON MARCA DE AGUA -->
+      @if (vistaInterna === 'lector-pdf' && pdfSeguroUrl) {
+        <div class="pdf-viewer-wrapper tab-pane-anim tab-enter-forward">
+          <div class="pdf-toolbar">
+            <button type="button" class="btn-back-ficha" (click)="volverAFicha()">
+              <i class="bi bi-arrow-left"></i> Volver a la Ficha 360°
+            </button>
+
+            <span class="doc-title-truncate" [title]="documentoActivoNombre">
+              {{ documentoActivoNombre }}
+            </span>
+
+            <button type="button" class="btn-open-tab" (click)="abrirEnNuevaPestana()">
+              <i class="bi bi-box-arrow-up-right"></i> Ampliar
+            </button>
+          </div>
+
+          <div class="iframe-box">
+            <iframe [src]="pdfSeguroUrl" class="pdf-iframe" title="Visor Seguro SIGAH ITD"></iframe>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PIE FLOTANTE DEL DRAWER                                   -->
+    <!-- ========================================================= -->
+    <footer class="drawer-footer">
+      <button type="button" class="btn-drawer-outline" (click)="imprimirCaratulaQr()">
+        <i class="bi bi-qr-code"></i>
+        <span>Carátula QR</span>
+      </button>
+
+      <button type="button" class="btn-drawer-gold" (click)="dispararCompletarExpediente()">
+        <i class="bi bi-sliders"></i>
+        <span>{{ esCurpProvisional ? 'Completar' : 'Editar Ficha' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn-drawer-guinda"
+        [disabled]="!!analiticaExpediente?.actividadFisica?.prestamosActivosEnCurso"
+        (click)="dispararPrestamoFisico()"
+      >
+        <i class="bi bi-journal-arrow-up"></i>
+        <span>
+          {{
+            analiticaExpediente?.actividadFisica?.prestamosActivosEnCurso
+              ? 'En Custodia'
+              : 'Auto-Prestar'
+          }}
+        </span>
+      </button>
+    </footer>
+  }
+</aside>

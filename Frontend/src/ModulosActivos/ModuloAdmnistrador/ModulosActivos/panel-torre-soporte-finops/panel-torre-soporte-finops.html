@@ -1,0 +1,1413 @@
+<div class="dashboard-page custom-scroll">
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO DE TORRE DE SOPORTE Y FINOPS      -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+          <span>{{ fechaFormateadaEs }}</span>
+        </span>
+
+        <span class="authority-seal-pill">
+          <i class="bi bi-broadcast-pin"></i>
+          <span>CANAL DIRECTO CON ESTACIONES • FINOPS RENAPO (100 TOKENS) • WORKERS BULLMQ</span>
+        </span>
+      </div>
+
+      <h1 class="titulo-principal">Torre de Soporte Operativo, FinOps RENAPO y Colas BullMQ</h1>
+      <p class="subtitulo">
+        Conversación en Tiempo Real con Ventanilla y Titulación, Racionalidad Presupuestal de Tokens
+        Verificamex y Telemetría de Bóveda Local
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi bi-chat-dots-fill"></i>
+        </div>
+        <p>
+          <strong>Estado de la Torre de Soporte y FinOps:</strong> Tienes
+          <span class="text-guinda font-bold"
+            >{{ kpisAnimados.ticketsPendientes }} ticket(s) abierto(s) en seguimiento</span
+          >
+          con las estaciones operativas,
+          <span class="text-success font-bold"
+            >{{ kpisAnimados.tokensDisponiblesRenapo }} / {{ bolsaContratadaRenapo }} tokens
+            disponibles</span
+          >
+          en Verificamex RENAPO y
+          <span class="text-blue font-bold"
+            >{{ kpisAnimados.jobsBullMqExitosos }} tarea(s) completada(s)</span
+          >
+          en BullMQ.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS                      -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'TORRE_TICKETS_SOPORTE'"
+      (click)="cambiarEstacion('TORRE_TICKETS_SOPORTE')"
+    >
+      <app-tarjeta-stadistic
+        titulo="Tickets en Seguimiento"
+        [valor]="kpisAnimados.ticketsPendientes + ' Abierto(s)'"
+        [tendenciaTexto]="ticketsReales.length + ' conversación(es) totales'"
+        icono="bi-chat-left-dots-fill"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-headset"
+        delayAnimacion="delay-100"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'CONTROL_FINOPS_RENAPO'"
+      (click)="cambiarEstacion('CONTROL_FINOPS_RENAPO')"
+    >
+      <app-tarjeta-stadistic
+        titulo="Bolsa FinOps RENAPO"
+        [valor]="kpisAnimados.tokensDisponiblesRenapo + ' / 100'"
+        tendenciaTexto="Tokens Verificamex disponibles"
+        icono="bi-coin"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-person-vcard-fill"
+        delayAnimacion="delay-200"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'WORKERS_BULLMQ_Y_BOVEDA'"
+      (click)="cambiarEstacion('WORKERS_BULLMQ_Y_BOVEDA')"
+    >
+      <app-tarjeta-stadistic
+        titulo="Workers BullMQ (OCR/SEP)"
+        [valor]="kpisAnimados.jobsBullMqExitosos + ' Jobs OK'"
+        tendenciaTexto="Procesamiento asíncrono Redis"
+        icono="bi-cpu-fill"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-hdd-network-fill"
+        delayAnimacion="delay-300"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div class="kpi-interactive-wrapper" (click)="solicitarBarridoSha256BovedaLocal()">
+      <app-tarjeta-stadistic
+        titulo="Bóveda Local Servidor"
+        [valor]="kpisAnimados.archivosEnBovedaLocal + ' PDF/ZIP'"
+        tendenciaTexto="Modo Primario Resiliente 100%"
+        icono="bi-hdd-rack-fill"
+        claseFondoIcono="bg-green-light"
+        claseColorIcono="text-success"
+        iconoMarcaAgua="bi-shield-lock-fill"
+        delayAnimacion="delay-400"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO (2.35fr Izquierda / 1fr Derecha)        -->
+  <!-- ========================================================= -->
+  <div
+    class="main-layout"
+    [class.focus-wide-layout]="
+      estacionActiva === 'TORRE_TICKETS_SOPORTE' &&
+      modoVistaSoporte === 'CONSOLA_CHAT_VIVO' &&
+      modoEnfoqueAncho
+    "
+  >
+    <!-- COLUMNA PRINCIPAL IZQUIERDA -->
+    <div class="col-primary">
+      <!-- 1. BARRA DINÁMICA SUPERIOR TIPO CÓRTEX -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          @if (ticketActivoChat; as tkActivo) {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">{{ tkActivo.folio }}</span>
+                  <span class="chip-folio">OPERADOR: {{ tkActivo.nombreSolicitante }}</span>
+                  <span class="chip-career">PRIORIDAD: {{ tkActivo.prioridad }}</span>
+                </div>
+
+                <h3>{{ tkActivo.asunto }}</h3>
+                <p>
+                  <i class="bi bi-chat-dots-fill text-guinda"></i>
+                  Conversación activa con
+                  <strong>{{ tkActivo.nombreSolicitante }} ({{ tkActivo.rolSolicitante }})</strong>
+                  • <strong>{{ tkActivo.totalMensajes }} mensaje(s)</strong> en el hilo
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Estatus del Ticket: {{ tkActivo.estatus }}</span>
+                  <div class="right-lbl-group">
+                    @if (tkActivo.estatus !== 'RESUELTO') {
+                      <button
+                        type="button"
+                        class="btn-reset-global"
+                        (click)="cambiarEstatusTicketSeleccionado(tkActivo, 'RESUELTO', $event)"
+                      >
+                        <i class="bi bi-check2-circle text-success"></i> Marcar como Resuelto
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn-reset-global"
+                        (click)="cambiarEstatusTicketSeleccionado(tkActivo, 'ABIERTO', $event)"
+                      >
+                        <i class="bi bi-arrow-counterclockwise text-guinda"></i> Reabrir Ticket
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="emitirActaSoporteYFinopsPdf()"
+                    >
+                      <i class="bi bi-printer-fill text-guinda"></i> Acta PDF
+                    </button>
+                  </div>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="tkActivo.estatus === 'RESUELTO' ? 100 : 65"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">FINOPS VERIFICAMEX RENAPO</span>
+                  <span class="chip-folio"
+                    >Disponibles: {{ kpisAnimados.tokensDisponiblesRenapo }} /
+                    {{ bolsaContratadaRenapo }} tokens</span
+                  >
+                  <span class="chip-career">Bóveda Local Primaria: Activa</span>
+                </div>
+
+                <h3>Salud Presupuestal FinOps y Canal Directo con Estaciones</h3>
+                <p>
+                  <i class="bi bi-shield-fill-check text-success"></i>
+                  Selecciona cualquier ticket de Ventanilla o Titulación abajo para responder en
+                  tiempo real.
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Reserva disponible de tokens Verificamex RENAPO</span>
+                  <div class="right-lbl-group">
+                    <strong>{{ kpisAnimados.tokensDisponiblesRenapo }}%</strong>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="abrirModalDesbloqueoRenapo()"
+                    >
+                      <i class="bi bi-unlock-fill text-warning"></i> Liberar Candado
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="emitirActaSoporteYFinopsPdf()"
+                    >
+                      <i class="bi bi-printer-fill text-guinda"></i> Acta PDF
+                    </button>
+                  </div>
+                </div>
+
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="kpisAnimados.tokensDisponiblesRenapo"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- 2. TOOLBAR UNIFICADA EN 2 NIVELES -->
+      <div class="toolbar-section animate-slide-up delay-300">
+        <div class="toolbar-top">
+          <div class="search-box">
+            <i class="bi bi-search text-guinda"></i>
+            <input
+              type="text"
+              [placeholder]="
+                estacionActiva === 'TORRE_TICKETS_SOPORTE'
+                  ? 'Buscar ticket por folio (ej. SOP-2026-0109), operador (Francisco) o asunto...'
+                  : estacionActiva === 'CONTROL_FINOPS_RENAPO'
+                    ? 'Buscar trámite en monitoreo FinOps por matrícula, folio TIT_ o nombre...'
+                    : 'Filtrar métricas de colas asíncronas BullMQ y almacenamiento local...'
+              "
+              [(ngModel)]="terminoBusqueda"
+            />
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-ghost-pdf"
+              (click)="emitirActaSoporteYFinopsPdf()"
+              title="Emitir Acta Oficial de FinOps y Soporte en PDF (ITD-SE-FIN-001)"
+            >
+              <i class="bi bi-file-earmark-pdf-fill"></i>
+              <span>Acta FinOps PDF</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              (click)="abrirModalEmitirComunicadoGlobal()"
+            >
+              <i class="bi bi-megaphone-fill"></i>
+              <span>Emitir Comunicado</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Estación:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'TORRE_TICKETS_SOPORTE'"
+              (click)="cambiarEstacion('TORRE_TICKETS_SOPORTE')"
+            >
+              <i class="bi bi-chat-dots-fill"></i>
+              <span>1. Canal Directo y Tickets ({{ ticketsReales.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'CONTROL_FINOPS_RENAPO'"
+              (click)="cambiarEstacion('CONTROL_FINOPS_RENAPO')"
+            >
+              <i class="bi bi-coin"></i>
+              <span>2. Control FinOps RENAPO ({{ tramitesTitulacion.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'WORKERS_BULLMQ_Y_BOVEDA'"
+              (click)="cambiarEstacion('WORKERS_BULLMQ_Y_BOVEDA')"
+            >
+              <i class="bi bi-cpu-fill"></i>
+              <span>3. Orquestador BullMQ y Bóveda Local (4)</span>
+            </button>
+          </div>
+
+          <!-- Conmutador de Vista: Consola de Chat en Vivo vs Cuadrícula de Tarjetas -->
+          @if (estacionActiva === 'TORRE_TICKETS_SOPORTE') {
+            <div class="chat-toolbar-right-group">
+              @if (modoVistaSoporte === 'CONSOLA_CHAT_VIVO') {
+                <button
+                  type="button"
+                  class="btn-focus-toggle"
+                  [class.active]="modoEnfoqueAncho"
+                  (click)="toggleModoEnfoqueAncho()"
+                  [title]="
+                    modoEnfoqueAncho
+                      ? 'Mostrar columna lateral FinOps y Telemetría'
+                      : 'Expandir chat a pantalla ancha'
+                  "
+                >
+                  <i
+                    class="bi"
+                    [ngClass]="
+                      modoEnfoqueAncho ? 'bi-layout-sidebar-reverse' : 'bi-arrows-angle-expand'
+                    "
+                  ></i>
+                  <span>{{ modoEnfoqueAncho ? 'Ver Telemetría' : 'Pantalla Ancha' }}</span>
+                </button>
+              }
+
+              <div class="view-mode-pills">
+                <button
+                  type="button"
+                  class="vmp-btn"
+                  [class.active]="modoVistaSoporte === 'CONSOLA_CHAT_VIVO'"
+                  (click)="modoVistaSoporte = 'CONSOLA_CHAT_VIVO'; burbujaChatAbierta = false"
+                >
+                  <i class="bi bi-layout-sidebar-inset"></i>
+                  <span>Chat en Vivo</span>
+                </button>
+                <button
+                  type="button"
+                  class="vmp-btn"
+                  [class.active]="modoVistaSoporte === 'TARJETAS_GLASS'"
+                  (click)="modoVistaSoporte = 'TARJETAS_GLASS'; modoEnfoqueAncho = false"
+                >
+                  <i class="bi bi-grid-3x3-gap-fill"></i>
+                  <span>Tarjetas</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- ESTACIÓN 1: CANAL DIRECTO CON VENTANILLA Y TITULACIÓN     -->
+      <!-- ========================================================= -->
+      @if (estacionActiva === 'TORRE_TICKETS_SOPORTE') {
+        <article
+          class="widget-card animate-slide-up delay-400"
+          [class.re-animating-view]="animandoCambioEstacion"
+        >
+          <!-- CABECERA SIMÉTRICA A LA DE VENTANILLA (CON FILTROS TODOS / EN SEGUIMIENTO / RESUELTOS) -->
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>Tickets de Estaciones y Canal Directo con Ventanilla / Titulación</h3>
+              <p>
+                Selecciona un ticket a la izquierda para conversar en tiempo real con el operador o
+                confirmar su solución
+              </p>
+            </div>
+
+            <div class="category-pills-bar">
+              <button
+                type="button"
+                class="cpill"
+                [class.active]="filtroEstadoTicket === 'TODOS'"
+                (click)="filtroEstadoTicket = 'TODOS'"
+              >
+                Todos ({{ ticketsReales.length }})
+              </button>
+              <button
+                type="button"
+                class="cpill"
+                [class.active]="filtroEstadoTicket === 'EN_SEGUIMIENTO'"
+                (click)="filtroEstadoTicket = 'EN_SEGUIMIENTO'"
+              >
+                En Seguimiento ({{ kpisAnimados.ticketsPendientes }})
+              </button>
+              <button
+                type="button"
+                class="cpill"
+                [class.active]="filtroEstadoTicket === 'RESUELTOS'"
+                (click)="filtroEstadoTicket = 'RESUELTOS'"
+              >
+                Resueltos
+              </button>
+            </div>
+          </div>
+
+          <div class="widget-body">
+            <!-- ===================================================== -->
+            <!-- MODO 1A: CONSOLA SPLIT-VIEW DE CHAT EN TIEMPO REAL    -->
+            <!-- ===================================================== -->
+            @if (modoVistaSoporte === 'CONSOLA_CHAT_VIVO') {
+              <div
+                class="support-live-split-console"
+                [class.sidebar-collapsed]="listaTicketsColapsada && ticketActivoChat"
+              >
+                <!-- COLUMNA IZQUIERDA: LISTA DE TICKETS (EJ. SOP-2026-0109) -->
+                <div class="slc-tickets-sidebar custom-scroll">
+                  @for (tk of ticketsRealesFiltrados; track tk.idTicket) {
+                    <div
+                      class="slc-ticket-item"
+                      [class.selected]="ticketActivoChat?.idTicket === tk.idTicket"
+                      (click)="seleccionarTicketParaConversar(tk, $event, true)"
+                    >
+                      <div class="sti-top">
+                        <strong class="sti-folio">{{ tk.folio }}</strong>
+                        <span
+                          class="sti-status-badge"
+                          [ngClass]="tk.estatus === 'RESUELTO' ? 'badge-resolved' : 'badge-open'"
+                        >
+                          {{ tk.estatus }}
+                        </span>
+                      </div>
+
+                      <h4 class="sti-subject">{{ tk.asunto }}</h4>
+
+                      <div class="sti-operator-line">
+                        <i class="bi bi-person-circle"></i>
+                        <span>{{ tk.nombreSolicitante }} ({{ tk.rolSolicitante }})</span>
+                      </div>
+
+                      <div class="sti-bottom">
+                        <span class="sti-date">
+                          <i class="bi bi-clock"></i>
+                          {{ tk.fechaCreacion | date: 'dd/MM HH:mm' }}
+                        </span>
+                        <span class="sti-msg-count">
+                          <i class="bi bi-chat-text"></i>
+                          {{ tk.totalMensajes }} msg
+                        </span>
+                      </div>
+                    </div>
+                  } @empty {
+                    <div class="empty-state compact-empty">
+                      <i class="bi bi-inbox"></i>
+                      <p>Sin tickets en este filtro</p>
+                    </div>
+                  }
+                </div>
+
+                <!-- COLUMNA DERECHA: CONVERSACIÓN EN VIVO Y RESOLUCIÓN -->
+                <div class="slc-chat-workspace">
+                  @if (ticketActivoChat; as chatTk) {
+                    <!-- Cabezal de la Conversación Activa -->
+                    <header class="chat-ws-header">
+                      <div class="cwh-left-group">
+                        <button
+                          type="button"
+                          class="btn-toggle-tickets"
+                          (click)="toggleListaTickets()"
+                          [title]="
+                            listaTicketsColapsada
+                              ? 'Desplegar lista de tickets'
+                              : 'Contraer lista para ampliar chat'
+                          "
+                        >
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              listaTicketsColapsada
+                                ? 'bi-layout-sidebar-inset'
+                                : 'bi-chevron-bar-left'
+                            "
+                          ></i>
+                          <span>
+                            {{
+                              listaTicketsColapsada
+                                ? 'Tickets (' + ticketsRealesFiltrados.length + ')'
+                                : 'Contraer'
+                            }}
+                          </span>
+                        </button>
+
+                        <div class="cwh-info">
+                          <div class="cwh-meta-row">
+                            <span class="cwh-folio">{{ chatTk.folio }}</span>
+                            <span class="cwh-priority">Prioridad: {{ chatTk.prioridad }}</span>
+                            <span class="cwh-operator-pill">
+                              <i class="bi bi-person-badge-fill"></i>
+                              {{ chatTk.nombreSolicitante }} ({{ chatTk.rolSolicitante }})
+                            </span>
+                            @if (chatTk.numControlRelacionado) {
+                              <button
+                                type="button"
+                                class="cwh-exp-link"
+                                (click)="
+                                  abrirVisor360PorMatricula(chatTk.numControlRelacionado, $event)
+                                "
+                              >
+                                <i class="bi bi-folder2-open"></i>
+                                Exp. {{ chatTk.numControlRelacionado }}
+                              </button>
+                            }
+                          </div>
+                          <h3 class="cwh-title">{{ chatTk.asunto }}</h3>
+                        </div>
+                      </div>
+
+                      <div class="cwh-actions">
+                        <button
+                          type="button"
+                          class="btn-dock-bubble"
+                          (click)="acoplarChatABurbuja()"
+                          title="Minimizar esta conversación a burbuja flotante para revisar FinOps o BullMQ"
+                        >
+                          <i class="bi bi-chat-right-dots-fill"></i>
+                          <span>Burbuja</span>
+                        </button>
+                        @if (chatTk.estatus !== 'RESUELTO') {
+                          <button
+                            type="button"
+                            class="btn-mark-resolved"
+                            [disabled]="cambiandoEstatusTicket"
+                            (click)="cambiarEstatusTicketSeleccionado(chatTk, 'RESUELTO', $event)"
+                          >
+                            <i class="bi bi-check2-circle"></i>
+                            <span>Marcar como Resuelto</span>
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            class="btn-reopen-ticket"
+                            [disabled]="cambiandoEstatusTicket"
+                            (click)="cambiarEstatusTicketSeleccionado(chatTk, 'ABIERTO', $event)"
+                          >
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                            <span>Reabrir en Seguimiento</span>
+                          </button>
+                        }
+                      </div>
+                    </header>
+
+                    <!-- Área de Burbujas de Conversación -->
+                    <div class="chat-messages-viewport custom-scroll" #chatScrollContainer>
+                      @for (msg of chatTk.mensajes; track msg.idMensaje) {
+                        <!-- Mensaje Automático de la Mesa de Ingeniería SIGAH ITD -->
+                        @if (msg.esMensajeAutomatico) {
+                          <div class="chat-bubble-row system-row">
+                            <div class="bubble-card system-bubble">
+                              <div class="bubble-header">
+                                <span class="author-label">
+                                  <i class="bi bi-shield-fill-check text-gold"></i>
+                                  {{ msg.nombreAutor }}
+                                </span>
+                                <small
+                                  class="time-label"
+                                  [title]="msg.fechaEnvio | date: 'dd/MM/yyyy HH:mm:ss'"
+                                >
+                                  {{ msg.fechaEnvio | date: 'dd/MM HH:mm' }}
+                                </small>
+                              </div>
+                              <p class="bubble-text">{{ msg.contenido }}</p>
+                            </div>
+                          </div>
+                        } @else if (!msg.esAdminOSistema) {
+                          <!-- Mensaje del Operador de Ventanilla / Titulación (Izquierda) -->
+                          <div class="chat-bubble-row operator-row">
+                            <div class="operator-avatar">
+                              {{ obtenerIniciales(msg.nombreAutor) }}
+                            </div>
+                            <div class="bubble-card operator-bubble">
+                              <div class="bubble-header">
+                                <span class="author-label">
+                                  <i class="bi bi-person-fill"></i>
+                                  {{ msg.nombreAutor }}
+                                </span>
+                                <small class="time-label">{{
+                                  msg.fechaEnvio | date: 'HH:mm'
+                                }}</small>
+                              </div>
+                              <p class="bubble-text">{{ msg.contenido }}</p>
+                            </div>
+                          </div>
+                        } @else {
+                          <!-- Respuesta del Administrador del Sistema (Derecha en Guinda) -->
+                          <div class="chat-bubble-row admin-row">
+                            <div class="bubble-card admin-guinda-bubble">
+                              <div class="bubble-header">
+                                <span class="author-label">
+                                  <i class="bi bi-shield-lock-fill"></i>
+                                  {{ msg.nombreAutor }}
+                                </span>
+                                <small class="time-label">{{
+                                  msg.fechaEnvio | date: 'HH:mm'
+                                }}</small>
+                              </div>
+                              <p class="bubble-text">{{ msg.contenido }}</p>
+                            </div>
+                          </div>
+                        }
+                      }
+                    </div>
+
+                    <!-- Barra de Atajos de Respuesta Rápida para el Administrador -->
+                    <div class="admin-quick-replies-strip">
+                      <span class="qr-label">
+                        <i class="bi bi-lightning-charge-fill"></i> Respuesta rápida:
+                      </span>
+                      <div class="qr-pills-scroll">
+                        @for (atajo of respuestasRapidasAdmin; track atajo; let idx = $index) {
+                          <button
+                            type="button"
+                            class="qr-pill-btn"
+                            (click)="usarAtajoRespuestaRapida(atajo)"
+                          >
+                            {{
+                              idx === 0
+                                ? '✓ Folio liberado en custodia'
+                                : idx === 1
+                                  ? '🔑 Nuevo OTP enviado'
+                                  : idx === 2
+                                    ? '🔓 Candado RENAPO liberado'
+                                    : '🛡️ Verificado en PostgreSQL'
+                            }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+
+                    <!-- Caja de Escritura y Envío en Tiempo Real -->
+                    <footer class="chat-composer-bar">
+                      <input
+                        type="text"
+                        placeholder="Escribe una respuesta o instrucción oficial para {{
+                          chatTk.nombreSolicitante
+                        }}..."
+                        [(ngModel)]="nuevoMensajeTexto"
+                        (keyup.enter)="enviarRespuestaChatAdmin()"
+                      />
+
+                      <button
+                        type="button"
+                        class="btn-send-message"
+                        [disabled]="enviandoMensajeChat || !nuevoMensajeTexto.trim()"
+                        (click)="enviarRespuestaChatAdmin()"
+                        title="Enviar respuesta en tiempo real"
+                      >
+                        <i
+                          class="bi"
+                          [ngClass]="
+                            enviandoMensajeChat ? 'bi-arrow-repeat spin-icon' : 'bi-send-fill'
+                          "
+                        ></i>
+                      </button>
+                    </footer>
+                  } @else {
+                    <div class="empty-state">
+                      <i class="bi bi-chat-square-dots"></i>
+                      <h3>Selecciona un Ticket para Conversar</h3>
+                      <p>
+                        Haz clic en cualquier folio de la columna izquierda para abrir el canal
+                        directo con el operador.
+                      </p>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- ===================================================== -->
+            <!-- MODO 1B: VISTA EN CUADRÍCULA DE TARJETAS CON OVERLAY  -->
+            <!-- ===================================================== -->
+            @if (modoVistaSoporte === 'TARJETAS_GLASS') {
+              <div class="governance-cards-grid">
+                @for (tk of ticketsRealesFiltrados; track tk.idTicket) {
+                  <div
+                    class="gov-card-wrapper"
+                    [ngClass]="tk.estatus === 'RESUELTO' ? 'tone-green' : 'tone-gold'"
+                    (click)="abrirTicketEnConsolaDesdeTarjeta(tk, $event)"
+                  >
+                    <div class="gov-clean-card">
+                      <div class="gcard-top-bar">
+                        <span class="role-pill">
+                          <i class="bi bi-ticket-detailed-fill"></i>
+                          <strong>{{ tk.folio }}</strong>
+                        </span>
+                        <span class="time-mini-pill">{{ tk.totalMensajes }} msg</span>
+                      </div>
+
+                      <div
+                        class="fcard-emblem-circle"
+                        [ngClass]="tk.estatus === 'RESUELTO' ? 'tone-green' : 'tone-gold'"
+                      >
+                        <span>{{ obtenerIniciales(tk.nombreSolicitante) }}</span>
+                        <span class="emblem-sub-pill">{{ tk.estatus }}</span>
+                      </div>
+
+                      <div class="gcard-identity-block">
+                        <h4 class="gcard-title">{{ tk.asunto }}</h4>
+                        <span class="gcard-subtitle"
+                          >{{ tk.nombreSolicitante }} ({{ tk.rolSolicitante }})</span
+                        >
+                        <div class="gcard-meta-line">
+                          <i class="bi bi-clock"></i>
+                          <span>{{ tk.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}</span>
+                        </div>
+                      </div>
+
+                      <div class="gcard-dashed-divider"></div>
+
+                      <div class="gcard-bottom-pill">
+                        <span
+                          class="summary-chip"
+                          [ngClass]="tk.estatus === 'RESUELTO' ? 'chip-ok' : 'chip-amber'"
+                        >
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              tk.estatus === 'RESUELTO' ? 'bi-check2-all' : 'bi-chat-dots-fill'
+                            "
+                          ></i>
+                          <span>
+                            {{
+                              tk.estatus === 'RESUELTO'
+                                ? 'Ticket Resuelto'
+                                : 'Conversación Abierta con Operador'
+                            }}
+                          </span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Abrir Conversación en Tiempo Real"
+                          (click)="abrirTicketEnConsolaDesdeTarjeta(tk, $event)"
+                        >
+                          <i class="bi bi-chat-dots-fill text-guinda"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Marcar Ticket como Resuelto"
+                          (click)="cambiarEstatusTicketSeleccionado(tk, 'RESUELTO', $event)"
+                        >
+                          <i class="bi bi-check2-circle text-success"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Liberar Candado FinOps RENAPO"
+                          (click)="
+                            confirmarLiberacionRapidaRenapo(tk.numControlRelacionado || '', $event)
+                          "
+                        >
+                          <i class="bi bi-unlock-fill text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Imprimir Acta de Soporte en PDF"
+                          (click)="emitirActaSoporteYFinopsPdf(); $event.stopPropagation()"
+                        >
+                          <i class="bi bi-file-earmark-pdf-fill text-blue"></i>
+                        </button>
+                      </div>
+                      <span class="overlay-caption">
+                        {{ tk.folio }} • Clic para abrir conversación
+                      </span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </article>
+      }
+
+      <!-- ========================================================= -->
+      <!-- ESTACIÓN 2: TARJETAS DE CONTROL FINOPS RENAPO (2x2)       -->
+      <!-- ========================================================= -->
+      @if (estacionActiva === 'CONTROL_FINOPS_RENAPO') {
+        <article
+          class="widget-card animate-slide-up delay-400"
+          [class.re-animating-view]="animandoCambioEstacion"
+        >
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>Auditoría de Candados Diarios FinOps Verificamex RENAPO por Expediente</h3>
+              <p>
+                Pasa el cursor sobre cualquier tarjeta para desbloquear su consulta diaria o abrir
+                su Visor 360°
+              </p>
+            </div>
+          </div>
+
+          <div class="widget-body directory-scroll-box custom-scroll">
+            @if (tramitesFinopsFiltrados.length > 0) {
+              <div class="governance-cards-grid">
+                @for (t of tramitesFinopsFiltrados; track t.idTramite) {
+                  <div
+                    class="gov-card-wrapper"
+                    [ngClass]="tieneCandadoFinopsHoy(t) ? 'tone-gold' : 'tone-guinda'"
+                    (dblclick)="abrirModalDesbloqueoRenapo(t, $event)"
+                  >
+                    <div class="gov-clean-card">
+                      <div class="gcard-top-bar">
+                        <span class="role-pill">
+                          <i class="bi bi-upc-scan"></i>
+                          <strong>{{ t.expediente?.numControl }}</strong>
+                        </span>
+                        <span
+                          class="status-dot"
+                          [ngClass]="tieneCandadoFinopsHoy(t) ? 'dot-danger' : 'dot-ready'"
+                        >
+                        </span>
+                      </div>
+
+                      <div class="radial-avatar-container">
+                        <svg class="radial-progress-svg" viewBox="0 0 84 84">
+                          <circle class="radial-bg" cx="42" cy="42" r="37"></circle>
+                          <circle
+                            class="radial-meter"
+                            [class.meter-complete]="t.progresoPorcentaje >= 75"
+                            cx="42"
+                            cy="42"
+                            r="37"
+                            [style.stroke-dashoffset]="calcularOffsetRadial(t.progresoPorcentaje)"
+                          ></circle>
+                        </svg>
+
+                        <div class="avatar-inner-circle tone-guinda">
+                          <i class="bi bi-person-vcard-fill"></i>
+                        </div>
+
+                        <span class="radial-score-pill"> {{ t.progresoPorcentaje }}% FSM </span>
+                      </div>
+
+                      <div class="gcard-identity-block">
+                        <h4 class="gcard-title">
+                          {{ obtenerNombrePersona(t.expediente?.persona) }}
+                        </h4>
+                        <span class="gcard-subtitle"
+                          >CURP: {{ t.expediente?.persona?.curp || 'Verificada' }}</span
+                        >
+                        <div class="gcard-meta-line">
+                          <i class="bi bi-mortarboard-fill"></i>
+                          <span>{{ obtenerCarrera(t.expediente?.carrera) }}</span>
+                        </div>
+                      </div>
+
+                      <div class="gcard-dashed-divider"></div>
+
+                      <div class="gcard-bottom-pill">
+                        @if (tieneCandadoFinopsHoy(t)) {
+                          <span class="summary-chip chip-amber">
+                            <i class="bi bi-lock-fill"></i>
+                            <span>Candado FinOps 24h Activo</span>
+                          </span>
+                        } @else {
+                          <span class="summary-chip chip-ok">
+                            <i class="bi bi-unlock-fill"></i>
+                            <span>Consulta RENAPO Habilitada</span>
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Liberar Candado Diario FinOps con Confirmación"
+                          (click)="
+                            confirmarLiberacionRapidaRenapo(t.expediente?.numControl || '', $event)
+                          "
+                        >
+                          <i class="bi bi-unlock-fill text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Abrir Modal de Autorización FinOps con Justificación"
+                          (click)="abrirModalDesbloqueoRenapo(t, $event)"
+                        >
+                          <i class="bi bi-sliders text-guinda"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Inspeccionar Expediente en Visor 360°"
+                          (click)="
+                            abrirVisor360PorMatricula(t.expediente?.numControl || '', $event)
+                          "
+                        >
+                          <i class="bi bi-folder2-open text-blue"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Imprimir Acta Oficial FinOps en PDF"
+                          (click)="emitirActaSoporteYFinopsPdf(); $event.stopPropagation()"
+                        >
+                          <i class="bi bi-file-earmark-pdf-fill text-success"></i>
+                        </button>
+                      </div>
+
+                      <span class="overlay-caption">
+                        {{ t.expediente?.numControl }} • Clic para gestionar candado FinOps
+                      </span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </article>
+      }
+
+      <!-- ========================================================= -->
+      <!-- ESTACIÓN 3: TARJETAS DE WORKERS BULLMQ Y BÓVEDA LOCAL     -->
+      <!-- ========================================================= -->
+      @if (estacionActiva === 'WORKERS_BULLMQ_Y_BOVEDA') {
+        <article
+          class="widget-card animate-slide-up delay-400"
+          [class.re-animating-view]="animandoCambioEstacion"
+        >
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>Salud de Colas Asíncronas BullMQ (Redis), Caché LRU en RAM y Bóveda Local</h3>
+              <p>
+                Pasa el cursor sobre cualquier nodo para ejecutar mantenimiento preventivo con
+                confirmación
+              </p>
+            </div>
+          </div>
+
+          <div class="widget-body directory-scroll-box custom-scroll">
+            <div class="governance-cards-grid">
+              @for (nodo of nodosInfraestructura; track nodo.idNodo) {
+                <div
+                  class="gov-card-wrapper"
+                  [ngClass]="nodo.tonoColor"
+                  (click)="ejecutarAccionPrincipalNodo(nodo, $event)"
+                >
+                  <div class="gov-clean-card">
+                    <div class="gcard-top-bar">
+                      <span class="role-pill">
+                        <i class="bi bi-cpu-fill"></i>
+                        <strong>{{ nodo.codigo }}</strong>
+                      </span>
+                      <span class="status-dot dot-ready"></span>
+                    </div>
+
+                    <div class="radial-avatar-container">
+                      <svg class="radial-progress-svg" viewBox="0 0 84 84">
+                        <circle class="radial-bg" cx="42" cy="42" r="37"></circle>
+                        <circle
+                          class="radial-meter meter-complete"
+                          cx="42"
+                          cy="42"
+                          r="37"
+                          [style.stroke-dashoffset]="calcularOffsetRadial(nodo.porcentajeSalud)"
+                        ></circle>
+                      </svg>
+
+                      <div class="avatar-inner-circle" [ngClass]="nodo.tonoColor">
+                        <i class="bi" [ngClass]="nodo.icono"></i>
+                      </div>
+
+                      <span class="radial-score-pill score-ok">
+                        {{ nodo.metricaPrincipal }}
+                      </span>
+                    </div>
+
+                    <div class="gcard-identity-block">
+                      <h4 class="gcard-title">{{ nodo.titulo }}</h4>
+                      <span class="gcard-subtitle">{{ nodo.subtitulo }}</span>
+                      <div class="gcard-meta-line">
+                        <i class="bi bi-shield-check"></i>
+                        <span>{{ nodo.detalleInferior }}</span>
+                      </div>
+                    </div>
+
+                    <div class="gcard-dashed-divider"></div>
+
+                    <div class="gcard-bottom-pill">
+                      <span class="summary-chip chip-ok">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>
+                          {{
+                            nodo.estado === 'RESILIENTE_LOCAL'
+                              ? 'Bóveda Local Primaria 100% Operativa'
+                              : 'Servicio Activo y Sincronizado'
+                          }}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="glass-overlay">
+                    <div class="quick-actions-circle">
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Sincronizar y Reencolar Workers BullMQ"
+                        (click)="solicitarSincronizacionBullMq($event)"
+                      >
+                        <i class="bi bi-arrow-repeat text-blue"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Purgar Caché Zero-Trust en RAM (LRU)"
+                        (click)="solicitarPurgaCacheLru($event)"
+                      >
+                        <i class="bi bi-lightning-charge-fill text-success"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Certificar Huellas SHA-256 en Bóveda Local"
+                        (click)="solicitarBarridoSha256BovedaLocal($event)"
+                      >
+                        <i class="bi bi-fingerprint text-guinda"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Emitir Acta Técnica en PDF"
+                        (click)="emitirActaSoporteYFinopsPdf(); $event.stopPropagation()"
+                      >
+                        <i class="bi bi-file-earmark-pdf-fill text-warning"></i>
+                      </button>
+                    </div>
+
+                    <span class="overlay-caption">
+                      {{ nodo.codigo }} • Clic para ejecutar mantenimiento
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: CONTROL CENTER + ANILLO FINOPS + LOCAL   -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+      <!-- Widget 1: Control Center de Soporte y FinOps -->
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Control Center FinOps</h3>
+            <p>Mando Técnico y Presupuestal</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="abrirModalEmitirComunicadoGlobal()"
+            >
+              <i class="bi bi-megaphone-fill text-guinda"></i>
+              <span>Emitir<br />Comunicado</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-gold-light"
+              (click)="abrirModalDesbloqueoRenapo()"
+            >
+              <i class="bi bi-unlock-fill text-warning"></i>
+              <span>Liberar<br />RENAPO</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-blue-light"
+              (click)="solicitarSincronizacionBullMq()"
+            >
+              <i class="bi bi-cpu-fill text-blue"></i>
+              <span>Reencolar<br />BullMQ</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-green-light" (click)="solicitarPurgaCacheLru()">
+              <i class="bi bi-lightning-charge-fill text-success"></i>
+              <span>Purgar<br />Caché RAM</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-purple-light"
+              (click)="solicitarBarridoSha256BovedaLocal()"
+            >
+              <i class="bi bi-hdd-rack-fill text-purple"></i>
+              <span>Certificar<br />Bóveda Local</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="emitirActaSoporteYFinopsPdf()"
+            >
+              <i class="bi bi-file-earmark-pdf-fill text-guinda"></i>
+              <span>Acta PDF<br />FinOps</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Gráfica Interactiva de Anillo SVG (Bolsa FinOps 100 Tokens RENAPO) -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Bolsa FinOps RENAPO</h3>
+            <p>Cuota Verificamex (100 Tokens)</p>
+          </div>
+          <span class="badge-count">{{ kpisAnimados.tokensDisponiblesRenapo }}/100</span>
+        </div>
+
+        <div class="widget-body">
+          <div class="interactive-donut-container">
+            <div class="donut-svg-wrapper">
+              <svg viewBox="0 0 150 150" class="donut-svg">
+                <circle cx="75" cy="75" r="58" class="donut-track-bg"></circle>
+                @for (seg of segmentosDonutFinops; track seg.etiqueta) {
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r="58"
+                    class="donut-segment"
+                    [attr.stroke]="seg.colorHex"
+                    [attr.stroke-dasharray]="seg.strokeDasharray"
+                    [attr.stroke-dashoffset]="seg.strokeDashoffset"
+                    (mouseenter)="segmentoFinopsHover = seg"
+                    (mouseleave)="segmentoFinopsHover = null"
+                  ></circle>
+                }
+              </svg>
+
+              <div class="donut-center-info">
+                @if (segmentoFinopsHover; as activo) {
+                  <span class="dc-code" [style.color]="activo.colorHex">CUOTA</span>
+                  <strong class="dc-val">{{ activo.cantidad }}</strong>
+                  <small class="dc-sub">Tokens ({{ activo.porcentaje }}%)</small>
+                } @else {
+                  <span class="dc-code">SALDO</span>
+                  <strong class="dc-val">{{ kpisAnimados.tokensDisponiblesRenapo }}</strong>
+                  <small class="dc-sub">Disponibles</small>
+                }
+              </div>
+            </div>
+
+            <div class="donut-legend-list">
+              @for (seg of segmentosDonutFinops; track seg.etiqueta) {
+                <div
+                  class="dl-item-pill"
+                  [class.hovered]="segmentoFinopsHover?.etiqueta === seg.etiqueta"
+                  (mouseenter)="segmentoFinopsHover = seg"
+                  (mouseleave)="segmentoFinopsHover = null"
+                >
+                  <span class="dl-dot" [style.background]="seg.colorHex"></span>
+                  <span class="dl-name">{{ seg.etiqueta }}</span>
+                  <strong class="dl-count">{{ seg.cantidad }} ({{ seg.porcentaje }}%)</strong>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 3: Estado de Bóveda Local Primaria del Servidor -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Almacenamiento del Servidor</h3>
+            <p>Bóveda Local Primaria Activa</p>
+          </div>
+        </div>
+
+        <div class="widget-body">
+          <div class="sanitation-cta-box">
+            <div class="scb-icon">
+              <i class="bi bi-hdd-rack-fill"></i>
+            </div>
+            <div class="scb-texts">
+              <h4>Resguardo Autónomo en Servidor Local</h4>
+              <p>
+                Los contenedores PDF y paquetes criogénicos (<code>.ZIP</code> nivel 9) operan
+                directamente dentro de la bóveda local del servidor con verificación criptográfica
+                <strong>SHA-256</strong>.
+              </p>
+              <button
+                type="button"
+                class="btn-guinda w-full mt-2"
+                (click)="solicitarBarridoSha256BovedaLocal()"
+              >
+                <i class="bi bi-fingerprint"></i>
+                <span>Certificar Bóveda Local Ahora</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- BURBUJA FLOTANTE Y MINI-CHAT EN VIVO DEL ADMINISTRADOR (ESTILO MESSENGER) -->
+<!-- ========================================================================= -->
+@if (mostrarBurbujaFlotante) {
+  <div class="messenger-dock-wrapper">
+    @if (burbujaChatAbierta && ticketActivoChat; as miniTk) {
+      <section class="messenger-popup-card" role="dialog" aria-label="Chat rápido con Estaciones">
+        <header class="mpc-solid-header">
+          <div class="mpc-head-left">
+            <div class="mpc-emblem"><i class="bi bi-headset"></i></div>
+            <div class="mpc-titles">
+              <span class="mpc-kicker">
+                {{ miniTk.folio }} • {{ miniTk.nombreSolicitante }}
+              </span>
+              <h4 [title]="miniTk.asunto">{{ miniTk.asunto }}</h4>
+            </div>
+          </div>
+
+          <div class="mpc-head-actions">
+            <button
+              type="button"
+              class="mpc-icon-btn"
+              (click)="expandirBurbujaAPantallaCompleta()"
+              title="Expandir chat a pantalla completa"
+            >
+              <i class="bi bi-arrows-fullscreen"></i>
+            </button>
+            <button
+              type="button"
+              class="mpc-icon-btn"
+              (click)="toggleBurbujaFlotante()"
+              title="Minimizar burbuja (Esc)"
+            >
+              <i class="bi bi-dash-lg"></i>
+            </button>
+          </div>
+        </header>
+
+        @if (ticketsReales.length > 1) {
+          <div class="mpc-ticket-strip custom-scroll">
+            @for (tk of ticketsReales; track tk.idTicket) {
+              <button
+                type="button"
+                class="mpc-tk-chip"
+                [class.active]="miniTk.idTicket === tk.idTicket"
+                (click)="seleccionarTicketParaConversar(tk, $event, false)"
+              >
+                {{ tk.folio }}
+              </button>
+            }
+          </div>
+        }
+
+        <div #miniChatScrollContainer class="mpc-messages-body custom-scroll">
+          @for (msg of miniTk.mensajes; track msg.idMensaje) {
+            <div
+              class="mpc-msg-row"
+              [class.is-system]="msg.esMensajeAutomatico"
+              [class.is-admin]="!msg.esMensajeAutomatico && msg.esAdminOSistema"
+              [class.is-operator]="!msg.esMensajeAutomatico && !msg.esAdminOSistema"
+            >
+              <div class="mpc-bubble">
+                <div class="mpc-bubble-meta">
+                  <strong>
+                    {{
+                      msg.esMensajeAutomatico
+                        ? 'Sistema SIGAH'
+                        : msg.esAdminOSistema
+                          ? 'Tú (Admin)'
+                          : miniTk.nombreSolicitante
+                    }}
+                  </strong>
+                  <small>{{ msg.fechaEnvio | date: 'HH:mm' }}</small>
+                </div>
+                <p>{{ msg.contenido }}</p>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="mpc-quick-strip custom-scroll">
+          @for (atajo of respuestasRapidasAdmin; track atajo; let idx = $index) {
+            <button
+              type="button"
+              class="mpc-qr-chip"
+              (click)="usarAtajoRespuestaRapida(atajo)"
+            >
+              {{
+                idx === 0
+                  ? '✓ Folio liberado'
+                  : idx === 1
+                    ? '🔑 OTP enviado'
+                    : idx === 2
+                      ? '🔓 RENAPO libre'
+                      : '🛡️ Verificado'
+              }}
+            </button>
+          }
+        </div>
+
+        @if (miniTk.estatus !== 'RESUELTO') {
+          <div class="mpc-input-footer">
+            <input
+              type="text"
+              placeholder="Responder a {{ miniTk.nombreSolicitante }}..."
+              [(ngModel)]="nuevoMensajeTexto"
+              (keyup.enter)="enviarRespuestaChatAdmin()"
+              [disabled]="enviandoMensajeChat"
+            />
+            <button
+              type="button"
+              class="mpc-send-btn"
+              (click)="enviarRespuestaChatAdmin()"
+              [disabled]="!nuevoMensajeTexto.trim() || enviandoMensajeChat"
+              title="Enviar respuesta"
+            >
+              <i class="bi bi-send-fill"></i>
+            </button>
+          </div>
+        } @else {
+          <div class="mpc-resolved-foot">
+            <i class="bi bi-patch-check-fill"></i> Ticket resuelto
+          </div>
+        }
+      </section>
+    }
+
+    <button
+      type="button"
+      class="messenger-fab-bubble"
+      [class.open]="burbujaChatAbierta"
+      (click)="toggleBurbujaFlotante()"
+      [title]="burbujaChatAbierta ? 'Minimizar chat' : 'Abrir chat rápido con Ventanilla / Titulación'"
+    >
+      <span class="fab-live-dot"></span>
+      <i class="bi" [ngClass]="burbujaChatAbierta ? 'bi-x-lg' : 'bi-chat-dots-fill'"></i>
+      @if (mensajesSinLeerBurbuja > 0 && !burbujaChatAbierta) {
+        <span class="fab-unread-badge">{{ mensajesSinLeerBurbuja }}</span>
+      }
+    </button>
+  </div>
+}
+
+<!-- ========================================================= -->
+<!-- MODALES INDEPENDIENTES Y VISOR 360°                       -->
+<!-- ========================================================= -->
+<app-modal-resolucion-soporte-finops-admin
+  [isOpen]="mostrarModalSoporteFinops"
+  [modo]="modoModalActivo"
+  [ticketSeleccionado]="ticketSeleccionadoModal"
+  [tramitePreseleccionado]="tramiteSeleccionadoModal"
+  [listaTramitesActivos]="tramitesTitulacion"
+  [operadoresDisponibles]="operadoresActivos"
+  (close)="mostrarModalSoporteFinops = false"
+  (ticketResuelto)="procesarResolucionDeTicket($event)"
+  (comunicadoEmitido)="procesarComunicadoEmitido($event)"
+  (finopsActualizado)="cargarTorreDeControlYFinops()"
+>
+</app-modal-resolucion-soporte-finops-admin>
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionado360"
+  [isOpen]="mostrarDrawer360"
+  (close)="mostrarDrawer360 = false"
+>
+</app-drawer-expediente-detalle>

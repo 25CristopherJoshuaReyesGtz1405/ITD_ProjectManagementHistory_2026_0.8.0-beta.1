@@ -1,0 +1,101 @@
+/* ==========================================================================
+   CONFIGURACIÓN DE TEMAS SIGAH (Light & Dark Mode)
+   ========================================================================== */
+:root {
+  /* Modo Claro (Institucional) */
+  --bg-app: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.7);
+  --border-color: #e2e8f0;
+  --border-glass: rgba(226, 232, 240, 0.6);
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --shadow-premium: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+  
+  /* Colores Institucionales ITD */
+  --guinda-main: #5a121c;
+  --dorado-main: #C5A059;
+  --blue-accent: #2563eb;
+}
+
+body.dark-theme {
+  /* Modo Oscuro (Override) */
+  --bg-app: #020617; /* Azul marino profundo */
+  --bg-card: #0f172a;
+  --bg-glass: rgba(15, 23, 42, 0.65);
+  --border-color: #1e293b;
+  --border-glass: rgba(255, 255, 255, 0.05);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --shadow-premium: 0 10px 30px -5px rgba(0, 0, 0, 0.3);
+}
+
+/* Aplicación Global */
+* {
+  font-family: 'Roboto', sans-serif;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  transition: background-color 0.4s ease, color 0.4s ease;
+  margin: 0;
+  padding: 0;
+}
+
+/* ==========================================================================
+   FASE 4.2: DENSIDAD DE INTERFAZ (COMPACTA VS CONFORTABLE) & WCAG 2.1 AA
+   ========================================================================== */
+:root {
+  --ux-table-py: 0.78rem;
+  --ux-table-px: 0.95rem;
+  --ux-card-pad: 1.35rem;
+  --ux-grid-gap: 1.25rem;
+  --ux-font-table: 0.84rem;
+}
+
+body.densidad-compacta {
+  --ux-table-py: 0.42rem;
+  --ux-table-px: 0.68rem;
+  --ux-card-pad: 0.9rem;
+  --ux-grid-gap: 0.8rem;
+  --ux-font-table: 0.78rem;
+
+  table th,
+  table td {
+    padding-top: var(--ux-table-py) !important;
+    padding-bottom: var(--ux-table-py) !important;
+    font-size: var(--ux-font-table);
+  }
+
+  .widget-body {
+    padding: var(--ux-card-pad) !important;
+  }
+
+  .kpi-grid,
+  .governance-cards-grid {
+    gap: var(--ux-grid-gap) !important;
+  }
+}
+
+/* Contraste WCAG 2.1 AA en tema oscuro para textos secundarios */
+body.dark-theme {
+  --text-secondary: #cbd5e1;
+}
+
+/* Indicador visible de foco para navegación Zero-Mouse (teclado) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2.5px solid var(--dorado-main, #c5a059);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

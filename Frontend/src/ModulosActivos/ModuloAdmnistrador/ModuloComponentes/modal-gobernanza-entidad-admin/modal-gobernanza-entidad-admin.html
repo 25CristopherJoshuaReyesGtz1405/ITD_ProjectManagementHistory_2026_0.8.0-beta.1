@@ -1,0 +1,804 @@
+@if (isOpen) {
+  <div class="modal-backdrop" (click)="cerrarModal()">
+    <aside
+      class="modal-content executive-solid-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- ========================================================= -->
+      <!-- 1. BLOQUE SÓLIDO INSTITUCIONAL GUINDA Y ORO               -->
+      <!-- ========================================================= -->
+      <header class="solid-guinda-header">
+        <div class="header-left-group">
+          <div class="header-emblem-box">
+            <i
+              class="bi"
+              [ngClass]="{
+                'bi-person-badge-fill': modo === 'OPERADOR',
+                'bi-mortarboard-fill': modo === 'SINODAL',
+                'bi-hdd-network-fill': modo === 'CONVENIO_B2B',
+                'bi-person-vcard-fill': modo === 'SANEAMIENTO_IDENTIDAD',
+              }"
+            >
+            </i>
+          </div>
+
+          <div class="header-titles">
+            <span class="header-kicker-badge">
+              <i class="bi bi-shield-fill-check"></i>
+              <span>GOBERNANZA OPERATIVA Y FE PÚBLICA • SIGAH ITD</span>
+            </span>
+
+            <h2>
+              @switch (modo) {
+                @case ('OPERADOR') {
+                  {{
+                    operadorEditar
+                      ? 'Configurar Rol y Nivel de Confianza'
+                      : 'Alta de Operador (Enlace Automático Firebase + BD)'
+                  }}
+                }
+                @case ('SINODAL') {
+                  {{
+                    sinodalEditar
+                      ? 'Actualizar Catedrático del Padrón Sinodal'
+                      : 'Incorporar Catedrático al Catálogo de Sinodales'
+                  }}
+                }
+                @case ('CONVENIO_B2B') {
+                  {{
+                    convenioEditar
+                      ? 'Ajustar Cuota FinOps de Convenio B2B'
+                      : 'Autorizar Nuevo Convenio de Interoperabilidad B2B'
+                  }}
+                }
+                @case ('SANEAMIENTO_IDENTIDAD') {
+                  Rectificación Jurídica y Saneamiento de Identidad (RENAPO)
+                }
+                @case ('ROTAR_KEY_B2B') {
+                  Rotar Credencial x-api-key y Enviar Kit B2B - Revoca de inmediato la llave
+                  anterior en PostgreSQL y emite una nueva credencial
+                }
+              }
+            </h2>
+
+            <p>
+              @switch (modo) {
+                @case ('OPERADOR') {
+                  El sistema registra primero la cuenta en Firebase Authentication y enlaza su UID
+                  oficial con PostgreSQL
+                }
+                @case ('SINODAL') {
+                  Selecciona el grado académico en 1 clic e incorpora al docente al padrón de Acto
+                  Protocolario
+                }
+                @case ('CONVENIO_B2B') {
+                  Emite credenciales x-api-key con sellado SHA-256 y firma RSA-SHA256 para
+                  validación externa
+                }
+                @case ('SANEAMIENTO_IDENTIDAD') {
+                  Localiza primero el expediente en PostgreSQL y corrige sus datos con respaldo
+                  Antes vs. Después
+                }
+              }
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close-solid"
+          (click)="cerrarModal()"
+          [disabled]="guardando"
+          title="Cerrar ventana (Esc)"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- 2. CUERPO INTERACTIVO CON ASISTENTES DE USABILIDAD        -->
+      <!-- ========================================================= -->
+      <div class="solid-modal-body custom-scroll">
+        <!-- ===================================================== -->
+        <!-- MODO 1: GESTIÓN DE OPERADOR (FIREBASE AUTH -> BD)     -->
+        <!-- ===================================================== -->
+        @if (modo === 'OPERADOR') {
+          <!-- Si acaba de crearse el operador, muestra su Tarjeta de Credenciales Enlazadas -->
+          @if (credencialOperadorCreado; as cred) {
+            <div class="apikey-vault-reveal fade-in">
+              <div class="avr-top">
+                <span class="avr-badge">
+                  <i class="bi bi-cloud-check-fill"></i> CUENTA CREADA EN FIREBASE AUTH Y ENLAZADA
+                  EN POSTGRESQL
+                </span>
+                <h4>{{ cred.nombreCompleto }} — Rol: {{ cred.rol }}</h4>
+                <p>
+                  El usuario fue aprovisionado en Firebase Authentication con el UID oficial
+                  <code>{{ cred.uidFirebase }}</code> y ya puede iniciar sesión en SIGAH con las
+                  siguientes credenciales:
+                </p>
+              </div>
+
+              <div class="credentials-summary-grid">
+                @if (cred.correoEncolado) {
+                  <div class="mail-dispatch-strip">
+                    <i class="bi bi-send-check-fill"></i>
+                    <span
+                      >Correo de bienvenida con instrucciones de acceso despachado a
+                      <strong>{{ cred.email }}</strong
+                      >.</span
+                    >
+                  </div>
+                }
+                <div class="cred-item">
+                  <small>CORREO INSTITUCIONAL</small>
+                  <strong>{{ cred.email }}</strong>
+                </div>
+                <div class="cred-item">
+                  <small>CONTRASEÑA TEMPORAL INICIAL</small>
+                  <code>{{ cred.passwordTemporal || 'Ya existente en Firebase' }}</code>
+                </div>
+              </div>
+
+              <div class="avr-key-box">
+                <code>UID Firebase Enlazado: {{ cred.uidFirebase }}</code>
+                <button type="button" class="btn-copy-key" (click)="copiarCredencialesOperador()">
+                  <i
+                    class="bi"
+                    [ngClass]="credencialesCopiadas ? 'bi-check2-all' : 'bi-clipboard-check'"
+                  ></i>
+                  <span>{{
+                    credencialesCopiadas ? '¡Credenciales Copiadas!' : 'Copiar Ficha de Acceso'
+                  }}</span>
+                </button>
+              </div>
+            </div>
+          } @else {
+            <!-- PASO 1: SELECTOR VISUAL DE ROL RBAC (AUTO-ASIGNA EL DEPARTAMENTO) -->
+            <div class="role-selector-section">
+              <label class="clean-step-label">
+                <span class="step-pill">PASO 1</span>
+                <span>Selecciona el Rol Institucional RBAC (Autocompleta su Área) *</span>
+              </label>
+
+              <div class="interactive-roles-grid">
+                @for (r of tarjetasRolesRbac; track r.codigo) {
+                  <button
+                    type="button"
+                    class="role-card-btn"
+                    [class.selected]="formOperador.rolNombre === r.codigo"
+                    (click)="seleccionarRolTactil(r)"
+                  >
+                    <i class="bi" [ngClass]="r.icono"></i>
+                    <strong>{{ r.titulo }}</strong>
+                    <small>{{ r.subtitulo }}</small>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- PASO 2: DATOS PERSONALES, CORREO CON AUTOCOMPLETADO Y CONTRASEÑA FIREBASE -->
+            <div class="clean-fields-grid">
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-person-fill text-guinda"></i>
+                  <span>2. Nombre Completo del Operador *</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ej. Lic. María Fernanda Gómez"
+                  [ngModel]="formOperador.nombreCompleto"
+                  (ngModelChange)="alEscribirNombreOperador($event)"
+                />
+              </div>
+
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-envelope-at-fill text-guinda"></i>
+                  <span>3. Correo Oficial (Firebase Auth) *</span>
+                </label>
+                <div class="inline-input-with-chip">
+                  <input
+                    type="email"
+                    placeholder="usuario@itdurango.edu.mx"
+                    [disabled]="!!operadorEditar"
+                    [(ngModel)]="formOperador.email"
+                  />
+
+                  @if (
+                    !operadorEditar &&
+                    formOperador.email.trim().length > 1 &&
+                    !formOperador.email.includes('@')
+                  ) {
+                    <button
+                      type="button"
+                      class="chip-domain-helper"
+                      (click)="autocompletarDominioItd()"
+                    >
+                      +@itdurango.edu.mx
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-building-fill text-guinda"></i>
+                  <span>4. Área o Coordinación Asignada</span>
+                </label>
+                <input type="text" [(ngModel)]="formOperador.departamento" />
+              </div>
+
+              @if (!operadorEditar) {
+                <div class="field-card full-span">
+                  <label class="inline-toggle-label">
+                    <input type="checkbox" [(ngModel)]="formOperador.enviarCorreoBienvenida" />
+                    <span>
+                      <i class="bi bi-envelope-check-fill text-guinda"></i>
+                      <strong
+                        >Enviar credenciales iniciales automáticamente al correo
+                        institucional</strong
+                      >
+                      (vía cola asíncrona BullMQ)
+                    </span>
+                  </label>
+                </div>
+
+                <div class="field-card">
+                  <label>
+                    <i class="bi bi-key-fill text-gold"></i>
+                    <span>5. Contraseña Inicial en Firebase Auth</span>
+                  </label>
+                  <div class="inline-input-with-chip">
+                    <input
+                      [type]="mostrarPasswordTemporal ? 'text' : 'password'"
+                      [(ngModel)]="formOperador.passwordTemporal"
+                      placeholder="Contraseña inicial..."
+                    />
+                    <button
+                      type="button"
+                      class="btn-mini-icon"
+                      (click)="mostrarPasswordTemporal = !mostrarPasswordTemporal"
+                      title="Mostrar / ocultar contraseña"
+                    >
+                      <i
+                        class="bi"
+                        [ngClass]="mostrarPasswordTemporal ? 'bi-eye-slash-fill' : 'bi-eye-fill'"
+                      ></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-mini-icon"
+                      (click)="regenerarPasswordTemporal()"
+                      title="Generar nueva contraseña segura"
+                    >
+                      <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <!-- Nivel de Confianza Zero-Trust con Píldoras Rápidas -->
+              <div class="field-card" [class.full-span]="!operadorEditar">
+                <div class="label-with-presets">
+                  <label>
+                    <i class="bi bi-speedometer2 text-gold"></i>
+                    <span>Nivel de Confianza Zero-Trust ({{ formOperador.trustScore }}%)</span>
+                  </label>
+
+                  <div class="preset-chips-row">
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      [class.active]="formOperador.trustScore === 100"
+                      (click)="formOperador.trustScore = 100"
+                    >
+                      100% Óptimo
+                    </button>
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      [class.active]="formOperador.trustScore === 85"
+                      (click)="formOperador.trustScore = 85"
+                    >
+                      85% Estándar
+                    </button>
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      [class.active]="formOperador.trustScore === 60"
+                      (click)="formOperador.trustScore = 60"
+                    >
+                      60% Supervisado
+                    </button>
+                  </div>
+                </div>
+
+                <div class="trust-slider-row">
+                  <input
+                    type="range"
+                    min="10"
+                    max="100"
+                    step="5"
+                    [(ngModel)]="formOperador.trustScore"
+                  />
+                  <strong class="trust-val-pill">{{ formOperador.trustScore }}%</strong>
+                </div>
+              </div>
+            </div>
+          }
+        }
+
+        <!-- ===================================================== -->
+        <!-- MODO 2: CATÁLOGO DE SINODALES CON PÍLDORAS DE GRADO   -->
+        <!-- ===================================================== -->
+        @if (modo === 'SINODAL') {
+          <div class="role-selector-section">
+            <label class="clean-step-label">
+              <span class="step-pill">PASO 1</span>
+              <span>Selecciona el Grado Académico en 1 Clic *</span>
+            </label>
+
+            <div class="degree-pills-bar">
+              @for (g of gradosAcademicos; track g) {
+                <button
+                  type="button"
+                  class="degree-pill-btn"
+                  [class.selected]="formSinodal.gradoAcademico === g"
+                  (click)="formSinodal.gradoAcademico = g"
+                >
+                  {{ g }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="clean-fields-grid">
+            <div class="field-card full-span">
+              <label>
+                <i class="bi bi-person-vcard-fill text-guinda"></i>
+                <span>2. Nombre Completo del Catedrático Sinodal *</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. Marco Antonio Gurrola Navarro"
+                [(ngModel)]="formSinodal.nombreCompleto"
+              />
+            </div>
+
+            <div class="field-card">
+              <label>
+                <i class="bi bi-mortarboard-fill text-guinda"></i>
+                <span>3. Departamento Académico *</span>
+              </label>
+              <div class="select-wrapper">
+                <select [(ngModel)]="formSinodal.departamento">
+                  @for (dep of departamentosItd; track dep) {
+                    <option [value]="dep">{{ dep }}</option>
+                  }
+                </select>
+                <i class="bi bi-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="field-card">
+              <label>
+                <i class="bi bi-upc-scan text-gold"></i>
+                <span>4. Clave de Nómina / Empleado ITD</span>
+              </label>
+              <input type="text" [(ngModel)]="formSinodal.claveEmpleado" />
+            </div>
+          </div>
+        }
+
+        <!-- ===================================================== -->
+        <!-- MODO 3: CONVENIO B2B CON PLANTILLAS Y PÍLDORAS FINOPS -->
+        <!-- ===================================================== -->
+        @if (modo === 'CONVENIO_B2B') {
+          @if (apiKeyGeneradaUnicaVez) {
+            <div class="apikey-vault-reveal fade-in">
+              <div class="avr-top">
+                <span class="avr-badge">
+                  <i class="bi bi-key-fill"></i> CREDENCIAL ZERO-KNOWLEDGE GENERADA POR ÚNICA VEZ
+                </span>
+                <h4>{{ formConvenio.nombreEmpresa }} ({{ formConvenio.folioOficioLegal }})</h4>
+                <p>
+                  Copia y entrega esta llave <code>x-api-key</code> al enlace técnico externo. Por
+                  seguridad criptográfica, en PostgreSQL únicamente se almacenó su huella
+                  irreversible <strong>SHA-256</strong>.
+                </p>
+              </div>
+
+              <div class="avr-key-box">
+                <code>{{ apiKeyGeneradaUnicaVez }}</code>
+                <button type="button" class="btn-copy-key" (click)="copiarApiKeyUnicaVez()">
+                  <i
+                    class="bi"
+                    [ngClass]="apiKeyCopiada ? 'bi-check2-all' : 'bi-clipboard-check'"
+                  ></i>
+                  <span>{{ apiKeyCopiada ? '¡Llave Copiada!' : 'Copiar x-api-key' }}</span>
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="clean-fields-grid">
+              <div class="field-card full-span">
+                <div class="label-with-presets">
+                  <label>
+                    <i class="bi bi-bank2 text-guinda"></i>
+                    <span>1. Dependencia o Institución Externa *</span>
+                  </label>
+                  @if (!convenioEditar) {
+                    <div class="preset-chips-row">
+                      @for (inst of plantillasDependenciasB2B; track inst) {
+                        <button
+                          type="button"
+                          class="preset-chip"
+                          (click)="formConvenio.nombreEmpresa = inst"
+                        >
+                          {{ inst.split('(')[0] }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                <input
+                  type="text"
+                  [disabled]="!!convenioEditar"
+                  placeholder="Nombre oficial de la institución..."
+                  [(ngModel)]="formConvenio.nombreEmpresa"
+                />
+              </div>
+
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-file-earmark-medical-fill text-gold"></i>
+                  <span>2. Folio del Convenio Jurídico *</span>
+                </label>
+                <input
+                  type="text"
+                  [disabled]="!!convenioEditar"
+                  [(ngModel)]="formConvenio.folioOficioLegal"
+                />
+              </div>
+
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-calendar-event-fill text-guinda"></i>
+                  <span>3. Vigencia del Convenio *</span>
+                </label>
+                <input
+                  type="date"
+                  [disabled]="!!convenioEditar"
+                  [(ngModel)]="formConvenio.fechaVencimiento"
+                />
+              </div>
+
+              <div class="field-card full-span">
+                <div class="label-with-presets">
+                  <label>
+                    <i class="bi bi-speedometer text-guinda"></i>
+                    <span>4. Cuota Diaria FinOps (Peticiones / Día) *</span>
+                  </label>
+                  <div class="preset-chips-row">
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      [class.active]="formConvenio.limiteDiarioPeticiones === 500"
+                      (click)="formConvenio.limiteDiarioPeticiones = 500"
+                    >
+                      500 / día
+                    </button>
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      [class.active]="formConvenio.limiteDiarioPeticiones === 2500"
+                      (click)="formConvenio.limiteDiarioPeticiones = 2500"
+                    >
+                      2,500 / día
+                    </button>
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      [class.active]="formConvenio.limiteDiarioPeticiones === 10000"
+                      (click)="formConvenio.limiteDiarioPeticiones = 10000"
+                    >
+                      10,000 / día
+                    </button>
+                  </div>
+                  <div class="field-card">
+                      <label>
+                        <i class="bi bi-envelope-paper-fill text-guinda"></i>
+                        <span>5. Correo del Enlace Técnico (Envío de Kit B2B)</span>
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="Opcional: integraciones@dependencia.gob.mx"
+                        [(ngModel)]="formConvenio.emailEnlaceTecnico"
+                      />
+                    </div>
+
+                    <div class="field-card">
+                      <label>
+                        <i class="bi bi-person-lines-fill text-gold"></i>
+                        <span>6. Nombre del Responsable Técnico</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Opcional: Ing. Responsable TI"
+                        [(ngModel)]="formConvenio.nombreContactoTecnico"
+                      />
+                    </div>
+                </div>
+                <input
+                  type="number"
+                  min="10"
+                  max="50000"
+                  [(ngModel)]="formConvenio.limiteDiarioPeticiones"
+                />
+              </div>
+            </div>
+          }
+        }
+
+        <!-- ===================================================== -->
+        <!-- MODO 4: SANEAMIENTO JURÍDICO DE IDENTIDAD             -->
+        <!-- ===================================================== -->
+        @if (modo === 'SANEAMIENTO_IDENTIDAD') {
+          @if (!expedienteVerificado) {
+            <div class="step-search-block fade-in">
+              <label class="clean-step-label">
+                <span class="step-pill">PASO 1</span>
+                <span>Localizar Expediente en PostgreSQL antes de Rectificar su Identidad *</span>
+              </label>
+
+              <div class="clean-search-bar">
+                <i
+                  class="bi search-icon"
+                  [ngClass]="
+                    buscandoExpEnBd
+                      ? 'bi-arrow-repeat spin-icon text-guinda'
+                      : 'bi-search text-guinda'
+                  "
+                >
+                </i>
+                <input
+                  type="text"
+                  placeholder="Escribe matrícula (ej. C22040000) o nombre actual del alumno..."
+                  [ngModel]="terminoBusquedaExp"
+                  (ngModelChange)="alTeclearBusquedaExp($event)"
+                  autocomplete="off"
+                />
+              </div>
+
+              @if (sugerenciasExpedientes.length > 0) {
+                <div class="suggestions-list custom-scroll fade-in">
+                  @for (sug of sugerenciasExpedientes; track sug.idExpediente) {
+                    <div class="sug-row-card" (click)="seleccionarExpedienteParaSanear(sug)">
+                      <div class="sug-left">
+                        <span class="mat-badge">{{ sug.numControl }}</span>
+                        <div class="sug-texts">
+                          <strong>{{ obtenerNombreCompleto(sug) }}</strong>
+                          <small
+                            >CURP actual: {{ sug.persona?.curp || 'S/N' }} •
+                            {{ obtenerCarrera(sug) }}</small
+                          >
+                        </div>
+                      </div>
+                      <span class="tag-state free">
+                        <i class="bi bi-check-circle-fill"></i> Seleccionar
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (expedienteVerificado; as exp) {
+            <div class="single-verified-card fade-in">
+              <div class="svc-icon">
+                <i class="bi bi-person-vcard-fill"></i>
+              </div>
+              <div class="svc-info">
+                <div class="svc-chips">
+                  <span class="chip-mat">{{ exp.numControl }}</span>
+                  <span class="chip-curp">CURP PREVIA: {{ exp.persona?.curp }}</span>
+                </div>
+                <h4>{{ obtenerNombreCompleto(exp) }}</h4>
+                <p>{{ obtenerCarrera(exp) }}</p>
+              </div>
+              <button
+                type="button"
+                class="btn-change-student"
+                (click)="limpiarExpedienteSaneamiento()"
+              >
+                <i class="bi bi-arrow-left-right"></i>
+                <span>Cambiar</span>
+              </button>
+            </div>
+
+            <div class="clean-fields-grid">
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-fingerprint text-guinda"></i>
+                  <span>1. CURP Oficial Verificada (18 Caracteres) *</span>
+                </label>
+                <input type="text" maxlength="18" [(ngModel)]="formIdentidad.curpOficial" />
+              </div>
+
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-person-fill text-guinda"></i>
+                  <span>2. Nombre(s) Oficial(es) *</span>
+                </label>
+                <input type="text" [(ngModel)]="formIdentidad.nombre" />
+              </div>
+
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-person-check-fill text-gold"></i>
+                  <span>3. Primer Apellido Oficial *</span>
+                </label>
+                <input type="text" [(ngModel)]="formIdentidad.primerApellido" />
+              </div>
+
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-person-check text-gold"></i>
+                  <span>4. Segundo Apellido Oficial</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Dejar vacío sólo si no aplica en acta"
+                  [(ngModel)]="formIdentidad.segundoApellido"
+                />
+              </div>
+
+              <div class="field-card full-span">
+                <label>
+                  <i class="bi bi-journal-code text-guinda"></i>
+                  <span>5. Fundamento Jurídico de la Rectificación Registral *</span>
+                </label>
+                <textarea rows="2" [(ngModel)]="formIdentidad.motivoRectificacion"> </textarea>
+              </div>
+            </div>
+          }
+        }
+
+        @if (modo === 'ROTAR_KEY_B2B' && convenioEditar; as conv) {
+          @if (apiKeyGeneradaUnicaVez) {
+            <div class="apikey-vault-reveal fade-in">
+              <div class="avr-top">
+                <span class="avr-badge">
+                  <i class="bi bi-key-fill"></i> NUEVA LLAVE ROTADA (LA ANTERIOR QUEDÓ REVOCADA)
+                </span>
+                <h4>{{ conv.nombreEmpresa }} ({{ conv.folioOficioLegal }})</h4>
+                <p>
+                  Se sustituyó la huella <strong>SHA-256</strong> en PostgreSQL. Copia esta credencial o verifica el envío automático al enlace técnico.
+                </p>
+              </div>
+
+              @if (kitB2BCorreoEncolado && emailB2BNotificado) {
+                <div class="mail-dispatch-strip">
+                  <i class="bi bi-send-check-fill"></i>
+                  <span>Kit de integración con nueva llave y ejemplo cURL enviado a <strong>{{ emailB2BNotificado }}</strong>.</span>
+                </div>
+              }
+
+              <div class="avr-key-box">
+                <code>{{ apiKeyGeneradaUnicaVez }}</code>
+                <button type="button" class="btn-copy-key" (click)="copiarApiKeyUnicaVez()">
+                  <i class="bi" [ngClass]="apiKeyCopiada ? 'bi-check2-all' : 'bi-clipboard-check'"></i>
+                  <span>{{ apiKeyCopiada ? '¡Llave Copiada!' : 'Copiar Nueva x-api-key' }}</span>
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="single-verified-card">
+              <div class="svc-icon"><i class="bi bi-hdd-network-fill"></i></div>
+              <div class="svc-info">
+                <div class="svc-chips">
+                  <span class="chip-mat">{{ conv.folioOficioLegal }}</span>
+                  <span class="chip-curp">CUOTA: {{ conv.limiteDiarioPeticiones }} / DÍA</span>
+                </div>
+                <h4>{{ conv.nombreEmpresa }}</h4>
+                <p>Al confirmar, la llave anterior dejará de funcionar instantáneamente en la pasarela B2B.</p>
+              </div>
+            </div>
+
+            <div class="clean-fields-grid">
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-envelope-at-fill text-guinda"></i>
+                  <span>1. Correo del Enlace Técnico (Enviar Nueva Llave + cURL)</span>
+                </label>
+                <input
+                  type="email"
+                  placeholder="Opcional: integraciones@dependencia.gob.mx"
+                  [(ngModel)]="formRotacionB2B.emailDestino" />
+              </div>
+
+              <div class="field-card">
+                <label>
+                  <i class="bi bi-person-fill text-gold"></i>
+                  <span>2. Nombre del Contacto Técnico</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Opcional: Equipo TI"
+                  [(ngModel)]="formRotacionB2B.nombreContacto" />
+              </div>
+
+              <div class="field-card full-span">
+                <label>
+                  <i class="bi bi-journal-check text-guinda"></i>
+                  <span>3. Motivo Normativo de la Rotación (mín. 10 caracteres) *</span>
+                </label>
+                <textarea
+                  rows="2"
+                  [(ngModel)]="formRotacionB2B.motivoRotacion">
+                </textarea>
+              </div>
+            </div>
+          }
+        }
+
+        <div class="forensic-guarantee-strip">
+          <i class="bi bi-shield-fill-check"></i>
+          <span>
+            {{
+              modo === 'OPERADOR'
+                ? 'Aprovisiona automáticamente el UID en Firebase Auth, asigna Custom Claims y purga la caché LRU en RAM.'
+                : 'Operación respaldada bajo protocolo ACID e inyección en ExpedienteAuditoriaEntity.'
+            }}
+          </span>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- 3. PIE EJECUTIVO DE ACCIONES                              -->
+      <!-- ========================================================= -->
+      <footer class="solid-modal-footer">
+        <button
+          type="button"
+          class="btn-footer-cancel"
+          (click)="cerrarModal()"
+          [disabled]="guardando"
+        >
+          <i class="bi bi-x-circle"></i>
+          <span>
+            {{
+              apiKeyGeneradaUnicaVez || credencialOperadorCreado ? 'Finalizar y Cerrar' : 'Cancelar'
+            }}
+          </span>
+        </button>
+
+        @if (!apiKeyGeneradaUnicaVez && !credencialOperadorCreado) {
+          <button
+            type="button"
+            class="btn-footer-confirm"
+            [disabled]="!formularioEsValido"
+            (click)="guardarEntidadGobernanza()"
+          >
+            <i
+              class="bi"
+              [ngClass]="guardando ? 'bi-arrow-repeat spin-icon' : 'bi-check2-circle'"
+            ></i>
+            <span>
+              {{
+                guardando
+                  ? 'Aprovisionando en Firebase y BD...'
+                  : modo === 'OPERADOR' && !operadorEditar
+                    ? 'Crear en Firebase Auth y Enlazar en BD'
+                    : 'Firmar y Guardar en Base de Datos'
+              }}
+            </span>
+          </button>
+        }
+      </footer>
+    </aside>
+  </div>
+}

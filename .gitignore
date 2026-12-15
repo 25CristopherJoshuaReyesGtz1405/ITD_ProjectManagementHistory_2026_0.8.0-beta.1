@@ -1,0 +1,52 @@
+# ==============================================================================
+# SEGURIDAD Y SECRETOS (NUNCA SUBIR A GITHUB)
+# ==============================================================================
+.env
+.env.*
+!.env.example
+**/FirebaseServiceAccount.json
+**/*.pem
+**/*.key
+
+# ==============================================================================
+# DEPENDENCIAS Y COMPILADOS
+# ==============================================================================
+**/node_modules/
+**/dist/
+Frontend/.angular/
+**/.cache/
+**/coverage/
+*.tsbuildinfo
+
+# ==============================================================================
+# BÓVEDAS DOCUMENTALES Y RESPALDOS LOCALES (DATOS REALES ITD)
+# ==============================================================================
+Backend/boveda_local_itd/
+Backend/boveda_fria_itd/
+Backend/temp_uploads/
+Backend/backups/
+
+# ==============================================================================
+# LOGS, EDITORES Y SISTEMA OPERATIVO
+# ==============================================================================
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Respaldos reales de PostgreSQL y volcados comprimidos
+Backend/respaldos_postgresql/
+*.sql.gz
+*.sql.gz.sha256
+*.dump
+
+# Caché local de Firebase y carpetas de herramientas/agentes IA
+**/.firebase/
+**/.agents/
+**/.gemini/
+**/skills-lock.json
+**/.vscode/*
+!**/.vscode/extensions.json

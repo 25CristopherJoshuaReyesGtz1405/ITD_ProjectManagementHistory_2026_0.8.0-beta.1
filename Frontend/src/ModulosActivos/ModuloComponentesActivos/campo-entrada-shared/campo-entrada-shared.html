@@ -1,0 +1,31 @@
+<div class="input-wrapper">
+  @if (iconClass) {
+    <i class="icon" [ngClass]="iconClass"></i>
+  }
+
+  <input
+    [type]="inputType"
+    class="form-input"
+    [class.has-toggle]="type === 'password'"
+    [placeholder]="label"
+    [autocomplete]="autocomplete"
+    [value]="value"
+    [disabled]="isDisabled"
+    (input)="onNativeInput($event)"
+    (keyup)="verificarCapsLock($event)"
+    (keydown)="verificarCapsLock($event)"
+    (blur)="onTouched()"
+  />
+
+  @if (type === 'password') {
+    <button
+      type="button"
+      class="btn-toggle-pwd"
+      (click)="toggleVisibilidadPassword($event)"
+      [title]="mostrarPassword ? 'Ocultar clave' : 'Mostrar clave'"
+      tabindex="-1"
+    >
+      <i class="bi" [ngClass]="mostrarPassword ? 'bi-eye-slash-fill' : 'bi-eye-fill'"></i>
+    </button>
+  }
+</div>

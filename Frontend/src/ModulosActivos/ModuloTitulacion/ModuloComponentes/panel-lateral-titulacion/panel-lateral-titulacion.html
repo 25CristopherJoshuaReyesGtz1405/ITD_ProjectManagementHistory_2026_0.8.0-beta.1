@@ -1,0 +1,87 @@
+<nav class="sidebar premium-sidebar" [class.colapsado]="estaColapsado" [class.mobile-active]="isMobileOpen">
+  
+  <div class="sidebar-header">
+    <div class="header-text" [class.hidden]="estaColapsado">
+      <h2 class="school-name">Instituto Tecnológico</h2>
+      <h2 class="school-name">Durango</h2>
+    </div>
+    <div class="logo-container" routerLink="/titulacion/dashboard" title="Ir al Inicio">
+      <img
+        src="/branding/logo-itd.png"
+        alt="Escudo ITD"
+        class="logo"
+      />
+    </div>
+    <div class="header-text" [class.hidden]="estaColapsado">
+      <span class="school-subtitle">TITULACIÓN INTEGRAL</span>
+    </div>
+  </div>
+
+  <div class="nav-menu custom-scroll">
+    <span class="menu-label" [class.hidden]="estaColapsado">Menú Operativo</span>
+
+    <a routerLink="/titulacion/dashboard" routerLinkActive="active" class="nav-item" [title]="estaColapsado ? 'Tablero Principal' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-grid-fill"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Inicio</span>
+    </a>
+
+    <a routerLink="/titulacion/fiscalizacion" routerLinkActive="active" class="nav-item" [title]="estaColapsado ? 'Búsqueda Rápida' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-shield-check"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Fiscalización y Egreso</span>
+    </a>
+
+    <a routerLink="/titulacion/dictaminacion" routerLinkActive="active" class="nav-item" [title]="estaColapsado ? 'Préstamos y Retornos' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-file-earmark-medical-fill"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">No Inconveniencia</span>
+    </a>
+
+    <a routerLink="/titulacion/sinodo" routerLinkActive="active" class="nav-item" [title]="estaColapsado ? 'Escanear Documentos' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-award-fill"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Sínodo y Libro de Actas</span>
+    </a>
+
+    <span class="menu-label" [class.hidden]="estaColapsado">Modulos Transversales</span>
+
+    <a routerLink="/titulacion/expedientes" routerLinkActive="active" class="nav-item" [title]="estaColapsado ? 'Expedientes Generales' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-archive"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Padrón de Expedientes</span>
+    </a>
+
+    <a routerLink="/titulacion/prestamos" routerLinkActive="active" class="nav-item" [title]="estaColapsado ? 'Custodia y Préstamos' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-arrow-left-right"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Custodia Física (OTP)</span>
+    </a>
+
+    <a routerLink="/titulacion/digitalizacion" routerLinkActive="active" class="nav-item" [title]="estaColapsado ? 'Escáner OCR / PDF' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-upc-scan"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Digitalización OCR</span>
+    </a>
+
+    <a routerLink="/titulacion/soporte" routerLinkActive="active" class="nav-item" [title]="estaColapsado ? 'Soporte Titulación' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-headset"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Soporte Titulación</span>
+    </a>
+    
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="footer-card" [class.icon-only]="estaColapsado">
+      <i class="" [title]="estaColapsado ? 'ITD' : ''">
+        <img style="width: 70%; height: auto;" src="/branding/logo-tecnm-blanco.png" alt="Tecnm">
+</i>
+     
+    </div>
+  </div>
+
+  <button class="toggle-btn-premium" (click)="alternarSidebar()" [title]="estaColapsado ? 'Expandir menú' : 'Colapsar menú'">
+    <i class="bi" [ngClass]="estaColapsado ? 'bi-chevron-right' : 'bi-chevron-left'"></i>
+  </button>
+</nav>

@@ -1,0 +1,1169 @@
+/* ==========================================================================
+   MOTOR DE TUTORIALES INTERACTIVOS CON POLA (LA BURRITA BLANCA DEL ITD)
+   COREOGRAFÍA 60FPS • ENCUADRE PRECISO • CONFETI • MODO OSCURO WCAG 2.1 AA
+   ========================================================================== */
+$guinda: #5a121c;
+$guinda-dark: #3b070f;
+$gold: #c5a059;
+$green: #059669;
+
+$ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+$ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+:host {
+  font-family: 'Roboto', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba($guinda, 0.22) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba($guinda, 0.22);
+    border-radius: 999px;
+    transition: background 0.24s ease;
+    &:hover {
+      background: rgba($gold, 0.8);
+    }
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+/* ==========================================================================
+   1. HUB MODAL CON POLA ANFITRIONA Y TARJETAS EN CASCADA
+   ========================================================================== */
+.tour-hub-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10900;
+  background: rgba(15, 23, 42, 0.74);
+  backdrop-filter: blur(11px);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  animation: tourFadeIn 0.24s ease forwards;
+}
+
+.tour-hub-modal {
+  width: min(740px, 100%);
+  max-height: 89vh;
+  border-radius: 30px;
+  background: var(--bg-card, #ffffff);
+  border: 1.5px solid rgba($gold, 0.56);
+  box-shadow: 0 38px 84px rgba(0, 0, 0, 0.52);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: tourModalSpring 0.38s $ease-spring forwards;
+}
+
+.hub-solid-header {
+  position: relative;
+  overflow: hidden;
+  padding: 1.45rem 1.85rem;
+  background: linear-gradient(135deg, $guinda 0%, $guinda-dark 100%);
+  border-bottom: 3px solid rgba($gold, 0.68);
+  color: #ffffff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 35%,
+      rgba(253, 230, 138, 0.14) 50%,
+      transparent 65%
+    );
+    transform: translateX(-130%);
+    animation: tourSheenSweep 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .hub-head-left {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+  }
+
+  .hub-pola-stage {
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+    background: radial-gradient(
+      circle at 30% 30%,
+      rgba(255, 255, 255, 0.96),
+      rgba(254, 243, 199, 0.9)
+    );
+    border: 2.5px solid $gold;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    animation: polaFloatGentle 3.2s ease-in-out infinite;
+
+    .hub-pola-img {
+      width: 88%;
+      height: 88%;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 5px rgba(90, 18, 28, 0.25));
+    }
+  }
+
+  .hub-kicker {
+    display: block;
+    font-size: 0.64rem;
+    font-weight: 900;
+    color: #fde68a;
+    letter-spacing: 0.5px;
+    margin-bottom: 3px;
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1.26rem;
+    font-weight: 900;
+  }
+
+  .hub-pola-speech {
+    margin: 0;
+    font-size: 0.81rem;
+    opacity: 0.94;
+    font-weight: 600;
+  }
+
+  .btn-hub-close {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      transform 0.28s $ease-spring,
+      background-color 0.2s ease;
+
+    &:hover {
+      background: $gold;
+      color: $guinda-dark;
+      transform: rotate(90deg) scale(1.06);
+    }
+  }
+}
+
+.hub-progress-strip {
+  padding: 1rem 1.85rem;
+  background: var(--bg-app, #f8fafc);
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+
+  .hps-texts {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 8px;
+
+    strong {
+      font-size: 0.79rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+  }
+
+  .btn-reset-tours {
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition:
+      transform 0.22s $ease-spring,
+      border-color 0.2s ease,
+      color 0.2s ease;
+
+    &:hover {
+      border-color: $guinda;
+      color: $guinda;
+      transform: translateY(-1px);
+    }
+  }
+
+  .hps-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--border-color, #e2e8f0);
+    overflow: hidden;
+  }
+
+  .hps-fill {
+    position: relative;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, $guinda, $gold, $green);
+    transition: width 0.6s $ease-smooth;
+    overflow: hidden;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+      transform: translateX(-100%);
+      animation: tourBarShimmer 2.4s ease-in-out infinite;
+    }
+  }
+}
+
+.hub-guides-grid {
+  padding: 1.35rem 1.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.hub-guide-card {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border-radius: 22px;
+  border: 1.5px solid var(--border-color, #e2e8f0);
+  background: var(--bg-app, #f8fafc);
+  display: flex;
+  align-items: center;
+  gap: 1.05rem;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  animation: hubCardCascade 0.42s $ease-smooth forwards;
+  transition:
+    transform 0.28s $ease-spring,
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.28s ease;
+
+  &:hover {
+    transform: translateY(-3px) translateX(4px);
+    border-color: rgba($gold, 0.85);
+    background: var(--bg-card, #ffffff);
+    box-shadow: 0 14px 28px rgba(90, 18, 28, 0.11);
+
+    .hgc-pola-mini {
+      transform: scale(1.1) rotate(-4deg);
+    }
+    .play-badge {
+      background: linear-gradient(135deg, $guinda, $guinda-dark);
+      color: #fde68a;
+      transform: scale(1.12);
+    }
+  }
+
+  &:active {
+    transform: scale(0.985);
+  }
+
+  &.completed {
+    border-color: rgba($green, 0.45);
+    .hgc-mascot-badge {
+      border-color: rgba($green, 0.65);
+    }
+  }
+
+  .hgc-mascot-badge {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 17px;
+    background: var(--bg-card, #ffffff);
+    border: 1.5px solid rgba($gold, 0.55);
+    padding: 6px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+
+    .hgc-pola-mini {
+      width: 84%;
+      height: 84%;
+      object-fit: contain;
+      transition: transform 0.3s $ease-spring;
+    }
+
+    .hgc-mini-ico {
+      position: absolute;
+      right: -6px;
+      bottom: -5px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, $guinda, $guinda-dark);
+      border: 1.5px solid $gold;
+      color: #fde68a;
+      font-size: 0.66rem;
+      display: grid;
+      place-items: center;
+    }
+  }
+
+  .hgc-body {
+    flex: 1;
+    min-width: 0;
+
+    .hgc-tags {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .tag-role {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba($gold, 0.2);
+      color: $guinda;
+      font-size: 0.64rem;
+      font-weight: 900;
+    }
+
+    .tag-time {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    h4 {
+      margin: 0 0 3px;
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+  }
+
+  .play-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba($guinda, 0.1);
+    color: $guinda;
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+    transition:
+      transform 0.26s $ease-spring,
+      background 0.22s ease,
+      color 0.22s ease;
+  }
+
+  .done-badge {
+    color: $green;
+    font-size: 1.55rem;
+  }
+}
+
+.hub-footer {
+  padding: 1rem 1.85rem;
+  background: var(--bg-app, #f8fafc);
+  border-top: 1px solid var(--border-color, #e2e8f0);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  .kbd-hints {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+
+    kbd {
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      font-family: monospace;
+      font-size: 0.68rem;
+      color: var(--text-primary);
+    }
+  }
+
+  .btn-start-recommended {
+    position: relative;
+    overflow: hidden;
+    height: 44px;
+    padding: 0 1.45rem;
+    border-radius: 22px;
+    border: 1px solid rgba($gold, 0.65);
+    background: linear-gradient(135deg, $guinda, $guinda-dark);
+    color: #ffffff;
+    font-size: 0.81rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    box-shadow: 0 10px 22px rgba($guinda, 0.36);
+    transition:
+      transform 0.26s $ease-spring,
+      box-shadow 0.26s ease;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        transparent 30%,
+        rgba(253, 230, 138, 0.32) 50%,
+        transparent 70%
+      );
+      transform: translateX(-130%);
+      animation: tourSheenSweep 4.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    &:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 28px rgba($guinda, 0.48);
+    }
+
+    &:active {
+      transform: scale(0.96);
+    }
+  }
+}
+
+/* ==========================================================================
+   2. RECORRIDO EN VIVO: SPOTLIGHT CON ESQUINAS + TARJETA ENCUADRADA DE POLA
+   ========================================================================== */
+.tour-live-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10950;
+  pointer-events: auto;
+}
+
+.tour-full-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(5px);
+  animation: tourFadeIn 0.25s ease forwards;
+}
+
+.tour-spotlight-ring {
+  position: fixed;
+  border-radius: 20px;
+  border: 2px solid rgba($gold, 0.9);
+  box-shadow:
+    0 0 0 9999px rgba(15, 23, 42, 0.66),
+    0 0 0 6px rgba($gold, 0.28),
+    0 0 30px rgba($gold, 0.5);
+  pointer-events: none;
+  transition:
+    top 0.38s $ease-smooth,
+    left 0.38s $ease-smooth,
+    width 0.38s $ease-smooth,
+    height 0.38s $ease-smooth;
+  animation: spotlightRingBreath 2.3s ease-in-out infinite;
+
+  .sp-corner {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: #fde68a;
+    border-style: solid;
+
+    &.tl {
+      top: -4px;
+      left: -4px;
+      border-width: 3.5px 0 0 3.5px;
+      border-top-left-radius: 10px;
+    }
+    &.tr {
+      top: -4px;
+      right: -4px;
+      border-width: 3.5px 3.5px 0 0;
+      border-top-right-radius: 10px;
+    }
+    &.bl {
+      bottom: -4px;
+      left: -4px;
+      border-width: 0 0 3.5px 3.5px;
+      border-bottom-left-radius: 10px;
+    }
+    &.br {
+      bottom: -4px;
+      right: -4px;
+      border-width: 0 3.5px 3.5px 0;
+      border-bottom-right-radius: 10px;
+    }
+  }
+}
+
+.tour-popover-card {
+  position: fixed;
+  width: min(435px, calc(100vw - 24px));
+  border-radius: 28px;
+  background: var(--bg-card, #ffffff);
+  border: 1.5px solid rgba($gold, 0.7);
+  box-shadow: 0 30px 70px rgba(15, 23, 42, 0.48);
+  overflow: hidden;
+  transition:
+    top 0.38s $ease-smooth,
+    left 0.38s $ease-smooth;
+
+  &.step-pulse {
+    animation: stepCardBounce 0.36s $ease-spring forwards;
+  }
+
+  .tpc-progress-bar {
+    height: 5px;
+    background: var(--border-color, #e2e8f0);
+
+    .tpc-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, $guinda, $gold);
+      transition: width 0.38s $ease-smooth;
+    }
+  }
+
+  .tpc-header {
+    padding: 1.15rem 1.35rem 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .pola-live-avatar {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      margin-top: 0;
+      margin-bottom: 6px;
+      border-radius: 22px;
+      background: radial-gradient(circle at 30% 25%, #ffffff, #fef3c7);
+      border: 2.5px solid $gold;
+      box-shadow: 0 8px 20px rgba(90, 18, 28, 0.2);
+      padding: 8px 8px 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+
+      .pola-live-img {
+        width: 86%;
+        height: 86%;
+        object-fit: contain;
+        filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.16));
+      }
+
+      .pola-mood-pill {
+        position: absolute;
+        bottom: -9px;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, $guinda, $guinda-dark);
+        border: 1px solid $gold;
+        color: #fde68a;
+        font-size: 0.58rem;
+        font-weight: 900;
+        letter-spacing: 0.25px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+      }
+
+      &.mood-pola .pola-live-img {
+        animation: polaFloatGentle 3s ease-in-out infinite;
+      }
+      &.mood-bien .pola-live-img {
+        animation: polaHappyNod 2.1s ease-in-out infinite;
+      }
+      &.mood-tutorial .pola-live-img {
+        animation: polaCuriousTilt 2.5s ease-in-out infinite;
+      }
+      &.mood-asombro .pola-live-img {
+        animation: polaWowPop 1.6s $ease-spring infinite;
+      }
+      &.mood-gracias .pola-live-img {
+        animation: polaCheerBounce 1.8s $ease-spring infinite;
+      }
+    }
+
+    .tpc-meta {
+      flex: 1;
+      min-width: 0;
+
+      .tpc-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.64rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.45px;
+        color: $guinda;
+        margin-bottom: 4px;
+      }
+
+      h3 {
+        margin: 0;
+        font-size: 1.02rem;
+        font-weight: 900;
+        color: var(--text-primary);
+        line-height: 1.24;
+      }
+    }
+
+    .tpc-close-btn {
+      align-self: flex-start;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border-color);
+      background: var(--bg-app);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition:
+        transform 0.28s $ease-spring,
+        background-color 0.2s ease,
+        color 0.2s ease;
+
+      &:hover {
+        background: $guinda;
+        border-color: $guinda;
+        color: #fde68a;
+        transform: rotate(90deg);
+      }
+    }
+  }
+
+  .tpc-body {
+    padding: 0.25rem 1.35rem 1.15rem;
+
+    p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.56;
+    }
+
+    .tpc-tip-pill {
+      margin-top: 0.9rem;
+      padding: 0.7rem 0.95rem;
+      border-radius: 15px;
+      background: rgba($gold, 0.14);
+      border: 1px dashed rgba($gold, 0.7);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.42;
+      animation: hubCardCascade 0.34s $ease-smooth forwards;
+
+      i {
+        color: $guinda;
+        font-size: 0.98rem;
+        margin-top: 1px;
+        flex-shrink: 0;
+      }
+    }
+  }
+
+  .tpc-footer {
+    padding: 0.9rem 1.35rem;
+    background: var(--bg-app, #f8fafc);
+    border-top: 1px solid var(--border-color, #e2e8f0);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+
+    .tpc-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+
+      .tpc-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        border: none;
+        padding: 0;
+        background: var(--border-color, #cbd5e1);
+        cursor: pointer;
+        transition: all 0.28s $ease-spring;
+
+        &.visited {
+          background: rgba($gold, 0.78);
+        }
+        &.active {
+          width: 24px;
+          background: linear-gradient(90deg, $guinda, $gold);
+        }
+      }
+    }
+
+    .tpc-buttons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      .btn-tour-prev,
+      .btn-tour-next {
+        height: 38px;
+        padding: 0 15px;
+        border-radius: 19px;
+        font-size: 0.77rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition:
+          transform 0.25s $ease-spring,
+          box-shadow 0.24s ease;
+
+        &:hover {
+          transform: translateY(-2px);
+        }
+        &:active {
+          transform: scale(0.95);
+        }
+      }
+
+      .btn-tour-prev {
+        border: 1px solid var(--border-color);
+        background: var(--bg-card);
+        color: var(--text-primary);
+      }
+
+      .btn-tour-next {
+        border: 1px solid rgba($gold, 0.65);
+        background: linear-gradient(135deg, $guinda, $guinda-dark);
+        color: #ffffff;
+        box-shadow: 0 8px 18px rgba($guinda, 0.34);
+      }
+    }
+  }
+}
+
+/* ==========================================================================
+   3. MODAL DE CELEBRACIÓN CON POLA (GRACIAS.PNG) Y CONFETI INSTITUCIONAL
+   ========================================================================== */
+.tour-celebration-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10980;
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(10px);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  overflow: hidden;
+  animation: tourFadeIn 0.24s ease forwards;
+}
+
+.confetti-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+
+  .confetti-piece {
+    position: absolute;
+    top: -18px;
+    width: 10px;
+    height: 16px;
+    border-radius: 3px;
+    animation: confettiFall linear infinite;
+
+    &.tone-guinda {
+      background: $guinda;
+    }
+    &.tone-gold {
+      background: $gold;
+    }
+    &.tone-green {
+      background: $green;
+    }
+    &.tone-ivory {
+      background: #fef3c7;
+    }
+  }
+}
+
+.tour-celebration-card {
+  position: relative;
+  z-index: 2;
+  width: min(460px, 100%);
+  padding: 2.1rem 2rem 1.85rem;
+  border-radius: 32px;
+  background: var(--bg-card, #ffffff);
+  border: 2px solid rgba($gold, 0.78);
+  box-shadow: 0 38px 86px rgba(0, 0, 0, 0.52);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  animation: tourModalSpring 0.42s $ease-spring forwards;
+
+  .celebration-halo {
+    width: 136px;
+    height: 136px;
+    border-radius: 34px;
+    background: radial-gradient(
+      circle,
+      rgba(254, 243, 199, 0.95) 0%,
+      rgba(197, 160, 89, 0.25) 100%
+    );
+    border: 3px solid $gold;
+    padding: 14px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 16px 36px rgba(90, 18, 28, 0.26);
+    margin-bottom: 0.35rem;
+
+    .celebration-pola-img {
+      width: 88%;
+      height: 88%;
+      object-fit: contain;
+      animation: polaCheerBounce 1.7s $ease-spring infinite;
+    }
+  }
+
+  .celeb-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba($gold, 0.2);
+    color: $guinda;
+    font-size: 0.66rem;
+    font-weight: 900;
+    letter-spacing: 0.45px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 900;
+    color: var(--text-primary);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.87rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    max-width: 370px;
+  }
+
+  .celeb-actions {
+    margin-top: 0.85rem;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    .btn-celeb-hub,
+    .btn-celeb-ok {
+      height: 42px;
+      padding: 0 1.35rem;
+      border-radius: 21px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition:
+        transform 0.25s $ease-spring,
+        box-shadow 0.24s ease;
+
+      &:hover {
+        transform: translateY(-2px);
+      }
+    }
+
+    .btn-celeb-hub {
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-app);
+      color: var(--text-primary);
+    }
+
+    .btn-celeb-ok {
+      border: 1px solid rgba($gold, 0.65);
+      background: linear-gradient(135deg, $guinda, $guinda-dark);
+      color: #ffffff;
+      box-shadow: 0 10px 22px rgba($guinda, 0.36);
+    }
+  }
+}
+
+/* ==========================================================================
+   4. KEYFRAMES DE COREOGRAFÍA 60FPS (ACOTADOS AL MARCO DORADO)
+   ========================================================================== */
+@keyframes tourFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tourModalSpring {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hubCardCascade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stepCardBounce {
+  from {
+    opacity: 0.85;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tourSheenSweep {
+  0%,
+  72% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(135%);
+  }
+}
+
+@keyframes tourBarShimmer {
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes spotlightRingBreath {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 9999px rgba(15, 23, 42, 0.66),
+      0 0 0 5px rgba($gold, 0.26),
+      0 0 24px rgba($gold, 0.42);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9999px rgba(15, 23, 42, 0.66),
+      0 0 0 10px rgba($gold, 0.42),
+      0 0 34px rgba($gold, 0.68);
+  }
+}
+
+/* Animaciones expresivas de Pola (sin desbordar el marco dorado) */
+@keyframes polaFloatGentle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(-2deg);
+  }
+}
+
+@keyframes polaHappyNod {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-3px) scale(1.04) rotate(2.5deg);
+  }
+  75% {
+    transform: translateY(0) rotate(-2deg);
+  }
+}
+
+@keyframes polaCuriousTilt {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(4.5deg) translateY(-2px);
+  }
+}
+
+@keyframes polaWowPop {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+  }
+  35% {
+    transform: scale(1.07) translateY(-3px) rotate(-2deg);
+  }
+  65% {
+    transform: scale(1.03) translateY(-1px) rotate(2deg);
+  }
+}
+
+@keyframes polaCheerBounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-5px) scale(1.05) rotate(-2.5deg);
+  }
+  70% {
+    transform: translateY(-2px) scale(1.02) rotate(2.5deg);
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(105vh) rotate(520deg);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   5. MODO OSCURO WCAG 2.1 AA Y ACCESIBILIDAD
+   ========================================================================== */
+:host-context(.dark-theme) {
+  .custom-scroll {
+    scrollbar-color: rgba($gold, 0.36) transparent;
+    &::-webkit-scrollbar-thumb {
+      background: rgba($gold, 0.32);
+    }
+  }
+
+  .hub-guide-card {
+    .play-badge {
+      background: rgba($guinda, 0.4);
+      color: #fde68a;
+    }
+    .tag-role {
+      background: rgba($gold, 0.22);
+      color: #fde68a;
+    }
+    .done-badge {
+      color: #6ee7b7;
+    }
+    .hgc-mascot-badge {
+      background: rgba(255, 255, 255, 0.92);
+    }
+  }
+
+  .tour-popover-card {
+    .tpc-meta .tpc-kicker,
+    .tpc-body .tpc-tip-pill i {
+      color: #fde68a;
+    }
+  }
+
+  .tour-celebration-card .celeb-kicker {
+    background: rgba($guinda, 0.42);
+    color: #fde68a;
+  }
+
+  .hub-progress-strip .btn-reset-tours:hover {
+    border-color: $gold;
+    color: #fde68a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-hub-backdrop,
+  .tour-hub-modal,
+  .hub-solid-header::after,
+  .hub-pola-stage,
+  .hps-fill::after,
+  .hub-guide-card,
+  .btn-start-recommended::after,
+  .tour-spotlight-ring,
+  .tour-popover-card,
+  .pola-live-avatar .pola-live-img,
+  .celebration-pola-img,
+  .confetti-stage {
+    animation: none !important;
+    opacity: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .confetti-stage {
+    display: none;
+  }
+}

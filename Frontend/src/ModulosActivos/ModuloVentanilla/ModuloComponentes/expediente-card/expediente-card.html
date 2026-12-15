@@ -1,0 +1,84 @@
+<article
+  class="exp-card"
+  [class.tone-complete]="estadoVisual === 'COMPLETADO'"
+  [class.tone-phase1]="estadoVisual === 'FASE_1_HISTORICO'"
+  [class.tone-baja]="estadoVisual === 'BAJA_DEFINITIVA'">
+
+  <!-- Franja superior de identidad + conteo PDF + punto de estado -->
+  <div class="card-top">
+    <span class="matricula-chip">
+      <i class="bi bi-upc-scan"></i> {{ expediente.numControl }}
+    </span>
+
+    <div class="top-right-badges">
+      @if (totalDocumentos > 0) {
+        <span
+          class="pdf-count-chip"
+          [title]="totalDocumentos + ' documento(s) digitalizado(s) en Bóveda'">
+          <i class="bi bi-file-earmark-pdf-fill"></i>
+          <span>{{ totalDocumentos }}</span>
+        </span>
+      }
+
+      <span
+        class="status-dot"
+        [ngClass]="{
+          'bg-success': estadoVisual === 'COMPLETADO',
+          'bg-warning pulse-amber': estadoVisual === 'FASE_1_HISTORICO',
+          'bg-danger pulse-red': estadoVisual === 'BAJA_DEFINITIVA'
+        }"
+        [title]="etiquetaEstado">
+      </span>
+    </div>
+  </div>
+
+  <!-- Centro: Avatar con Iniciales y Nombre -->
+  <div class="card-center">
+    <div class="avatar-ring">
+      <div class="avatar-initials">
+        {{ iniciales }}
+      </div>
+    </div>
+    <h3 class="student-name" [title]="nombreCompleto + ' ' + apellidosCompletos">
+      {{ nombreCompleto }}
+      <span class="student-lastname">{{ apellidosCompletos }}</span>
+    </h3>
+    <p class="career-name" [title]="expediente.carrera">
+      <i class="bi bi-mortarboard-fill"></i>
+      <span>{{ expediente.carrera }}</span>
+    </p>
+  </div>
+
+  <!-- Pie: Modalidad y Etiqueta Visual Clara de 3 Estados -->
+  <div class="card-bottom">
+    <span class="meta-pill pill-modality">
+      <i
+        class="bi"
+        [ngClass]="{
+          'bi-building': (expediente.modalidad || 'PRESENCIAL') === 'PRESENCIAL',
+          'bi-laptop': expediente.modalidad === 'VIRTUAL',
+          'bi-globe-americas': expediente.modalidad === 'A DISTANCIA'
+        }">
+      </i>
+      {{ expediente.modalidad || 'PRESENCIAL' }}
+    </span>
+
+    <span
+      class="meta-pill"
+      [ngClass]="{
+        'pill-complete': estadoVisual === 'COMPLETADO',
+        'pill-phase1': estadoVisual === 'FASE_1_HISTORICO',
+        'pill-baja': estadoVisual === 'BAJA_DEFINITIVA'
+      }">
+      <i
+        class="bi"
+        [ngClass]="{
+          'bi-patch-check-fill': estadoVisual === 'COMPLETADO',
+          'bi-clock-history': estadoVisual === 'FASE_1_HISTORICO',
+          'bi-x-octagon-fill': estadoVisual === 'BAJA_DEFINITIVA'
+        }">
+      </i>
+      {{ etiquetaEstado }}
+    </span>
+  </div>
+</article>

@@ -1,0 +1,1018 @@
+<div class="dashboard-page custom-scroll">
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO DE GOBERNANZA OPERATIVA           -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+          <span>{{ today | date: "EEEE, dd 'De' MMMM" }}</span>
+        </span>
+
+        <span class="authority-seal-pill">
+          <i class="bi bi-sliders"></i>
+          <span>GOBERNANZA ZERO-TRUST • PADRÓN SINODAL • INTEROPERABILIDAD B2B</span>
+        </span>
+      </div>
+
+      <h1 class="titulo-principal">Gobernanza Operativa, Personal, Sínodo y Convenios B2B</h1>
+      <p class="subtitulo">
+        Administración de Operadores RBAC con Purga Instantánea en RAM (LRU), Catálogo Oficial de
+        Sinodales, Llaves API Zero-Knowledge y Saneamiento Registral
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi bi-shield-fill-check"></i>
+        </div>
+        <p>
+          <strong>Estado de Gobernanza Institucional:</strong> Operan
+          <span class="text-guinda font-bold"
+            >{{ kpisAnimados.operadoresActivos }} funcionario(s) activo(s)</span
+          >
+          con un
+          <span class="text-success font-bold"
+            >{{ kpisAnimados.promedioTrustScore }}% de TrustScore promedio</span
+          >,
+          <span class="text-blue font-bold"
+            >{{ kpisAnimados.sinodalesVigentes }} catedrático(s) sinodal(es)</span
+          >
+          habilitados y
+          <span class="text-warning font-bold"
+            >{{ kpisAnimados.conveniosActivos }} pasarela(s) B2B</span
+          >. Pasa el cursor sobre cualquier tarjeta inferior para desplegar sus opciones rápidas.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS                      -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'OPERADORES_ZERO_TRUST'"
+      (click)="cambiarEstacion('OPERADORES_ZERO_TRUST')"
+    >
+      <app-tarjeta-stadistic
+        titulo="Personal Zero-Trust"
+        [valor]="kpisAnimados.operadoresActivos + ' / ' + listaOperadores.length"
+        tendenciaTexto="Control RBAC y Custodia"
+        icono="bi-person-badge-fill"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-people-fill"
+        delayAnimacion="delay-100"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      (click)="solicitarPurgaGlobalCacheLru()"
+      title="Clic para purgar sesiones en memoria RAM (LruCacheService)"
+    >
+      <app-tarjeta-stadistic
+        titulo="Confianza y Caché LRU"
+        [valor]="kpisAnimados.promedioTrustScore + '%'"
+        [tendenciaTexto]="
+          (saludInfraestructura?.cacheLruRam?.sesionesVigentesCache || 1) +
+          ' sesión(es) en RAM (Purgar)'
+        "
+        icono="bi-lightning-charge-fill"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-cpu-fill"
+        delayAnimacion="delay-200"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'CATALOGO_SINODALES'"
+      (click)="cambiarEstacion('CATALOGO_SINODALES')"
+    >
+      <app-tarjeta-stadistic
+        titulo="Catálogo de Sinodales"
+        [valor]="kpisAnimados.sinodalesVigentes"
+        tendenciaTexto="Docentes para Jurado Fase 3"
+        icono="bi-mortarboard-fill"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-journal-bookmark-fill"
+        delayAnimacion="delay-300"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'CONVENIOS_B2B_API'"
+      (click)="cambiarEstacion('CONVENIOS_B2B_API')"
+    >
+      <app-tarjeta-stadistic
+        titulo="Convenios B2B (API)"
+        [valor]="kpisAnimados.conveniosActivos"
+        tendenciaTexto="Llaves SHA-256 y Firma RSA"
+        icono="bi-hdd-network-fill"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-key-fill"
+        delayAnimacion="delay-400"
+      >
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO (2.35fr Izquierda / 1fr Derecha)        -->
+  <!-- ========================================================= -->
+  <div class="main-layout">
+    <!-- COLUMNA PRINCIPAL IZQUIERDA -->
+    <div class="col-primary">
+      <!-- 1. BARRA DINÁMICA SUPERIOR TIPO CÓRTEX -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          @if (operadorEnfocadoBarra; as opActivo) {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">{{ opActivo.rol }}</span>
+                  <span class="chip-folio">{{ opActivo.email }}</span>
+                  <span class="chip-career"
+                    >Custodia Activa: {{ opActivo.carpetasEnCustodiaActual }} exp.</span
+                  >
+                </div>
+
+                <h3>{{ opActivo.nombreCompleto }}</h3>
+                <p>
+                  <i class="bi bi-shield-fill-check text-success"></i>
+                  Adscripción: <strong>{{ opActivo.departamento }}</strong> • Nivel de Confianza
+                  Zero-Trust: <strong>{{ opActivo.trustScore }}%</strong>
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Índice Individual de Confianza (TrustScore)</span>
+                  <div class="right-lbl-group">
+                    <strong>{{ opActivo.trustScore }}%</strong>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="abrirAsignacionCustodiaParaOperador(opActivo, $event)"
+                    >
+                      <i class="bi bi-key-fill text-warning"></i> Asignar OTP
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="abrirModalCrearOEditarOperador(opActivo, $event)"
+                    >
+                      <i class="bi bi-sliders text-guinda"></i> Editar Rol
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="limpiarEnfoqueBarra($event)"
+                    >
+                      Vista General
+                    </button>
+                  </div>
+                </div>
+
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="opActivo.trustScore"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">ARQUITECTURA RBAC + ZERO-TRUST</span>
+                  <span class="chip-folio"
+                    >RAM LRU:
+                    {{
+                      saludInfraestructura?.cacheLruRam?.sesionesVigentesCache || 1
+                    }}
+                    sesión(es)</span
+                  >
+                  <span class="chip-career"
+                    >TTL: {{ saludInfraestructura?.cacheLruRam?.ttlMinutos || 15 }} min</span
+                  >
+                </div>
+
+                <h3>Índice Global de Confianza Operativa y Sincronización en RAM</h3>
+                <p>
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                  Selecciona cualquier operador para inspeccionar su carga o ejecuta el
+                  <strong>Saneamiento Jurídico de Identidad</strong>.
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Salud promedio del padrón operativo</span>
+                  <div class="right-lbl-group">
+                    <strong>{{ kpisAnimados.promedioTrustScore }}%</strong>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="abrirModalSaneamientoIdentidad()"
+                    >
+                      <i class="bi bi-person-vcard-fill text-guinda"></i> Sanear Identidad
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="emitirActaGobernanzaPdf()"
+                    >
+                      <i class="bi bi-printer-fill text-guinda"></i> Acta PDF
+                    </button>
+                  </div>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="kpisAnimados.promedioTrustScore"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- 2. TOOLBAR EJECUTIVA EN 2 NIVELES -->
+      <div class="toolbar-section animate-slide-up delay-300">
+        <div class="toolbar-top">
+          <div class="search-box">
+            <i class="bi bi-search text-guinda"></i>
+            <input
+              type="text"
+              [placeholder]="
+                estacionActiva === 'OPERADORES_ZERO_TRUST'
+                  ? 'Buscar operador por nombre, correo institucional (@itdurango.edu.mx) o rol...'
+                  : estacionActiva === 'CATALOGO_SINODALES'
+                    ? 'Buscar catedrático sinodal por nombre, grado académico o departamento...'
+                    : 'Buscar convenio B2B por institución (SEP, TecNM) o folio legal...'
+              "
+              [(ngModel)]="terminoBusqueda"
+            />
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-ghost-pdf"
+              (click)="emitirActaGobernanzaPdf()"
+              title="Descargar Acta Oficial de Gobernanza en PDF (ITD-SE-GOB-001)"
+            >
+              <i class="bi bi-file-earmark-pdf-fill"></i>
+              <span>Acta Gobernanza PDF</span>
+            </button>
+
+            @if (estacionActiva === 'OPERADORES_ZERO_TRUST') {
+              <button
+                type="button"
+                class="btn-guinda shadow-btn"
+                (click)="abrirModalCrearOEditarOperador()"
+              >
+                <i class="bi bi-person-plus-fill"></i>
+                <span>Nuevo Operador</span>
+              </button>
+            } @else if (estacionActiva === 'CATALOGO_SINODALES') {
+              <button
+                type="button"
+                class="btn-guinda shadow-btn"
+                (click)="abrirModalCrearOEditarSinodal()"
+              >
+                <i class="bi bi-mortarboard-fill"></i>
+                <span>Nuevo Sinodal</span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn-guinda shadow-btn"
+                (click)="abrirModalCrearOEditarConvenio()"
+              >
+                <i class="bi bi-key-fill"></i>
+                <span>Nuevo Convenio B2B</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Dominio:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'OPERADORES_ZERO_TRUST'"
+              (click)="cambiarEstacion('OPERADORES_ZERO_TRUST')"
+            >
+              <i class="bi bi-person-badge-fill"></i>
+              <span>1. Operadores Zero-Trust ({{ listaOperadores.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'CATALOGO_SINODALES'"
+              (click)="cambiarEstacion('CATALOGO_SINODALES')"
+            >
+              <i class="bi bi-mortarboard-fill"></i>
+              <span>2. Catálogo de Sinodales ({{ listaSinodales.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'CONVENIOS_B2B_API'"
+              (click)="cambiarEstacion('CONVENIOS_B2B_API')"
+            >
+              <i class="bi bi-hdd-network-fill"></i>
+              <span>3. Convenios B2B ({{ listaConveniosB2B.length }})</span>
+            </button>
+          </div>
+
+          <!-- Sub-filtro contextual según estación -->
+          @if (estacionActiva === 'OPERADORES_ZERO_TRUST') {
+            <div class="sort-select-mini">
+              <i class="bi bi-funnel-fill"></i>
+              <select [(ngModel)]="filtroRolOperador">
+                <option value="TODOS">Todos los roles</option>
+                <option value="ADMIN">Rol: ADMIN</option>
+                <option value="JEFATURA">Rol: JEFATURA</option>
+                <option value="TITULACION">Rol: TITULACION</option>
+                <option value="VENTANILLA">Rol: VENTANILLA</option>
+                <option value="SERVICIO_SOCIAL">Rol: SERVICIO_SOCIAL</option>
+              </select>
+            </div>
+          }
+
+          @if (estacionActiva === 'CATALOGO_SINODALES') {
+            <div class="sort-select-mini">
+              <i class="bi bi-check2-circle"></i>
+              <select [(ngModel)]="filtroEstatusSinodal">
+                <option value="TODOS">Todos los sinodales</option>
+                <option value="ACTIVOS">Sólo vigentes</option>
+                <option value="INACTIVOS">Inactivos</option>
+              </select>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- 3. LIENZO DE TARJETAS CON ANILLO RADIAL SVG Y GLASS HOVER -->
+      <!-- ========================================================= -->
+      <article
+        class="widget-card animate-slide-up delay-400"
+        [class.re-animating-view]="animandoCambioVista"
+      >
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>
+              @switch (estacionActiva) {
+                @case ('OPERADORES_ZERO_TRUST') {
+                  Padrón de Operadores Institucionales, Nivel de Confianza (TrustScore) y Carga de
+                  Custodia
+                }
+                @case ('CATALOGO_SINODALES') {
+                  Catálogo Maestro de Catedráticos Sinodales del Instituto Tecnológico de Durango
+                }
+                @case ('CONVENIOS_B2B_API') {
+                  Pasarela de Convenios de Interoperabilidad Externa B2B (SHA-256 / RSA-SHA256)
+                }
+              }
+            </h3>
+            <p>
+              Pasa el cursor sobre cualquier tarjeta para desplegar su menú de cristal con 4
+              acciones directas
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-icon-soft"
+            (click)="cargarEcosistemaGobernanza()"
+            title="Sincronizar con PostgreSQL"
+          >
+            <i class="bi bi-arrow-clockwise" [class.spin-icon]="cargandoDatos"></i>
+          </button>
+        </div>
+
+        <div class="widget-body directory-scroll-box custom-scroll">
+          <!-- ===================================================== -->
+          <!-- ESTACIÓN 1: TARJETAS DE OPERADORES CON ANILLO RADIAL  -->
+          <!-- ===================================================== -->
+          @if (estacionActiva === 'OPERADORES_ZERO_TRUST') {
+            @if (operadoresFiltrados.length > 0) {
+              <div class="governance-cards-grid">
+                @for (op of operadoresFiltrados; track op.idUsuario) {
+                  <div
+                    class="gov-card-wrapper"
+                    [ngClass]="obtenerClaseColorRol(op.rol)"
+                    [class.inactive-card]="!op.activo"
+                    (click)="enfocarOperadorEnBarra(op, $event)"
+                    (dblclick)="abrirModalCrearOEditarOperador(op, $event)"
+                  >
+                    <div class="gov-clean-card">
+                      <!-- Fila Superior: Rol y Semáforo de Cuenta -->
+                      <div class="gcard-top-bar">
+                        <span class="role-pill">
+                          <i class="bi bi-shield-lock-fill"></i>
+                          <strong>{{ op.rol }}</strong>
+                        </span>
+
+                        <span
+                          class="status-dot"
+                          [ngClass]="op.activo ? 'dot-ready' : 'dot-danger'"
+                          [title]="op.activo ? 'Cuenta activa' : 'Cuenta suspendida'"
+                        >
+                        </span>
+                      </div>
+
+                      <!-- AVATAR CON ANILLO RADIAL SVG ANIMADO DE TRUSTSCORE (0% A 100%) -->
+                      <div class="radial-avatar-container">
+                        <svg class="radial-progress-svg" viewBox="0 0 84 84">
+                          <circle class="radial-bg" cx="42" cy="42" r="37"></circle>
+                          <circle
+                            class="radial-meter"
+                            [class.meter-complete]="op.trustScore >= 90 && op.activo"
+                            cx="42"
+                            cy="42"
+                            r="37"
+                            [style.stroke-dashoffset]="
+                              calcularOffsetRadialTrustScore(op.trustScore)
+                            "
+                          ></circle>
+                        </svg>
+
+                        <div class="avatar-inner-circle" [ngClass]="obtenerClaseColorRol(op.rol)">
+                          <span>{{ obtenerInicialesTexto(op.nombreCompleto) }}</span>
+                        </div>
+
+                        <span class="radial-score-pill" [class.score-ok]="op.trustScore >= 90">
+                          Trust {{ op.trustScore }}%
+                        </span>
+                      </div>
+
+                      <!-- Identidad, Correo y Departamento -->
+                      <div class="gcard-identity-block">
+                        <h4 class="gcard-title">{{ op.nombreCompleto }}</h4>
+                        <span class="gcard-subtitle" [title]="op.email">{{ op.email }}</span>
+                        <div class="gcard-meta-line">
+                          <i class="bi bi-building-fill"></i>
+                          <span>{{ op.departamento }}</span>
+                        </div>
+                      </div>
+
+                      <div class="gcard-dashed-divider"></div>
+
+                      <!-- Píldora Inferior de Custodia Física -->
+                      <div class="gcard-bottom-pill">
+                        @if (op.activo) {
+                          <span
+                            class="summary-chip"
+                            [ngClass]="op.carpetasEnCustodiaActual > 0 ? 'chip-amber' : 'chip-ok'"
+                          >
+                            <i
+                              class="bi"
+                              [ngClass]="
+                                op.carpetasEnCustodiaActual > 0
+                                  ? 'bi-folder-symlink-fill'
+                                  : 'bi-check2-circle'
+                              "
+                            ></i>
+                            <span>
+                              {{
+                                op.carpetasEnCustodiaActual > 0
+                                  ? op.carpetasEnCustodiaActual + ' carpeta(s) en custodia'
+                                  : 'Sin carpetas retenidas'
+                              }}
+                            </span>
+                          </span>
+                        } @else {
+                          <span class="summary-chip chip-danger">
+                            <i class="bi bi-slash-circle-fill"></i>
+                            <span>Acceso Revocado (Baja Lógica)</span>
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    <!-- OVERLAY DE CRISTAL CON 4 OPCIONES CIRCULARES (2x2) -->
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Editar Rol RBAC, Departamento o TrustScore"
+                          (click)="abrirModalCrearOEditarOperador(op, $event)"
+                        >
+                          <i class="bi bi-sliders text-guinda"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Asignar Expediente Físico con No Repudio OTP"
+                          (click)="abrirAsignacionCustodiaParaOperador(op, $event)"
+                        >
+                          <i class="bi bi-key-fill text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Purgar Sesión de la Caché LRU en RAM"
+                          (click)="solicitarPurgaGlobalCacheLru(); $event.stopPropagation()"
+                        >
+                          <i class="bi bi-lightning-charge-fill text-blue"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          [title]="
+                            op.activo
+                              ? 'Suspender / Revocar Acceso Operativo'
+                              : 'Reactivar Acceso Operativo'
+                          "
+                          (click)="confirmarCambioEstatusOperador(op, $event)"
+                        >
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              op.activo
+                                ? 'bi-person-x-fill text-red'
+                                : 'bi-person-check-fill text-success'
+                            "
+                          >
+                          </i>
+                        </button>
+                      </div>
+
+                      <span class="overlay-caption">
+                        {{ op.rol }} • Doble clic para configurar privilegios
+                      </span>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">
+                <i class="bi bi-people"></i>
+                <h3>Sin Operadores en este Filtro</h3>
+                <p>No se encontraron cuentas operativas que coincidan con la búsqueda actual.</p>
+              </div>
+            }
+          }
+
+          <!-- ===================================================== -->
+          <!-- ESTACIÓN 2: CATÁLOGO DE SINODALES EN TARJETAS         -->
+          <!-- ===================================================== -->
+          @if (estacionActiva === 'CATALOGO_SINODALES') {
+            @if (sinodalesFiltrados.length > 0) {
+              <div class="governance-cards-grid">
+                @for (sin of sinodalesFiltrados; track sin.idSinodal) {
+                  <div
+                    class="gov-card-wrapper tone-blue"
+                    [class.inactive-card]="!sin.activo"
+                    (dblclick)="abrirModalCrearOEditarSinodal(sin, $event)"
+                  >
+                    <div class="gov-clean-card">
+                      <div class="gcard-top-bar">
+                        <span class="role-pill">
+                          <i class="bi bi-mortarboard-fill"></i>
+                          <strong>{{ sin.claveEmpleado || 'SINODAL ITD' }}</strong>
+                        </span>
+                        <span
+                          class="status-dot"
+                          [ngClass]="sin.activo ? 'dot-ready' : 'dot-danger'"
+                        >
+                        </span>
+                      </div>
+
+                      <div class="fcard-emblem-circle tone-blue">
+                        <span>{{ sin.gradoAcademico }}</span>
+                        <span class="emblem-sub-pill">JURADO</span>
+                      </div>
+
+                      <div class="gcard-identity-block">
+                        <h4 class="gcard-title">
+                          {{ sin.gradoAcademico }} {{ sin.nombreCompleto }}
+                        </h4>
+                        <span class="gcard-subtitle">{{ sin.departamento }}</span>
+                        <div class="gcard-meta-line">
+                          <i class="bi bi-journal-bookmark-fill"></i>
+                          <span>Habilitado para Acto Protocolario (006-03)</span>
+                        </div>
+                      </div>
+
+                      <div class="gcard-dashed-divider"></div>
+
+                      <div class="gcard-bottom-pill">
+                        <span
+                          class="summary-chip"
+                          [ngClass]="sin.activo ? 'chip-ok' : 'chip-danger'"
+                        >
+                          <i
+                            class="bi"
+                            [ngClass]="sin.activo ? 'bi-patch-check-fill' : 'bi-slash-circle'"
+                          ></i>
+                          <span>{{
+                            sin.activo ? 'Vigente en Catálogo Oficial' : 'Inactivo Temporalmente'
+                          }}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- OVERLAY DE CRISTAL (2x2) -->
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Editar Grado Académico, Nombre o Adscripción"
+                          (click)="abrirModalCrearOEditarSinodal(sin, $event)"
+                        >
+                          <i class="bi bi-pencil-square text-guinda"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          [title]="
+                            sin.activo ? 'Inhabilitar Temporalmente' : 'Reactivar en el Padrón'
+                          "
+                          (click)="confirmarToggleVigenciaSinodal(sin, $event)"
+                        >
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              sin.activo ? 'bi-toggle-on text-success' : 'bi-toggle-off text-red'
+                            "
+                          >
+                          </i>
+                        </button>
+                      </div>
+
+                      <span class="overlay-caption">
+                        {{ sin.departamento }} • Clic para editar
+                      </span>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">
+                <i class="bi bi-mortarboard"></i>
+                <h3>Sin Catedráticos en este Filtro</h3>
+                <p>
+                  Usa el botón "Nuevo Sinodal" para incorporar docentes al padrón oficial del ITD.
+                </p>
+              </div>
+            }
+          }
+
+          <!-- ===================================================== -->
+          <!-- ESTACIÓN 3: CONVENIOS B2B EN TARJETAS CON OVERLAY     -->
+          <!-- ===================================================== -->
+          @if (estacionActiva === 'CONVENIOS_B2B_API') {
+            @if (conveniosFiltrados.length > 0) {
+              <div class="governance-cards-grid">
+                @for (conv of conveniosFiltrados; track conv.idConvenio) {
+                  <div
+                    class="gov-card-wrapper tone-gold"
+                    [class.inactive-card]="!conv.activo"
+                    (dblclick)="abrirModalCrearOEditarConvenio(conv, $event)"
+                  >
+                    <div class="gov-clean-card">
+                      <div class="gcard-top-bar">
+                        <span class="role-pill">
+                          <i class="bi bi-key-fill"></i>
+                          <strong>{{ conv.folioOficioLegal }}</strong>
+                        </span>
+                        <span
+                          class="status-dot"
+                          [ngClass]="conv.activo ? 'dot-ready' : 'dot-danger'"
+                        >
+                        </span>
+                      </div>
+
+                      <div class="fcard-emblem-circle tone-gold">
+                        <i class="bi bi-hdd-network-fill"></i>
+                        <span class="emblem-sub-pill">RSA/SHA</span>
+                      </div>
+
+                      <div class="gcard-identity-block">
+                        <h4 class="gcard-title">{{ conv.nombreEmpresa }}</h4>
+                        <span class="gcard-subtitle">
+                          Cuota FinOps: {{ conv.limiteDiarioPeticiones | number }} peticiones / día
+                        </span>
+                        <div class="gcard-meta-line">
+                          <i class="bi bi-calendar-check-fill"></i>
+                          <span>Vence: {{ conv.fechaVencimiento | date: 'dd/MM/yyyy' }}</span>
+                        </div>
+                      </div>
+
+                      <div class="gcard-dashed-divider"></div>
+
+                      <div class="gcard-bottom-pill">
+                        @if (conv.activo) {
+                          <span class="summary-chip chip-ok">
+                            <i class="bi bi-shield-fill-check"></i>
+                            <span>Pasarela B2B Activa (SHA-256)</span>
+                          </span>
+                        } @else {
+                          <span class="summary-chip chip-danger">
+                            <i class="bi bi-lock-fill"></i>
+                            <span>{{ conv.motivoBloqueo || 'Llave API Suspendida' }}</span>
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    <!-- OVERLAY DE CRISTAL (2x2) -->
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Ajustar Cuota Diaria FinOps de Peticiones"
+                          (click)="abrirModalCrearOEditarConvenio(conv, $event)"
+                        >
+                          <i class="bi bi-sliders text-guinda"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Rotar x-api-key y Enviar Kit de Integración por Correo"
+                          (click)="abrirModalRotarKeyB2B(conv, $event)"
+                        >
+                          <i class="bi bi-key-fill text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Copiar Hash SHA-256 de Auditoría"
+                          (click)="copiarHashConvenio(conv, $event)"
+                        >
+                          <i class="bi bi-fingerprint text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          [title]="
+                            conv.activo ? 'Suspender Llave API' : 'Reactivar y Desbloquear Convenio'
+                          "
+                          (click)="confirmarToggleConvenioB2B(conv, $event)"
+                        >
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              conv.activo ? 'bi-lock-fill text-red' : 'bi-unlock-fill text-success'
+                            "
+                          >
+                          </i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Emitir Acta Oficial de Gobernanza en PDF"
+                          (click)="emitirActaGobernanzaPdf(); $event.stopPropagation()"
+                        >
+                          <i class="bi bi-file-earmark-pdf-fill text-blue"></i>
+                        </button>
+                      </div>
+
+                      <span class="overlay-caption">
+                        {{ conv.folioOficioLegal }} • Cuota: {{ conv.limiteDiarioPeticiones }}/día
+                      </span>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">
+                <i class="bi bi-hdd-network"></i>
+                <h3>Sin Convenios B2B Registrados</h3>
+                <p>
+                  Haz clic en "Nuevo Convenio B2B" para generar una credencial x-api-key con firma
+                  RSA-SHA256.
+                </p>
+              </div>
+            }
+          }
+        </div>
+      </article>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: CONTROL CENTER + ANILLO RBAC + IDENTIDAD -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+      <!-- Widget 1: Control Center de Gobernanza -->
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Control Center</h3>
+            <p>Gobierno de Identidad y Accesos</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="abrirModalCrearOEditarOperador()"
+            >
+              <i class="bi bi-person-plus-fill text-guinda"></i>
+              <span>Alta de<br />Operador</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-blue-light"
+              (click)="abrirModalCrearOEditarSinodal()"
+            >
+              <i class="bi bi-mortarboard-fill text-blue"></i>
+              <span>Nuevo<br />Sinodal</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-gold-light"
+              (click)="abrirModalCrearOEditarConvenio()"
+            >
+              <i class="bi bi-key-fill text-warning"></i>
+              <span>Emitir<br />API B2B</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-purple-light"
+              (click)="abrirModalSaneamientoIdentidad()"
+            >
+              <i class="bi bi-person-vcard-fill text-purple"></i>
+              <span>Sanear<br />Identidad</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-green-light"
+              (click)="solicitarPurgaGlobalCacheLru()"
+            >
+              <i class="bi bi-lightning-charge-fill text-success"></i>
+              <span>Purgar<br />Caché RAM</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="emitirActaGobernanzaPdf()"
+            >
+              <i class="bi bi-file-earmark-pdf-fill text-guinda"></i>
+              <span>Acta PDF<br />Oficial</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Gráfica Interactiva de Anillo SVG (Distribución de Roles RBAC) -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Distribución de Roles RBAC</h3>
+            <p>Estructura Zero-Trust en PostgreSQL</p>
+          </div>
+          <span class="badge-count">{{ listaOperadores.length }}</span>
+        </div>
+
+        <div class="widget-body">
+          <div class="interactive-donut-container">
+            <div class="donut-svg-wrapper">
+              <svg viewBox="0 0 150 150" class="donut-svg">
+                <circle cx="75" cy="75" r="58" class="donut-track-bg"></circle>
+                @for (seg of segmentosDonutRoles; track seg.rol) {
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r="58"
+                    class="donut-segment"
+                    [attr.stroke]="seg.colorHex"
+                    [attr.stroke-dasharray]="seg.strokeDasharray"
+                    [attr.stroke-dashoffset]="seg.strokeDashoffset"
+                    (mouseenter)="segmentoRolHover = seg"
+                    (mouseleave)="segmentoRolHover = null"
+                  ></circle>
+                }
+              </svg>
+
+              <div class="donut-center-info">
+                @if (segmentoRolHover; as activo) {
+                  <span class="dc-code" [style.color]="activo.colorHex">{{ activo.rol }}</span>
+                  <strong class="dc-val">{{ activo.porcentaje }}%</strong>
+                  <small class="dc-sub">{{ activo.total }} op.</small>
+                } @else {
+                  <span class="dc-code">TRUST</span>
+                  <strong class="dc-val">{{ kpisAnimados.promedioTrustScore }}%</strong>
+                  <small class="dc-sub">Promedio</small>
+                }
+              </div>
+            </div>
+
+            <div class="donut-legend-list">
+              @for (seg of segmentosDonutRoles; track seg.rol) {
+                <div
+                  class="dl-item-pill"
+                  [class.hovered]="segmentoRolHover?.rol === seg.rol"
+                  (mouseenter)="segmentoRolHover = seg"
+                  (mouseleave)="segmentoRolHover = null"
+                  (click)="estacionActiva = 'OPERADORES_ZERO_TRUST'; filtroRolOperador = seg.rol"
+                >
+                  <span class="dl-dot" [style.background]="seg.colorHex"></span>
+                  <span class="dl-name">Rol: {{ seg.rol }}</span>
+                  <strong class="dl-count">{{ seg.total }} ({{ seg.porcentaje }}%)</strong>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 3: Estación Rápida de Saneamiento Registral -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Saneamiento Registral</h3>
+            <p>Rectificación de CURP y apellidos N/A</p>
+          </div>
+        </div>
+
+        <div class="widget-body">
+          <div class="sanitation-cta-box">
+            <div class="scb-icon">
+              <i class="bi bi-person-Check-fill"></i>
+            </div>
+            <div class="scb-texts">
+              <h4>Homologación Jurídica de Identidad</h4>
+              <p>
+                Corrige expedientes históricos migrados con apellidos en <code>N/A</code> o juicios
+                de rectificación de CURP ante RENAPO conservando el rastro forense.
+              </p>
+              <button
+                type="button"
+                class="btn-guinda w-full mt-2"
+                (click)="abrirModalSaneamientoIdentidad()"
+              >
+                <i class="bi bi-search"></i>
+                <span>Buscar Expediente y Rectificar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODALES INDEPENDIENTES Y DESACOPLADOS                     -->
+<!-- ========================================================= -->
+<app-modal-gobernanza-entidad-admin
+  [isOpen]="mostrarModalGobernanza"
+  [modo]="modoModalGobernanza"
+  [operadorEditar]="operadorSeleccionadoModal"
+  [sinodalEditar]="sinodalSeleccionadoModal"
+  [convenioEditar]="convenioSeleccionadoModal"
+  (close)="mostrarModalGobernanza = false"
+  (operacionCompletada)="cargarEcosistemaGobernanza()"
+>
+</app-modal-gobernanza-entidad-admin>
+
+<app-modal-asignar-custodia-admin
+  [isOpen]="mostrarModalAsignarCustodia"
+  [operadoresDisponibles]="listaOperadores"
+  [prestamosActivosGlobal]="prestamosGlobales"
+  [operadorPreseleccionado]="operadorCustodiaModal"
+  (close)="mostrarModalAsignarCustodia = false"
+  (custodiaAsignada)="cargarEcosistemaGobernanza()"
+>
+</app-modal-asignar-custodia-admin>

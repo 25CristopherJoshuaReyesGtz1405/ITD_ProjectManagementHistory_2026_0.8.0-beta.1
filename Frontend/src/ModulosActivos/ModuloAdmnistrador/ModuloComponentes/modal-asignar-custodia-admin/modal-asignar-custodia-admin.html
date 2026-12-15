@@ -1,0 +1,244 @@
+@if (isOpen) {
+  <div class="modal-backdrop" (click)="cerrarModal()">
+    <aside
+      class="modal-content executive-solid-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()">
+
+      <!-- ========================================================= -->
+      <!-- 1. BLOQUE SÓLIDO INSTITUCIONAL GUINDA Y ORO (CONSISTENTE) -->
+      <!-- ========================================================= -->
+      <header class="solid-guinda-header">
+        <div class="header-left-group">
+          <div class="header-titles">
+            <span class="header-kicker-badge">
+              <i class="bi bi-shield-lock-fill"></i>
+              <span>ADUANA FÍSICA • FIRMA DE NO REPUDIO OTP</span>
+            </span>
+            <h2>Asignar Expediente Físico a Operador</h2>
+            <p>Verifica la carpeta en la plataforma y envía el código OTP de 6 dígitos directo a la campana del operador</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close-solid"
+          (click)="cerrarModal()"
+          [disabled]="enviandoAsignacion"
+          title="Cerrar ventana (Esc)">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- 2. CUERPO DESAHOGADO (CERO CAJAS ANIDADAS NI SCROLL EXTRA)-->
+      <!-- ========================================================= -->
+      <div class="solid-modal-body custom-scroll">
+
+        <!-- PASO 1: BUSCADOR (SOLO SE MUESTRA SI AÚN NO SE HA ELEGIDO EL EXPEDIENTE) -->
+        @if (!expedienteVerificado) {
+          <div class="step-search-block fade-in">
+            <label class="clean-step-label">
+              <span class="step-pill">PASO 1</span>
+              <span>Localizar y Verificar Expediente en la plataforma (Matrícula o Apellidos) *</span>
+            </label>
+
+            <div class="clean-search-bar">
+              <i
+                class="bi search-icon"
+                [ngClass]="buscandoEnBd ? 'bi-arrow-repeat spin-icon text-guinda' : 'bi-search text-guinda'">
+              </i>
+
+              <input
+                type="text"
+                placeholder="Escribe la matrícula (ej. 22040123) o nombre del estudiante..."
+                [ngModel]="terminoBusquedaExp"
+                (ngModelChange)="alTeclearBusqueda($event)"
+                (keyup.enter)="ejecutarBusquedaManual()"
+                autocomplete="off" />
+
+              <button
+                type="button"
+                class="btn-search-inside"
+                [disabled]="buscandoEnBd || terminoBusquedaExp.trim().length < 2"
+                (click)="ejecutarBusquedaManual()">
+                <i class="bi bi-database-check"></i>
+                <span>Buscar en BD</span>
+              </button>
+            </div>
+
+            <!-- Sugerencias de PostgreSQL -->
+            @if (sugerenciasExpedientes.length > 0) {
+              <div class="suggestions-list custom-scroll fade-in">
+                @for (sug of sugerenciasExpedientes; track sug.idExpediente) {
+                  <div class="sug-row-card" (click)="seleccionarExpedienteDeBd(sug)">
+                    <div class="sug-left">
+                      <span class="mat-badge">{{ sug.numControl }}</span>
+                      <div class="sug-texts">
+                        <strong>{{ obtenerNombreCompleto(sug) }}</strong>
+                        <small>{{ obtenerCarrera(sug) }}</small>
+                      </div>
+                    </div>
+
+                    @if (obtenerPrestamoActivoDeSugerencia(sug); as prestamoActivo) {
+                      <span class="tag-state busy">
+                        <i class="bi bi-lock-fill"></i> En Custodia ({{ prestamoActivo.folio }})
+                      </span>
+                    } @else {
+                      <span class="tag-state free">
+                        <i class="bi bi-check-circle-fill"></i> Disponible en Bóveda
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            @if (busquedaEjecutada && !buscandoEnBd && sugerenciasExpedientes.length === 0 && terminoBusquedaExp.trim().length >= 3) {
+              <div class="inline-alert-danger fade-in">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+                <span>No existe ningún expediente registrado bajo <strong>"{{ terminoBusquedaExp }}"</strong> en PostgreSQL.</span>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- PASO 1 COMPLETADO: TARJETA ÚNICA DEL EXPEDIENTE VERIFICADO (CON BOTÓN CAMBIAR INTEGRADO) -->
+        @if (expedienteVerificado; as exp) {
+          <div
+            class="single-verified-card fade-in"
+            [class.is-conflict]="prestamoConflictoDetectado">
+            <div class="svc-icon">
+              <i class="bi" [ngClass]="prestamoConflictoDetectado ? 'bi-shield-exclamation' : 'bi-folder-check'"></i>
+            </div>
+
+            <div class="svc-info">
+              <div class="svc-chips">
+                <span class="chip-mat">{{ exp.numControl }}</span>
+                <span class="chip-curp" *ngIf="exp.persona?.curp">{{ exp.persona?.curp }}</span>
+                @if (!prestamoConflictoDetectado) {
+                  <span class="chip-status ok">
+                    <i class="bi bi-patch-check-fill"></i> ÍNTEGRO EN BÓVEDA
+                  </span>
+                } @else {
+                  <span class="chip-status conflict">
+                    <i class="bi bi-lock-fill"></i> OCUPADO ({{ prestamoConflictoDetectado.folio }})
+                  </span>
+                }
+              </div>
+
+              <h4>{{ obtenerNombreCompleto(exp) }}</h4>
+              <p>
+                {{ obtenerCarrera(exp) }} • Topografía:
+                <strong>{{ exp.ubicacion?.edificio || 'Archivo Central ITD' }} ({{ exp.ubicacion?.caja || 'C-RECEPCION' }})</strong>
+              </p>
+
+              @if (prestamoConflictoDetectado) {
+                <small class="conflict-msg">
+                  En custodia de <strong>{{ prestamoConflictoDetectado.usuarioSolicitante?.nombreCompleto || 'Operador' }}</strong>. Usa "Liberar / Relevo" en el tablero para reasignarlo.
+                </small>
+              }
+            </div>
+
+            <button
+              type="button"
+              class="btn-change-student"
+              (click)="limpiarExpedienteSeleccionado()"
+              title="Seleccionar otro expediente">
+              <i class="bi bi-arrow-left-right"></i>
+              <span>Cambiar</span>
+            </button>
+          </div>
+        }
+
+        <!-- PASOS 2, 3 Y 4: SELECTORES CON ESPACIADO AMPLIO (SIN TRUNCAR CON LA FLECHA) -->
+        <div class="clean-fields-grid">
+          <div class="field-card">
+            <label>
+              <i class="bi bi-person-badge-fill text-guinda"></i>
+              <span>2. Operador que Recibirá el OTP *</span>
+            </label>
+            <div class="select-wrapper">
+              <select [(ngModel)]="formAsignacion.idUsuarioOperadorDestino">
+                @for (op of operadoresDisponibles; track op.idUsuario) {
+                  <option [value]="op.idUsuario">
+                    {{ op.nombreCompleto }} ({{ op.rol }}) — {{ op.carpetasEnCustodiaActual }} exp.
+                  </option>
+                }
+              </select>
+              <i class="bi bi-chevron-down select-arrow"></i>
+            </div>
+          </div>
+
+          <div class="field-card">
+            <label>
+              <i class="bi bi-journal-bookmark-fill text-gold"></i>
+              <span>3. Motivo Normativo de Salida</span>
+            </label>
+            <div class="select-wrapper">
+              <select [(ngModel)]="formAsignacion.idMotivo">
+                <option [ngValue]="5">Auditoría de Jefatura / Cotejo Oficial</option>
+                <option [ngValue]="1">Consulta Urgente en Ventanilla</option>
+                <option [ngValue]="2">Trámite de Titulación Integral</option>
+                <option [ngValue]="4">Digitalización / Escaneo Forense</option>
+              </select>
+              <i class="bi bi-chevron-down select-arrow"></i>
+            </div>
+          </div>
+
+          <div class="field-card full-span">
+            <label>
+              <i class="bi bi-chat-left-quote-fill text-guinda"></i>
+              <span>4. Instrucción Oficial de Jefatura</span>
+            </label>
+            <textarea
+              rows="2"
+              [(ngModel)]="formAsignacion.observacionesJefatura"
+              placeholder="Escribe la instrucción que verá el operador junto al código OTP...">
+            </textarea>
+          </div>
+        </div>
+
+        <!-- Cintillo de Garantía Forense -->
+        <div class="forensic-guarantee-strip">
+          <i class="bi bi-shield-fill-check"></i>
+          <span>Genera firma Bcrypt OTP con vigencia de 24 horas y registro inmutable en Caja Negra.</span>
+        </div>
+
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- 3. PIE EJECUTIVO DE ACCIONES                              -->
+      <!-- ========================================================= -->
+      <footer class="solid-modal-footer">
+        <button
+          type="button"
+          class="btn-footer-cancel"
+          (click)="cerrarModal()"
+          [disabled]="enviandoAsignacion">
+          <i class="bi bi-x-circle"></i>
+          <span>Cancelar</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-footer-confirm"
+          [disabled]="!formularioListoParaEmitir"
+          (click)="confirmarYEnviarOtp()">
+          <i class="bi" [ngClass]="enviandoAsignacion ? 'bi-arrow-repeat spin-icon' : 'bi-send-check-fill'"></i>
+          <span>
+            {{
+              enviandoAsignacion
+                ? 'Emitiendo Firma OTP...'
+                : expedienteVerificado
+                  ? 'Emitir Préstamo (' + expedienteVerificado.numControl + ') y Enviar OTP'
+                  : 'Selecciona primero un expediente'
+            }}
+          </span>
+        </button>
+      </footer>
+
+    </aside>
+  </div>
+}

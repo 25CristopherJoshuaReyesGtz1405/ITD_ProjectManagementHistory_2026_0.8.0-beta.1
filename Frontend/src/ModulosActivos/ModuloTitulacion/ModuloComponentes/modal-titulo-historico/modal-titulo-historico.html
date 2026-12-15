@@ -1,0 +1,206 @@
+<div class="hist-backdrop" *ngIf="isOpen" (click)="cerrar()">
+  <aside class="hist-modal-card" (click)="$event.stopPropagation()">
+
+    <!-- CABECERA -->
+    <header class="hm-header">
+      <div>
+        <span class="hm-pill">
+          <i class="bi bi-database-fill-check"></i> VINCULACIÓN DIRECTA EN BASE DE DATOS • LIBRO DE ACTAS
+        </span>
+        <h2>Asentar Título Entregado y Cédula Profesional</h2>
+        <p>Busca el Número de Control en la base de datos para asociar el título y la cédula directamente a su trámite</p>
+      </div>
+      <button type="button" class="btn-close-hm" (click)="cerrar()" [disabled]="guardando">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </header>
+
+    <div class="hm-body custom-scroll">
+
+      <!-- ========================================================= -->
+      <!-- PASO 1: BUSCADOR INTELIGENTE EN POSTGRESQL POR MATRÍCULA  -->
+      <!-- ========================================================= -->
+      <div class="db-lookup-section">
+        <label class="section-kicker">
+          1. LOCALIZAR NÚMERO DE CONTROL EN BASE DE DATOS (EXPEDIENTES Y TRÁMITES)
+        </label>
+
+        <div class="lookup-search-box" [class.linked]="expedienteVinculadoBd || tramiteVinculadoBd">
+          <i
+            class="bi"
+            [ngClass]="
+              buscandoEnBd
+                ? 'bi-arrow-repeat spin-icon text-guinda'
+                : expedienteVinculadoBd || tramiteVinculadoBd
+                  ? 'bi-patch-check-fill text-success'
+                  : 'bi-search text-guinda'
+            ">
+          </i>
+
+          <input
+            type="text"
+            placeholder="Escribe el Número de Control (ej. 22040123) o nombre del egresado..."
+            [ngModel]="formHistorico.numControl"
+            (ngModelChange)="alEscribirNumeroControl($event)"
+            (keyup.enter)="buscarMatriculaInmediato()"
+            autocomplete="off" />
+
+          <button
+            type="button"
+            class="btn-lookup-now"
+            (click)="buscarMatriculaInmediato()"
+            [disabled]="buscandoEnBd || formHistorico.numControl.trim().length < 2">
+            <i class="bi bi-database-check"></i>
+            <span>Buscar en BD</span>
+          </button>
+        </div>
+
+        <!-- Lista desplegable de coincidencias encontradas en PostgreSQL -->
+        @if (coincidenciasSugeridas.length > 0 && !tramiteVinculadoBd && !expedienteVinculadoBd) {
+          <div class="db-suggestions-list fade-in">
+            <div
+              class="db-sug-row"
+              *ngFor="let sug of coincidenciasSugeridas"
+              (click)="vincularRegistroEncontrado(sug)">
+              <div class="sug-left">
+                <span class="mat-badge">{{ sug.numControl }}</span>
+                <div class="sug-texts">
+                  <strong>{{ sug.nombreCompleto }}</strong>
+                  <small>{{ sug.carrera }}</small>
+                </div>
+              </div>
+
+              @if (sug.tramite) {
+                <span class="tag-status tag-tramite">
+                  <i class="bi bi-diagram-3-fill"></i> Trámite Activo ({{ sug.tramite.folio }})
+                </span>
+              } @else {
+                <span class="tag-status tag-expediente">
+                  <i class="bi bi-folder-check"></i> Expediente en Acervo
+                </span>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- TARJETA DE EXPEDIENTE / TRÁMITE ASOCIADO EN POSTGRESQL -->
+        @if (tramiteVinculadoBd || expedienteVinculadoBd) {
+          <div class="linked-record-banner fade-in">
+            <div class="lr-icon">
+              <i class="bi bi-shield-fill-check"></i>
+            </div>
+
+            <div class="lr-info">
+              <div class="lr-top-chips">
+                <span class="chip-db-ok">
+                  {{
+                    tramiteVinculadoBd
+                      ? 'ASOCIADO A TRÁMITE DE TITULACIÓN: ' + tramiteVinculadoBd.folio
+                      : 'ASOCIADO A EXPEDIENTE EN BD: ' + formHistorico.numControl
+                  }}
+                </span>
+                <span class="chip-curp" *ngIf="formHistorico.curp">CURP: {{ formHistorico.curp }}</span>
+              </div>
+              <h4>{{ formHistorico.numControl }} — {{ formHistorico.nombreEgresado }}</h4>
+              <small>{{ formHistorico.carrera }}</small>
+            </div>
+
+            <button
+              type="button"
+              class="btn-unlink"
+              (click)="desvincularExpediente()"
+              title="Cambiar matrícula">
+              <i class="bi bi-arrow-left-right"></i>
+              <span>Cambiar</span>
+            </button>
+          </div>
+        } @else if (busquedaRealizada && !buscandoEnBd && formHistorico.numControl.trim().length >= 4) {
+          <div class="unlinked-notice fade-in">
+            <i class="bi bi-info-circle-fill"></i>
+            <span>
+              La matrícula <strong>{{ formHistorico.numControl }}</strong> aún no tiene trámite previo; al guardar se creará y asentará directamente al 100%.
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- PASO 2: DATOS DEL LIBRO DE ACTAS, FOLIO Y CÉDULA SEP      -->
+      <!-- ========================================================= -->
+      <div class="hm-grid mt-3">
+        <div class="hm-field">
+          <label>Nombre Completo del Egresado</label>
+          <input
+            type="text"
+            placeholder="Autocompletado desde la BD..."
+            [(ngModel)]="formHistorico.nombreEgresado" />
+        </div>
+
+        <div class="hm-field">
+          <label>Programa Educativo (Carrera)</label>
+          <select [(ngModel)]="formHistorico.carrera">
+            <option *ngFor="let c of carreras" [value]="c.nombre">{{ c.clave }} — {{ c.nombre }}</option>
+          </select>
+        </div>
+
+        <div class="hm-field">
+          <label><i class="bi bi-award-fill text-guinda"></i> Folio Oficial del Título *</label>
+          <input
+            type="text"
+            placeholder="Ej. TIT-ITD-2026-0123"
+            [(ngModel)]="formHistorico.folioTitulo" />
+        </div>
+
+        <div class="hm-field">
+          <label><i class="bi bi-patch-check-fill text-success"></i> Número de Cédula Profesional SEP *</label>
+          <input
+            type="text"
+            placeholder="8 dígitos oficiales SEP..."
+            [(ngModel)]="formHistorico.cedulaProfesional" />
+        </div>
+
+        <div class="hm-field">
+          <label><i class="bi bi-journal-bookmark-fill text-warning"></i> Libro de Actas</label>
+          <input
+            type="text"
+            placeholder="Ej. L-2026-IV o L-HIST-ITD"
+            [(ngModel)]="formHistorico.libroNumero" />
+        </div>
+
+        <div class="hm-field">
+          <label><i class="bi bi-file-earmark-ruled"></i> Foja / Número de Acta</label>
+          <input
+            type="text"
+            placeholder="Ej. FJ-0123"
+            [(ngModel)]="formHistorico.fojaNumero" />
+        </div>
+      </div>
+
+    </div>
+
+    <!-- PIE DEL MODAL -->
+    <footer class="hm-footer">
+      <button type="button" class="btn-ghost" (click)="cerrar()" [disabled]="guardando">
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn-finish-green"
+        [disabled]="!formularioValido || guardando"
+        (click)="registrarTituloEntregado()">
+        <i class="bi" [ngClass]="guardando ? 'bi-arrow-repeat spin-icon' : 'bi-award-fill'"></i>
+        <span>
+          {{
+            guardando
+              ? 'Asociando y Asentando en PostgreSQL...'
+              : tramiteVinculadoBd
+                ? 'Asociar a su Trámite y Concluir al 100%'
+                : 'Vincular Expediente y Asentar Título (100%)'
+          }}
+        </span>
+      </button>
+    </footer>
+
+  </aside>
+</div>

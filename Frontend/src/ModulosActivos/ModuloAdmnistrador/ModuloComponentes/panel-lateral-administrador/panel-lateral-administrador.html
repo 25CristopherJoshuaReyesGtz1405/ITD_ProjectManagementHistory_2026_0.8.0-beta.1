@@ -1,0 +1,137 @@
+<nav
+  class="sidebar premium-sidebar"
+  [class.colapsado]="estaColapsado"
+  [class.mobile-active]="isMobileOpen">
+
+  <!-- 1. ENCABEZADO Y ESCUDO CENTRAL (HOMOLOGADO CON TITULACIÓN) -->
+  <div class="sidebar-header">
+    <div class="header-text" [class.hidden]="estaColapsado">
+      <h2 class="school-name">Instituto Tecnológico</h2>
+      <h2 class="school-name">Durango</h2>
+    </div>
+
+    <div class="logo-container" routerLink="/admin/dashboard" title="Ir al Inicio">
+      <img
+        src="/branding/logo-itd.png"
+        alt="Escudo ITD"
+        class="logo" />
+    </div>
+
+    <div class="header-text" [class.hidden]="estaColapsado">
+      <span class="school-subtitle">ADMINISTRACIÓN GENERAL</span>
+    </div>
+  </div>
+
+  <!-- 2. MENÚ OPERATIVO Y TRANSVERSAL CON TRANSICIÓN FLUIDA -->
+  <div class="nav-menu custom-scroll">
+    <span class="menu-label" [class.hidden]="estaColapsado">Gobernanza y Fe Pública</span>
+
+    <a
+      routerLink="/admin/dashboard"
+      routerLinkActive="active"
+      class="nav-item"
+      (click)="handleLinkClick()"
+      [title]="estaColapsado ? 'Centro de Mando 360°' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-grid-fill"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Inicio</span>
+    </a>
+
+    <a
+      routerLink="/admin/auditoria-boveda"
+      routerLinkActive="active"
+      class="nav-item"
+      (click)="handleLinkClick()"
+      [title]="estaColapsado ? 'Bóveda SHA-256 y Frío' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-shield-lock-fill"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Bóveda SHA-256 y Frío</span>
+    </a>
+
+    <a
+      routerLink="/admin/gobernanza-operativa"
+      routerLinkActive="active"
+      class="nav-item"
+      (click)="handleLinkClick()"
+      [title]="estaColapsado ? 'Personal, Sínodo y B2B' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-sliders"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Personal, Sínodo y B2B</span>
+    </a>
+
+    <a
+      routerLink="/admin/torre-soporte-finops"
+      routerLinkActive="active"
+      class="nav-item"
+      (click)="handleLinkClick()"
+      [title]="estaColapsado ? 'Soporte WS y FinOps' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-headset"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Soporte WS y FinOps</span>
+      <span class="nav-live-pill" *ngIf="ticketsPendientesCount > 0 && !estaColapsado">
+        {{ ticketsPendientesCount }}
+      </span>
+    </a>
+
+    <span class="menu-label" style="margin-top: 0.85rem;" [class.hidden]="estaColapsado">
+      Módulos Transversales
+    </span>
+
+    <a
+      routerLink="/admin/expedientes"
+      routerLinkActive="active"
+      class="nav-item"
+      (click)="handleLinkClick()"
+      [title]="estaColapsado ? 'Padrón de Expedientes' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-archive"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Padrón de Expedientes</span>
+    </a>
+
+    <a
+      routerLink="/admin/prestamos"
+      routerLinkActive="active"
+      class="nav-item"
+      (click)="handleLinkClick()"
+      [title]="estaColapsado ? 'Custodia Física (OTP)' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-arrow-left-right"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Custodia Física (OTP)</span>
+      <span class="nav-live-pill pill-amber" *ngIf="alertasSlaCount > 0 && !estaColapsado">
+        {{ alertasSlaCount }}
+      </span>
+    </a>
+
+    <a
+      routerLink="/admin/digitalizacion"
+      routerLinkActive="active"
+      class="nav-item"
+      (click)="handleLinkClick()"
+      [title]="estaColapsado ? 'Digitalización OCR' : ''">
+      <div class="active-indicator"></div>
+      <div class="icon-box"><i class="bi bi-upc-scan"></i></div>
+      <span class="link-text" [class.hidden]="estaColapsado">Digitalización OCR</span>
+    </a>
+  </div>
+
+  <!-- 3. PIE CON ESCUDO BLANCO OFICIAL DEL TECNM -->
+  <div class="sidebar-footer">
+    <div class="footer-card" [class.icon-only]="estaColapsado">
+      <i [title]="estaColapsado ? 'TecNM / ITD' : ''">
+        <img
+          style="width: 70%; height: auto;"
+          src="/branding/logo-tecnm-blanco.png"
+          alt="TecNM" />
+      </i>
+    </div>
+  </div>
+
+  <!-- 4. BOTÓN COLAPSADOR FLOTANTE (MULTI-BEZEL LATÓN PULIDO) -->
+  <button
+    type="button"
+    class="toggle-btn-premium"
+    (click)="alternarSidebar()"
+    [title]="estaColapsado ? 'Expandir menú' : 'Colapsar menú'">
+    <i class="bi" [ngClass]="estaColapsado ? 'bi-chevron-right' : 'bi-chevron-left'"></i>
+  </button>
+</nav>

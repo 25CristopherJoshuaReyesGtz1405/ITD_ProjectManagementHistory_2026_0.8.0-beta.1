@@ -1,0 +1,1053 @@
+<div class="dashboard-page custom-scroll">
+
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO DE BÓVEDA Y FORENSE               -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+          <span>{{ today | date: "EEEE, dd 'De' MMMM" }}</span>
+        </span>
+
+        <span class="authority-seal-pill">
+          <i class="bi bi-shield-lock-fill"></i>
+          <span>BÓVEDA CRIPTOGRÁFICA SHA-256 • CÁMARA DE CRIOGENIA (.ZIP) • OCR PROFUNDO</span>
+        </span>
+      </div>
+
+      <h1 class="titulo-principal">
+        Auditoría Forense, Sellado SHA-256 y Bóveda Fría
+      </h1>
+      <p class="subtitulo">
+        Certificación de Inmutabilidad Documental, Compresión Transaccional ZLIB-9, Respaldo Híbrido 3-2-1 y Emisión de Actas Oficiales en PDF
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi bi-fingerprint"></i>
+        </div>
+        <p>
+          <strong>Estado de la Bóveda Institucional:</strong> Se resguardan
+          <span class="text-guinda font-bold">{{ kpisAnimados.totalPdfsBoveda }} documento(s) digitalizado(s)</span>
+          con un <span class="text-success font-bold">{{ kpisAnimados.porcentajeSha256 }}% de integridad SHA-256</span> y
+          <span class="text-blue font-bold">{{ kpisAnimados.expedientesEnFrioZip }} paquete(s) en Bóveda Fría (.ZIP)</span>. Pasa el cursor sobre cualquier tarjeta inferior para desplegar sus opciones rápidas o emitir su dictamen en PDF.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS                      -->
+  <!-- ========================================================= -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'INSPECTOR_SHA256_Y_FRIO'"
+      (click)="cambiarEstacion('INSPECTOR_SHA256_Y_FRIO')">
+      <app-tarjeta-stadistic
+        titulo="PDFs en Bóveda"
+        [valor]="kpisAnimados.totalPdfsBoveda"
+        tendenciaTexto="Resguardo activo y sellado"
+        icono="bi-file-earmark-lock2-fill"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-hdd-stack-fill"
+        delayAnimacion="delay-100">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      (click)="solicitarBarridoSha256Global()">
+      <app-tarjeta-stadistic
+        titulo="Integridad SHA-256"
+        [valor]="kpisAnimados.porcentajeSha256 + '%'"
+        tendenciaTexto="Clic para barrido en lote"
+        icono="bi-fingerprint"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-shield-check"
+        delayAnimacion="delay-200">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'BUSCADOR_PROFUNDO_OCR'"
+      (click)="cambiarEstacion('BUSCADOR_PROFUNDO_OCR')">
+      <app-tarjeta-stadistic
+        titulo="Bóveda Fría (.ZIP)"
+        [valor]="kpisAnimados.expedientesEnFrioZip"
+        tendenciaTexto="Compresión máxima ZLIB-9"
+        icono="bi-snow2"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-file-earmark-zip-fill"
+        delayAnimacion="delay-300">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="estacionActiva === 'LINEA_TIEMPO_FORENSE'"
+      (click)="cambiarEstacion('LINEA_TIEMPO_FORENSE')">
+      <app-tarjeta-stadistic
+        titulo="Rastro Forense"
+        [valor]="kpisAnimados.eventosRegistrados"
+        tendenciaTexto="Tarjetas con comparador Diff"
+        icono="bi-shield-shaded"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-journal-code"
+        delayAnimacion="delay-400">
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO (2.35fr Izquierda / 1fr Derecha)        -->
+  <!-- ========================================================= -->
+  <div class="main-layout">
+
+    <!-- COLUMNA PRINCIPAL IZQUIERDA -->
+    <div class="col-primary">
+
+      <!-- 1. BARRA DINÁMICA SUPERIOR TIPO CÓRTEX -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          @if (expedienteInspeccionado; as activo) {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">{{ activo.numControl }}</span>
+                  <span class="chip-folio" *ngIf="activo.persona?.curp">{{ activo.persona?.curp }}</span>
+                  <span class="chip-career">{{ obtenerCarrera(activo) }}</span>
+                </div>
+
+                <h3>{{ obtenerNombreCompleto(activo) }}</h3>
+                <p>
+                  <i class="bi bi-shield-fill-check text-success"></i>
+                  Veredicto Criptográfico:
+                  <strong>{{ reporteSha256Actual?.veredictoGlobal || 'ÍNTEGRO' }}</strong> •
+                  <strong>{{ reporteSha256Actual?.totalArchivosAuditados || 0 }} documento(s)</strong> inspeccionados en disco
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Certificación Criptográfica Individual</span>
+                  <div class="right-lbl-group">
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="descargarDictamenForenseIndividualPdf(activo, $event)">
+                      <i class="bi bi-file-earmark-pdf-fill text-guinda"></i> Dictamen PDF
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="confirmarCongelamientoEnBovedaFria(activo.numControl, $event)">
+                      <i class="bi bi-snow2 text-blue"></i> Congelar .ZIP
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="limpiarExpedienteInspeccionado($event)">
+                      Vista General
+                    </button>
+                  </div>
+                </div>
+
+                <div class="progress-bar-container">
+                  <div class="progress-fill shimmer-effect" style="width: 100%"></div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">PROTOCOLO CRIPTOGRÁFICO 3-2-1</span>
+                  <span class="chip-folio">Caliente: {{ radiografia?.bovedaYSeguridadCriptografica?.documentosSelladosSha256 || 0 }} PDF(s)</span>
+                  <span class="chip-career">Frío (.ZIP): {{ kpisAnimados.expedientesEnFrioZip }}</span>
+                </div>
+                <h3>Índice Global de Certificación Criptográfica SHA-256</h3>
+                <p>
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                  Coloca el cursor sobre cualquier tarjeta inferior para desplegar su menú de cristal con acciones rápidas.
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Documentos sellados e íntegros en bóveda</span>
+                  <div class="right-lbl-group">
+                    <strong>{{ kpisAnimados.porcentajeSha256 }}%</strong>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="descargarActaAuditoriaGlobalPdf()">
+                      <i class="bi bi-printer-fill text-guinda"></i> Emitir Acta PDF
+                    </button>
+                  </div>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="kpisAnimados.porcentajeSha256 > 4 ? kpisAnimados.porcentajeSha256 : 4">
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- 2. TOOLBAR UNIFICADA EN 2 NIVELES -->
+      <div class="toolbar-section animate-slide-up delay-300">
+        <div class="toolbar-top">
+          <div class="search-box">
+            <i
+              class="bi"
+              [ngClass]="
+                buscandoExpEnBd || buscandoTextoOcr
+                  ? 'bi-arrow-repeat spin-icon text-guinda'
+                  : estacionActiva === 'BUSCADOR_PROFUNDO_OCR'
+                    ? 'bi-file-earmark-font-fill text-guinda'
+                    : 'bi-search text-guinda'
+              ">
+            </i>
+
+            @if (estacionActiva === 'BUSCADOR_PROFUNDO_OCR') {
+              <input
+                type="text"
+                placeholder="Búsqueda Profunda OCR: Escribe un folio, oficio o texto dentro de los PDFs y presiona Enter..."
+                [(ngModel)]="palabraClaveOcr"
+                (keyup.enter)="ejecutarBusquedaProfundaOcr()" />
+
+              <button
+                type="button"
+                class="btn-scanner-mode active"
+                (click)="ejecutarBusquedaProfundaOcr()">
+                <i class="bi bi-cpu"></i>
+                <span>Rastrear en PDFs</span>
+              </button>
+            } @else if (estacionActiva === 'LINEA_TIEMPO_FORENSE') {
+              <input
+                type="text"
+                placeholder="Filtrar tarjetas forenses por matrícula (ej. C22040000), responsable, IP o folio..."
+                [(ngModel)]="filtroEventosForenses" />
+            } @else {
+              <input
+                type="text"
+                placeholder="Localizar expediente en PostgreSQL por matrícula (ej. 22040123) o apellidos..."
+                [ngModel]="terminoBusquedaExp"
+                (ngModelChange)="alTeclearBusquedaExpediente($event)"
+                autocomplete="off" />
+            }
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-ghost-pdf"
+              (click)="
+                expedienteInspeccionado
+                  ? descargarDictamenForenseIndividualPdf(expedienteInspeccionado)
+                  : descargarActaAuditoriaGlobalPdf()
+              "
+              title="Generar reporte oficial en PDF con membrete ISO y código QR">
+              <i class="bi bi-file-earmark-pdf-fill"></i>
+              <span>{{ expedienteInspeccionado ? 'Dictamen PDF' : 'Acta Auditoría PDF' }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              (click)="solicitarBarridoSha256Global()">
+              <i class="bi bi-fingerprint"></i>
+              <span>Barrido SHA-256</span>
+            </button>
+          </div>
+        </div>
+
+        @if (sugerenciasExpedientes.length > 0 && estacionActiva === 'INSPECTOR_SHA256_Y_FRIO') {
+          <div class="vault-suggestions-grid mt-3 fade-in">
+            @for (sug of sugerenciasExpedientes; track sug.idExpediente) {
+              <div class="vsug-card" (click)="seleccionarExpedienteParaAuditoria(sug)">
+                <div class="vsug-left">
+                  <span class="mat-chip">{{ sug.numControl }}</span>
+                  <div>
+                    <strong>{{ obtenerNombreCompleto(sug) }}</strong>
+                    <small>{{ obtenerCarrera(sug) }}</small>
+                  </div>
+                </div>
+                <span class="btn-inspect-mini">
+                  <i class="bi bi-shield-check"></i> Certificar SHA-256
+                </span>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Estación:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'INSPECTOR_SHA256_Y_FRIO'"
+              (click)="cambiarEstacion('INSPECTOR_SHA256_Y_FRIO')">
+              <i class="bi bi-fingerprint"></i>
+              <span>1. Inspector SHA-256 y Criogenia (.ZIP)</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'BUSCADOR_PROFUNDO_OCR'"
+              (click)="cambiarEstacion('BUSCADOR_PROFUNDO_OCR')">
+              <i class="bi bi-file-earmark-font-fill"></i>
+              <span>2. Buscador Profundo en PDFs (OCR)</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="estacionActiva === 'LINEA_TIEMPO_FORENSE'"
+              (click)="cambiarEstacion('LINEA_TIEMPO_FORENSE')">
+              <i class="bi bi-clock-history"></i>
+              <span>3. Máquina del Tiempo ({{ eventosForenses.length }})</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- ESTACIÓN 1: CATÁLOGO EN TARJETAS CON OVERLAY + INSPECTOR  -->
+      <!-- ========================================================= -->
+      @if (estacionActiva === 'INSPECTOR_SHA256_Y_FRIO') {
+        <article class="widget-card animate-slide-up delay-400" [class.re-animating-view]="animandoCambioEstacion">
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>
+                {{
+                  expedienteInspeccionado
+                    ? 'Certificado Criptográfico de Documentos en Disco — ' + expedienteInspeccionado.numControl
+                    : 'Catálogo de Expedientes para Certificación SHA-256 y Criogenia (.ZIP)'
+                }}
+              </h3>
+              <p>
+                {{
+                  expedienteInspeccionado
+                    ? 'Inspección individual de huellas SHA-256, compresión ZLIB-9 y respaldo en Google Drive'
+                    : 'Pasa el cursor sobre cualquier tarjeta para auditar sus huellas SHA-256, congelar en .ZIP o emitir su Dictamen PDF'
+                }}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="btn-icon-soft"
+              (click)="cargarTelemetriaBoveda()"
+              title="Actualizar bóveda">
+              <i class="bi bi-arrow-clockwise" [class.spin-icon]="cargandoDatos"></i>
+            </button>
+          </div>
+
+          <div class="widget-body directory-scroll-box custom-scroll">
+
+            <!-- VISTA 1A: CUADRÍCULA DE TARJETAS CON OVERLAY DE OPCIONES -->
+            @if (!expedienteInspeccionado) {
+              <div class="forensic-cards-grid">
+                @for (exp of catalogoExpedientesBoveda; track exp.idExpediente) {
+                  <div
+                    class="forensic-card-wrapper tone-guinda"
+                    (click)="seleccionarExpedienteParaAuditoria(exp)"
+                    (dblclick)="abrirVisor360PorMatricula(exp.numControl, $event)">
+
+                    <div class="forensic-clean-card">
+                      <div class="fcard-top-bar">
+                        <span class="matricula-pill">
+                          <i class="bi bi-upc-scan"></i>
+                          <strong>{{ exp.numControl }}</strong>
+                        </span>
+                        <span class="status-dot dot-ready" title="Bóveda activa"></span>
+                      </div>
+
+                      <div class="fcard-emblem-circle tone-guinda">
+                        <span>{{ obtenerIniciales(exp) }}</span>
+                        <span class="emblem-sub-pill">SHA-256</span>
+                      </div>
+
+                      <div class="fcard-identity-block">
+                        <h4 class="fcard-title">{{ obtenerNombreCompleto(exp) }}</h4>
+                        <span class="fcard-subtitle">{{ exp.persona?.curp || 'CURP Verificada en BD' }}</span>
+                        <div class="fcard-meta-line" [title]="obtenerCarrera(exp)">
+                          <i class="bi bi-mortarboard-fill"></i>
+                          <span>{{ obtenerCarrera(exp) }}</span>
+                        </div>
+                      </div>
+
+                      <div class="fcard-dashed-divider"></div>
+
+                      <div class="fcard-bottom-pill">
+                        <span class="summary-chip chip-ok">
+                          <i class="bi bi-archive-fill"></i>
+                          <span>{{ exp.ubicacion?.edificio || 'Archivo Central' }} • {{ exp.ubicacion?.caja || 'C-01' }}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- OVERLAY DE CRISTAL CON 4 OPCIONES CIRCULARES (2x2) -->
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Auditar Huellas Criptográficas SHA-256"
+                          (click)="seleccionarExpedienteParaAuditoria(exp); $event.stopPropagation()">
+                          <i class="bi bi-fingerprint text-guinda"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Congelar en Bóveda Fría (.ZIP Nivel 9)"
+                          (click)="confirmarCongelamientoEnBovedaFria(exp.numControl, $event)">
+                          <i class="bi bi-snow2 text-blue"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Inspeccionar en Visor 360°"
+                          (click)="abrirVisor360PorMatricula(exp.numControl, $event)">
+                          <i class="bi bi-folder2-open text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Emitir Certificado SHA-256 en PDF"
+                          (click)="descargarDictamenForenseIndividualPdf(exp, $event)">
+                          <i class="bi bi-file-earmark-pdf-fill text-success"></i>
+                        </button>
+                      </div>
+
+                      <span class="overlay-caption">
+                        Clic para inspeccionar huellas SHA-256
+                      </span>
+                    </div>
+
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- VISTA 1B: RADIOGRAFÍA CRIPTOGRÁFICA DEL EXPEDIENTE SELECCIONADO -->
+            @if (expedienteInspeccionado; as exp) {
+              <div class="inspected-vault-workspace fade-in">
+                <div class="iv-student-banner">
+                  <div class="ivs-left">
+                    <div class="ivs-avatar">
+                      <i class="bi bi-folder-check"></i>
+                    </div>
+                    <div class="ivs-info">
+                      <div class="ivs-chips">
+                        <span class="chip-mat">{{ exp.numControl }}</span>
+                        <span class="chip-curp" *ngIf="exp.persona?.curp">{{ exp.persona?.curp }}</span>
+                        @if (reporteSha256Actual) {
+                          <span
+                            class="chip-verdict"
+                            [ngClass]="reporteSha256Actual.veredictoGlobal === 'INTEGRO' ? 'ok' : 'danger'">
+                            <i class="bi bi-patch-check-fill"></i>
+                            VEREDICTO: {{ reporteSha256Actual.veredictoGlobal }}
+                          </span>
+                        }
+                      </div>
+                      <h4>{{ obtenerNombreCompleto(exp) }}</h4>
+                      <small>{{ obtenerCarrera(exp) }} • {{ reporteSha256Actual?.totalArchivosAuditados || 0 }} documento(s) auditado(s) en disco</small>
+                    </div>
+                  </div>
+
+                  <div class="ivs-actions">
+                    <button
+                      type="button"
+                      class="btn-vault-tool tool-guinda"
+                      (click)="descargarDictamenForenseIndividualPdf(exp, $event)">
+                      <i class="bi bi-file-earmark-pdf-fill"></i>
+                      <span>Dictamen PDF</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-vault-tool tool-blue"
+                      (click)="confirmarCongelamientoEnBovedaFria(exp.numControl, $event)">
+                      <i class="bi bi-snow2"></i>
+                      <span>Congelar .ZIP</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-vault-tool tool-gold"
+                      (click)="confirmarRespaldoEnGoogleDrive(exp.numControl, $event)">
+                      <i class="bi bi-cloud-arrow-up-fill"></i>
+                      <span>Subir a Drive</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-vault-tool"
+                      (click)="abrirVisor360PorMatricula(exp.numControl, $event)">
+                      <i class="bi bi-folder2-open"></i>
+                      <span>Visor 360°</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-vault-tool"
+                      (click)="limpiarExpedienteInspeccionado($event)">
+                      <i class="bi bi-arrow-left"></i>
+                      <span>Volver a Tarjetas</span>
+                    </button>
+                  </div>
+                </div>
+
+                @if (reporteSha256Actual && reporteSha256Actual.desglose.length > 0) {
+                  <div class="sha256-files-list">
+                    @for (arc of reporteSha256Actual.desglose; track arc.idArchivo) {
+                      <div
+                        class="sha-file-card"
+                        [class.corrupt-file]="arc.estado === 'CORRUPTO_O_ALTERADO' || arc.estado === 'DESAPARECIDO'">
+                        <div class="sf-icon">
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              arc.nombreOriginal.endsWith('.zip')
+                                ? 'bi-file-earmark-zip-fill text-blue'
+                                : 'bi-file-earmark-pdf-fill text-guinda'
+                            ">
+                          </i>
+                        </div>
+
+                        <div class="sf-details">
+                          <div class="sf-top">
+                            <strong>{{ arc.nombreOriginal }}</strong>
+                            <span
+                              class="sf-status-pill"
+                              [ngClass]="
+                                arc.estado === 'INTEGRO' || arc.estado === 'SELLO_GENERADO_NUEVO'
+                                  ? 'pill-ok'
+                                  : 'pill-err'
+                              ">
+                              <i class="bi bi-shield-fill-check"></i>
+                              {{ traducirEstadoHumanoArchivo(arc.estado) }}
+                            </span>
+                          </div>
+
+                          <div class="sf-hash-line">
+                            <span>SHA-256:</span>
+                            <code>{{ arc.hashActualEnDisco }}</code>
+                            <button
+                              type="button"
+                              class="btn-copy-hash"
+                              (click)="copiarHashAlPortapapeles(arc, $event)"
+                              title="Copiar huella SHA-256 al portapapeles">
+                              <i
+                                class="bi"
+                                [ngClass]="hashCopiadoId === arc.idArchivo ? 'bi-check2 text-success' : 'bi-clipboard'">
+                              </i>
+                              <span>{{ hashCopiadoId === arc.idArchivo ? 'Copiado' : 'Copiar' }}</span>
+                            </button>
+                          </div>
+                          <small>{{ arc.mensaje }}</small>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else if (!auditandoExpedienteIndividual) {
+                  <div class="empty-state compact-empty">
+                    <i class="bi bi-file-earmark-plus"></i>
+                    <h3>Sin Documentos PDF Digitalizados</h3>
+                    <p>Este expediente aún no cuenta con documentos digitales en disco para calcular su hash SHA-256.</p>
+                  </div>
+                }
+              </div>
+            }
+
+          </div>
+        </article>
+      }
+
+      <!-- ========================================================= -->
+      <!-- ESTACIÓN 2: BUSCADOR PROFUNDO OCR EN TARJETAS CON OVERLAY -->
+      <!-- ========================================================= -->
+      @if (estacionActiva === 'BUSCADOR_PROFUNDO_OCR') {
+        <article class="widget-card animate-slide-up delay-400" [class.re-animating-view]="animandoCambioEstacion">
+          <div class="widget-header-premium">
+            <div class="title-group">
+              <h3>Resultados del Buscador Omnisciente de Texto Profundo (OCR)</h3>
+              <p>Pasa el cursor sobre cualquier documento hallado para abrir el Visor 360° o certificar su hash SHA-256</p>
+            </div>
+          </div>
+
+          <div class="widget-body directory-scroll-box custom-scroll">
+            @if (resultadosOcrList.length > 0) {
+              <div class="forensic-cards-grid">
+                @for (doc of resultadosOcrList; track doc.idArchivo) {
+                  <div
+                    class="forensic-card-wrapper tone-blue"
+                    (click)="abrirVisor360PorMatricula(doc.numControl, $event)">
+
+                    <div class="forensic-clean-card">
+                      <div class="fcard-top-bar">
+                        <span class="matricula-pill">
+                          <i class="bi bi-upc-scan"></i>
+                          <strong>{{ doc.numControl }}</strong>
+                        </span>
+                        <span class="time-mini-pill">OCR MATCH</span>
+                      </div>
+
+                      <div class="fcard-emblem-circle tone-blue">
+                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                        <span class="emblem-sub-pill">PDF</span>
+                      </div>
+
+                      <div class="fcard-identity-block">
+                        <h4 class="fcard-title">{{ doc.documentoEncontrado }}</h4>
+                        <span class="fcard-subtitle">{{ doc.alumno }}</span>
+                        <div class="fcard-meta-line">
+                          <i class="bi bi-search"></i>
+                          <span>Contiene: "{{ palabraClaveOcr }}"</span>
+                        </div>
+                      </div>
+
+                      <div class="fcard-dashed-divider"></div>
+
+                      <div class="fcard-bottom-pill">
+                        <span class="summary-chip chip-ok">
+                          <i class="bi bi-check2-circle"></i>
+                          <span>Texto indexado en PostgreSQL</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- OVERLAY DE CRISTAL CON OPCIONES (2x2) -->
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Abrir Expediente en Visor 360°"
+                          (click)="abrirVisor360PorMatricula(doc.numControl, $event)">
+                          <i class="bi bi-folder2-open text-blue"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Certificar Huella SHA-256"
+                          (click)="inspeccionarHallazgoOcrEnEstacion1(doc.numControl); $event.stopPropagation()">
+                          <i class="bi bi-fingerprint text-guinda"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Congelar en Bóveda Fría (.ZIP)"
+                          (click)="confirmarCongelamientoEnBovedaFria(doc.numControl, $event)">
+                          <i class="bi bi-snow2 text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Respaldar en Google Drive"
+                          (click)="confirmarRespaldoEnGoogleDrive(doc.numControl, $event)">
+                          <i class="bi bi-google text-success"></i>
+                        </button>
+                      </div>
+
+                      <span class="overlay-caption">
+                        Matrícula {{ doc.numControl }} • Clic para Visor 360°
+                      </span>
+                    </div>
+
+                  </div>
+                }
+              </div>
+            } @else if (busquedaOcrEjecutada && !buscandoTextoOcr) {
+              <div class="empty-state">
+                <i class="bi bi-file-earmark-x"></i>
+                <h3>Sin Coincidencias en el Cuerpo de los PDFs</h3>
+                <p>Ningún documento digitalizado contiene el texto "{{ palabraClaveOcr }}".</p>
+              </div>
+            } @else {
+              <div class="empty-state">
+                <i class="bi bi-file-earmark-text"></i>
+                <h3>Motor de Búsqueda Profunda OCR Listo</h3>
+                <p>Escribe un folio, número de oficio o nombre en el buscador superior y presiona <strong>"Rastrear en PDFs"</strong>.</p>
+              </div>
+            }
+          </div>
+        </article>
+      }
+
+      <!-- ========================================================= -->
+      <!-- ESTACIÓN 3: LÍNEA DEL TIEMPO FORENSE EN TARJETAS CON HOVER-->
+      <!-- ========================================================= -->
+      @if (estacionActiva === 'LINEA_TIEMPO_FORENSE') {
+        <article class="widget-card animate-slide-up delay-400" [class.re-animating-view]="animandoCambioEstacion">
+          <div class="widget-header-premium forense-header-wrap">
+            <div class="title-group">
+              <h3>Línea del Tiempo Forense e Inmutable (Event Sourcing)</h3>
+              <p>
+                Mostrando <strong class="text-guinda">{{ eventosForensesFiltrados.length }} evento(s)</strong> • Pasa el cursor sobre cualquier tarjeta para ver sus opciones forenses
+              </p>
+            </div>
+
+            <!-- Píldoras de Filtrado por Categoría Forense -->
+            <div class="category-pills-bar">
+              <button
+                type="button"
+                class="cpill"
+                [class.active]="categoriaForenseActiva === 'TODOS'"
+                (click)="seleccionarCategoriaForense('TODOS')">
+                Todos
+              </button>
+              <button
+                type="button"
+                class="cpill"
+                [class.active]="categoriaForenseActiva === 'SHA256'"
+                (click)="seleccionarCategoriaForense('SHA256')">
+                SHA-256
+              </button>
+              <button
+                type="button"
+                class="cpill"
+                [class.active]="categoriaForenseActiva === 'BOVEDA_FRIA'"
+                (click)="seleccionarCategoriaForense('BOVEDA_FRIA')">
+                Bóveda Fría
+              </button>
+              <button
+                type="button"
+                class="cpill"
+                [class.active]="categoriaForenseActiva === 'ARBITRAJE_FSM'"
+                (click)="seleccionarCategoriaForense('ARBITRAJE_FSM')">
+                Arbitraje FSM
+              </button>
+              <button
+                type="button"
+                class="cpill"
+                [class.active]="categoriaForenseActiva === 'NO_REPUDIO'"
+                (click)="seleccionarCategoriaForense('NO_REPUDIO')">
+                No Repudio OTP
+              </button>
+            </div>
+          </div>
+
+          <div class="widget-body directory-scroll-box custom-scroll">
+            @if (eventosForensesFiltrados.length > 0) {
+              <div class="forensic-cards-grid">
+
+                @for (ev of eventosForensesFiltrados; track ev.idAuditoria) {
+                  <div
+                    class="forensic-card-wrapper"
+                    [ngClass]="obtenerClaseColorEvento(ev.tipoAccion)"
+                    (click)="abrirModalComparativoDiff(ev)"
+                    (dblclick)="abrirVisor360PorMatricula(ev.numControl, $event)"
+                    title="Pasa el cursor para ver opciones • Clic para abrir comparador Antes vs. Después">
+
+                    <!-- INTERIOR LIMPIO DE LA TARJETA FORENSE (SIN RECORTES) -->
+                    <div class="forensic-clean-card">
+
+                      <!-- Fila Superior: Matrícula y Fecha/Hora Completa -->
+                      <div class="fcard-top-bar">
+                        <span class="matricula-pill">
+                          <i class="bi bi-upc-scan"></i>
+                          <strong>{{ ev.numControl || 'GLOBAL' }}</strong>
+                        </span>
+
+                        <span class="time-mini-pill">
+                          <i class="bi bi-clock"></i>
+                          {{ ev.fechaAccion | date: 'dd/MM/yyyy HH:mm' }}
+                        </span>
+                      </div>
+
+                      <!-- Medallón Central con Ícono de Categoría Forense -->
+                      <div class="fcard-emblem-circle" [ngClass]="obtenerClaseColorEvento(ev.tipoAccion)">
+                        <i class="bi" [ngClass]="obtenerIconoEventoForense(ev.tipoAccion)"></i>
+                        <span class="emblem-sub-pill">ACID</span>
+                      </div>
+
+                      <!-- Acción Humanizada, Nombre Completo del Responsable e IP -->
+                      <div class="fcard-identity-block">
+                        <h4 class="fcard-title">{{ obtenerTituloHumanoAccion(ev.tipoAccion) }}</h4>
+                        <span class="fcard-subtitle" [title]="ev.responsable">
+                          {{ ev.responsable }}
+                        </span>
+
+                        <div class="fcard-meta-line">
+                          <i class="bi bi-hdd-network-fill"></i>
+                          <span>IP Origen: {{ ev.ipOrigen }}</span>
+                        </div>
+                      </div>
+
+                      <div class="fcard-dashed-divider"></div>
+
+                      <!-- Píldora Inferior con Resumen del Evento -->
+                      <div class="fcard-bottom-pill">
+                        <span class="summary-chip chip-ok">
+                          <i class="bi bi-check2-circle"></i>
+                          <span>{{ formatearResumenEvento(ev) }}</span>
+                        </span>
+                      </div>
+
+                    </div>
+
+                    <!-- ===================================================== -->
+                    <!-- OVERLAY DE CRISTAL CON 4 OPCIONES AL PASAR EL CURSOR  -->
+                    <!-- ===================================================== -->
+                    <div class="glass-overlay">
+                      <div class="quick-actions-circle">
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Comparar Estado Antes vs. Después (JSON Diff)"
+                          (click)="abrirModalComparativoDiff(ev); $event.stopPropagation()">
+                          <i class="bi bi-layout-split text-guinda"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Inspeccionar Expediente en Visor 360°"
+                          (click)="abrirVisor360PorMatricula(ev.numControl, $event)">
+                          <i class="bi bi-folder2-open text-blue"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Auditar Huellas SHA-256 del Expediente"
+                          (click)="auditarMatriculaDesdeEvento(ev.numControl, $event)">
+                          <i class="bi bi-fingerprint text-warning"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-btn"
+                          title="Emitir Certificado / Dictamen en PDF"
+                          (click)="emitirPdfDesdeEventoForense(ev, $event)">
+                          <i class="bi bi-file-earmark-pdf-fill text-success"></i>
+                        </button>
+                      </div>
+
+                      <span class="overlay-caption">
+                        {{ ev.tipoAccion }} • Clic para ver Antes / Después
+                      </span>
+                    </div>
+
+                  </div>
+                }
+
+              </div>
+            } @else {
+              <div class="empty-state">
+                <i class="bi bi-shield-check"></i>
+                <h3>Sin Eventos en esta Categoría Forense</h3>
+                <p>No se encontraron registros que coincidan con el filtro seleccionado.</p>
+              </div>
+            }
+          </div>
+        </article>
+      }
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA: CONTROL CENTER + ANILLO 3-2-1 + RADAR    -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+
+      <!-- Widget 1: Control Center con Emisión de Reportes PDF -->
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Control Center Forense</h3>
+            <p>Criptografía y Reportes Oficiales</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="descargarActaAuditoriaGlobalPdf()">
+              <i class="bi bi-file-earmark-pdf-fill text-guinda"></i>
+              <span>Acta PDF<br />Global</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-gold-light"
+              (click)="solicitarBarridoSha256Global()">
+              <i class="bi bi-fingerprint text-warning"></i>
+              <span>Barrido<br />SHA-256</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-blue-light"
+              (click)="cambiarEstacion('INSPECTOR_SHA256_Y_FRIO')">
+              <i class="bi bi-snow2 text-blue"></i>
+              <span>Cámara<br />Fría (.ZIP)</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-purple-light"
+              (click)="cambiarEstacion('BUSCADOR_PROFUNDO_OCR')">
+              <i class="bi bi-file-earmark-font-fill text-purple"></i>
+              <span>Buscador<br />OCR PDF</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-green-light"
+              (click)="cambiarEstacion('LINEA_TIEMPO_FORENSE')">
+              <i class="bi bi-layout-split text-success"></i>
+              <span>Inspector<br />Diff JSON</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="cargarTelemetriaBoveda()">
+              <i class="bi bi-arrow-clockwise text-guinda"></i>
+              <span>Sincronizar<br />Bóveda</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Gráfica Interactiva de Anillo SVG (Arquitectura 3-2-1) -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Distribución de Bóveda 3-2-1</h3>
+            <p>Caliente vs. Frío (.ZIP) vs. Pendientes</p>
+          </div>
+          <span class="badge-count">{{ kpisAnimados.totalPdfsBoveda }}</span>
+        </div>
+
+        <div class="widget-body">
+          <div class="interactive-donut-container">
+            <div class="donut-svg-wrapper">
+              <svg viewBox="0 0 150 150" class="donut-svg">
+                <circle cx="75" cy="75" r="58" class="donut-track-bg"></circle>
+                @for (seg of segmentosDonutBoveda; track seg.etiqueta) {
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r="58"
+                    class="donut-segment"
+                    [attr.stroke]="seg.colorHex"
+                    [attr.stroke-dasharray]="seg.strokeDasharray"
+                    [attr.stroke-dashoffset]="seg.strokeDashoffset"
+                    (mouseenter)="segmentoBovedaHover = seg"
+                    (mouseleave)="segmentoBovedaHover = null">
+                  </circle>
+                }
+              </svg>
+
+              <div class="donut-center-info">
+                @if (segmentoBovedaHover; as segActivo) {
+                  <span class="dc-code" [style.color]="segActivo.colorHex">SEGMENTO</span>
+                  <strong class="dc-val">{{ segActivo.porcentaje }}%</strong>
+                  <small class="dc-sub">{{ segActivo.cantidad }} PDF(s)</small>
+                } @else {
+                  <span class="dc-code">SHA-256</span>
+                  <strong class="dc-val">{{ kpisAnimados.porcentajeSha256 }}%</strong>
+                  <small class="dc-sub">Íntegros</small>
+                }
+              </div>
+            </div>
+
+            <div class="donut-legend-list">
+              @for (seg of segmentosDonutBoveda; track seg.etiqueta) {
+                <div
+                  class="dl-item-pill"
+                  [class.hovered]="segmentoBovedaHover?.etiqueta === seg.etiqueta"
+                  (mouseenter)="segmentoBovedaHover = seg"
+                  (mouseleave)="segmentoBovedaHover = null">
+                  <span class="dl-dot" [style.background]="seg.colorHex"></span>
+                  <span class="dl-name">{{ seg.etiqueta }}</span>
+                  <strong class="dl-count">{{ seg.cantidad }} ({{ seg.porcentaje }}%)</strong>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 3: Radar Anti-Spoofing y Alertas de Ciberseguridad -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Escudo Anti-Spoofing</h3>
+            <p>Incidentes bloqueados en tiempo real</p>
+          </div>
+          <span class="badge-count">{{ alertasCiberseguridad.length }}</span>
+        </div>
+
+        <div class="widget-body inbox-body-wrapper custom-scroll">
+          @if (alertasCiberseguridad.length > 0) {
+            <div class="inbox-list">
+              @for (alerta of alertasCiberseguridad; track alerta.idAlerta) {
+                <div class="inbox-item">
+                  <div class="item-icon bg-gold-light">
+                    <i class="bi bi-shield-fill-exclamation text-warning"></i>
+                  </div>
+                  <div class="item-content">
+                    <h4>{{ alerta.tipoAlerta }}</h4>
+                    <p>{{ alerta.endpointAtacado }}</p>
+                    <span class="date">IP: {{ alerta.ipOrigen }} • {{ alerta.fechaIncidente | date: 'dd/MM HH:mm' }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-state compact-empty">
+              <i class="bi bi-shield-fill-check text-success"></i>
+              <h3>Perímetro Seguro</h3>
+              <p>Cero intentos de spoofing o inyección detectados en la bóveda.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- COMPONENTES EXTERNOS INDEPENDIENTES                       -->
+<!-- ========================================================= -->
+<app-modal-inspector-forense-diff
+  [isOpen]="mostrarModalDiffForense"
+  [evento]="eventoSeleccionadoDiff"
+  (close)="mostrarModalDiffForense = false"
+  (abrirVisor360)="abrirVisor360PorMatricula($event)">
+</app-modal-inspector-forense-diff>
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionado360"
+  [isOpen]="mostrarDrawer360"
+  (close)="mostrarDrawer360 = false">
+</app-drawer-expediente-detalle>

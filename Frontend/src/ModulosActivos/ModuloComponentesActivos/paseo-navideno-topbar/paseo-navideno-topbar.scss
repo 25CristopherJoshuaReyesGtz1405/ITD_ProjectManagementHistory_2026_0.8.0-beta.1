@@ -1,0 +1,173 @@
+/* ==========================================================================
+   PASEO NAVIDEÑO TOPBAR (ESTILO GOOGLE COLAB • GPU 60FPS • WCAG 2.1 AA)
+   ========================================================================== */
+:host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+  display: block;
+}
+
+.seasonal-topbar-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  animation: seasonalStageFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Filo navideño ultradiscreto en la base del header */
+.seasonal-frost-rim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(197, 160, 89, 0.32) 25%,
+    rgba(220, 38, 38, 0.28) 50%,
+    rgba(197, 160, 89, 0.32) 75%,
+    transparent 100%
+  );
+  opacity: 0.85;
+}
+
+/* Carril de traslación acelerado por GPU */
+.santa-patrol-carrier {
+  position: absolute;
+  left: 0;
+  bottom: 1px;
+  width: 100%;
+  height: 36px;
+  will-change: transform;
+  animation: santaPatrolWalk 30s linear infinite;
+
+  @media (max-width: 768px) {
+    height: 30px;
+    animation-duration: 20s;
+  }
+}
+
+.santa-walker-unit {
+  position: absolute;
+  left: -46px;
+  bottom: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+
+  @media (max-width: 768px) {
+    left: -38px;
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* Volteo limpio fuera de pantalla: 0-49% mira a la derecha, 50-100% mira a la izquierda */
+.santa-sprite-img {
+  width: 200%;
+  height: 200%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  user-select: none;
+  filter: drop-shadow(0 2px 3px rgba(90, 18, 28, 0.2));
+  animation: santaFaceDirection 30s step-end infinite;
+
+  @media (max-width: 768px) {
+    animation-duration: 20s;
+  }
+}
+
+/* 4 micro-destellos de nieve tenues */
+.snow-sparkle {
+  position: absolute;
+  top: -6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(197, 160, 89, 0.55);
+  box-shadow: 0 0 6px rgba(197, 160, 89, 0.45);
+  animation: snowDriftFall 7.5s linear infinite;
+
+  &.s1 { left: 16%; animation-delay: 0s; animation-duration: 8.2s; }
+  &.s2 { left: 41%; animation-delay: 2.3s; animation-duration: 6.9s; }
+  &.s3 { left: 67%; animation-delay: 4.1s; animation-duration: 9s; }
+  &.s4 { left: 86%; animation-delay: 1.4s; animation-duration: 7.4s; }
+}
+
+@keyframes seasonalStageFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes santaPatrolWalk {
+  0% { transform: translateX(0); }
+  47% { transform: translateX(calc(100% + 56px)); }
+  50% { transform: translateX(calc(100% + 56px)); }
+  97% { transform: translateX(0); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes santaFaceDirection {
+  0%, 49% { transform: scaleX(-1); }
+  50%, 100% { transform: scaleX(1); }
+}
+
+@keyframes snowDriftFall {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  15% { opacity: 0.7; }
+  85% { opacity: 0.45; }
+  100% { transform: translateY(82px) translateX(10px); opacity: 0; }
+}
+
+/* Modo Oscuro (Obsidiana y Latón) */
+:host-context(.dark-theme) {
+  .seasonal-frost-rim {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(253, 230, 138, 0.35) 25%,
+      rgba(248, 113, 113, 0.3) 50%,
+      rgba(253, 230, 138, 0.35) 75%,
+      transparent 100%
+    );
+  }
+
+  .santa-sprite-img {
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+  }
+
+  .snow-sparkle {
+    background: rgba(253, 230, 138, 0.7);
+    box-shadow: 0 0 8px rgba(253, 230, 138, 0.55);
+  }
+}
+
+/* Accesibilidad WCAG 2.1 AA: detiene el movimiento automáticamente */
+@media (prefers-reduced-motion: reduce) {
+  .santa-patrol-carrier,
+  .santa-sprite-img,
+  .snow-sparkle {
+    animation: none !important;
+  }
+
+  .santa-walker-unit {
+    left: 14px;
+  }
+
+  .santa-sprite-img {
+    transform: scaleX(-1);
+  }
+
+  .snow-sparkle {
+    display: none;
+  }
+}

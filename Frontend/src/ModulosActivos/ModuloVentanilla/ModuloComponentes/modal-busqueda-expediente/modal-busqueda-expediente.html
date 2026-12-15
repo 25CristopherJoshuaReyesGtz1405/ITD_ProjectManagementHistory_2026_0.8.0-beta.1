@@ -1,0 +1,571 @@
+<div class="modal-backdrop fade-in" (click)="cerrarModal()">
+  <div
+    class="premium-glass-modal master-modal animate-slide-up"
+    role="dialog"
+    aria-modal="true"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- ============================================== -->
+    <!-- CABECERA SÓLIDA INSTITUCIONAL (ESTILO ADMIN)   -->
+    <!-- ============================================== -->
+    <header class="solid-guinda-header">
+      <!-- Cabecera 1: Modo Buscador -->
+      @if (vistaActual === 'buscar') {
+        <div class="header-left-group">
+          <div class="header-emblem-box">
+            <i
+              class="bi"
+              [ngClass]="modoMotorBusqueda === 'PADRON' ? 'bi-radar' : 'bi-file-earmark-text-fill'"
+            ></i>
+          </div>
+
+          <div class="header-titles">
+            <span class="header-kicker-badge">
+              <i class="bi bi-shield-fill-check"></i>
+              <span>
+                {{
+                  modoMotorBusqueda === 'PADRON'
+                    ? 'MOTOR OMNISCIENTE • PADRÓN GENERAL • SIGAH ITD'
+                    : 'MOTOR DOCUMENTAL • BÚSQUEDA OCR EN PDFS • SIGAH ITD'
+                }}
+              </span>
+            </span>
+            <h2>Buscador de Expedientes</h2>
+            <p>
+              Localiza estudiantes por matrícula, nombre, carrera o palabras clave dentro de los PDFs digitalizados
+            </p>
+          </div>
+        </div>
+      }
+
+      <!-- Cabecera 2: Modo Visor 360° -->
+      @if (vistaActual === 'visor' && expedienteSeleccionado) {
+        <div class="header-left-group">
+          <div class="header-emblem-box">
+            <i class="bi bi-person-vcard-fill"></i>
+          </div>
+
+          <div class="header-titles">
+            <span class="header-kicker-badge">
+              <i class="bi bi-fingerprint"></i>
+              <span>
+                CURP: {{ curpTitularSeleccionado }} • ESTATUS: {{ expedienteSeleccionado.estatus }}
+              </span>
+            </span>
+            <h2>{{ nombreTitularSeleccionado }}</h2>
+            <p class="matricula-display">
+              MATRÍCULA OFICIAL: <strong>{{ expedienteSeleccionado.numControl }}</strong>
+              @if (expedienteSeleccionado.folioDigital) {
+                <span> • Folio: {{ expedienteSeleccionado.folioDigital }}</span>
+              }
+            </p>
+          </div>
+        </div>
+      }
+
+      <!-- Cabecera 3: Lector PDF con Marca de Agua -->
+      @if (vistaActual === 'lector-pdf') {
+        <div class="header-left-group">
+          <div class="header-emblem-box">
+            <i class="bi bi-file-earmark-lock2-fill"></i>
+          </div>
+
+          <div class="header-titles">
+            <span class="header-kicker-badge">
+              <i class="bi bi-shield-fill-check"></i>
+              <span>VISOR PROTEGIDO ZERO-TRUST • MARCA DE AGUA ACTIVA</span>
+            </span>
+            <h2>{{ documentoActivoNombre }}</h2>
+            <p>
+              Titular: {{ nombreTitularSeleccionado }} ({{ expedienteSeleccionado?.numControl }})
+            </p>
+          </div>
+        </div>
+      }
+
+      <button
+        type="button"
+        class="btn-close-solid"
+        (click)="cerrarModal()"
+        title="Cerrar ventana (Esc)"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </header>
+
+    <!-- ============================================== -->
+    <!-- CUERPO DEL MODAL                               -->
+    <!-- ============================================== -->
+    <div class="modal-body custom-scroll">
+      <!-- VISTA 1: MOTOR OMNISCIENTE (PADRÓN + OCR) -->
+      @if (vistaActual === 'buscar') {
+        <div class="search-state stage-enter">
+          <!-- Selector Segmentado de Motor -->
+          <div class="search-mode-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              class="mode-tab"
+              [class.active]="modoMotorBusqueda === 'PADRON'"
+              (click)="cambiarModoBusqueda('PADRON')"
+            >
+              <i class="bi bi-person-lines-fill"></i>
+              <span>Padrón General (Matrícula, Nombre o Carrera)</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              class="mode-tab"
+              [class.active]="modoMotorBusqueda === 'OCR'"
+              (click)="cambiarModoBusqueda('OCR')"
+            >
+              <i class="bi bi-file-earmark-text-fill"></i>
+              <span>Buscar Texto Dentro de PDFs (Motor OCR)</span>
+            </button>
+          </div>
+
+          <!-- Barra Omnibox + Filtro de Carrera -->
+          <div class="omnibox-toolbar">
+            <div class="search-input-wrapper">
+              <i class="bi bi-search search-icon" *ngIf="!buscando && !esperandoTemporizador"></i>
+              <i
+                class="bi bi-hourglass-split spin-icon search-icon text-warning"
+                *ngIf="esperandoTemporizador"
+              ></i>
+              <i
+                class="bi bi-arrow-repeat spin-icon search-icon text-guinda"
+                *ngIf="buscando"
+              ></i>
+
+              <input
+                type="text"
+                class="omnibox-input"
+                [placeholder]="
+                  modoMotorBusqueda === 'PADRON'
+                    ? 'Escribe matrícula (ej. 22041186), nombre o apellidos...'
+                    : 'Escribe una palabra clave o folio para buscar dentro de los PDFs...'
+                "
+                [(ngModel)]="terminoBusqueda"
+                (ngModelChange)="alCambiarFiltros()"
+                (keyup.enter)="ejecutarBusquedaInmediata()"
+                autocomplete="off"
+              />
+
+              @if (terminoBusqueda.trim().length >= 2 || idCarreraFiltro) {
+                <button
+                  type="button"
+                  class="btn-instant"
+                  (click)="ejecutarBusquedaInmediata()"
+                >
+                  <i class="bi bi-search"></i>
+                  <span>Buscar ahora</span>
+                </button>
+              }
+            </div>
+
+            @if (modoMotorBusqueda === 'PADRON') {
+              <div class="career-filter-wrapper">
+                <i class="bi bi-mortarboard-fill select-icon"></i>
+                <select
+                  class="career-select"
+                  [(ngModel)]="idCarreraFiltro"
+                  (ngModelChange)="alCambiarFiltros()"
+                >
+                  <option [ngValue]="null">Todas las carreras</option>
+                  @for (c of carreras; track c.idCarrera) {
+                    <option [ngValue]="c.idCarrera">{{ c.clave }} — {{ c.nombre }}</option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+
+          <!-- Aviso visual del Temporizador de 3 Segundos -->
+          @if (esperandoTemporizador) {
+            <div class="timer-pill-bar fade-in">
+              <div class="progress-line"></div>
+              <span>
+                <i class="bi bi-clock-history"></i>
+                Consultando PostgreSQL en <strong>3 segundos</strong> tras tu última tecla (o presiona <strong>Enter</strong>)...
+              </span>
+            </div>
+          }
+
+          <!-- CONTENEDOR DE RESULTADOS -->
+          <div class="results-container">
+            <!-- A. Resultados del Padrón Relacional -->
+            @if (resultadosExpedientes.length > 0) {
+              <div class="results-group">
+                <div class="group-header-row">
+                  <h4 class="group-header">
+                    Expedientes Localizados ({{ resultadosExpedientes.length }})
+                  </h4>
+                  <span class="group-hint">Clic para abrir radiografía 360°</span>
+                </div>
+
+                @for (exp of resultadosExpedientes; track exp.idExpediente; let idx = $index) {
+                  <div
+                    class="result-item"
+                    [style.animation-delay]="idx * 0.035 + 's'"
+                    (click)="seleccionarExpediente(exp)"
+                  >
+                    <div class="item-icon bg-guinda-light">
+                      <i class="bi bi-folder2-open text-guinda"></i>
+                    </div>
+
+                    <div class="item-details">
+                      <span class="item-title">
+                        <code class="mat-code">{{ exp.numControl }}</code>
+                        <span>
+                          {{ exp.persona?.nombre || 'Alumno' }}
+                          {{ exp.persona?.primerApellido || '' }}
+                          {{ exp.persona?.segundoApellido || '' }}
+                        </span>
+                      </span>
+                      <span class="item-subtitle">
+                        <i class="bi bi-mortarboard"></i> {{ exp.carrera }} • Gen:
+                        {{ exp.generacion || 'Registrada' }} • CURP:
+                        {{ exp.persona?.curp || 'Histórico sin CURP' }}
+                      </span>
+                    </div>
+
+                    <div
+                      class="item-badge"
+                      [ngClass]="exp.estatus === 'ACTIVO' ? 'badge-active' : 'badge-historical'"
+                    >
+                      {{ exp.estatus }}
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- B. Resultados del Motor Profundo OCR -->
+            @if (resultadosOcr.length > 0) {
+              <div class="results-group">
+                <div class="group-header-row">
+                  <h4 class="group-header">
+                    Coincidencias dentro de PDFs ({{ resultadosOcr.length }})
+                  </h4>
+                  <span class="group-hint">Motor Full-Text PostgreSQL</span>
+                </div>
+
+                @for (item of resultadosOcr; track item.idArchivo; let idx = $index) {
+                  <div
+                    class="result-item"
+                    [style.animation-delay]="idx * 0.035 + 's'"
+                    (click)="seleccionarResultadoOcr(item)"
+                  >
+                    <div class="item-icon bg-blue-light">
+                      <i class="bi bi-file-earmark-pdf-fill text-blue"></i>
+                    </div>
+
+                    <div class="item-details">
+                      <span class="item-title">{{ item.alumno }}</span>
+                      <span class="item-subtitle">
+                        Texto localizado en: <strong>{{ item.documentoEncontrado }}</strong>
+                      </span>
+                    </div>
+
+                    <div class="item-badge badge-active">
+                      Abrir Expediente <i class="bi bi-arrow-right-short"></i>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- C. Estado Inicial de Guía (Evita espacio vacío frío) -->
+            @if (
+              !buscando &&
+              !esperandoTemporizador &&
+              resultadosExpedientes.length === 0 &&
+              resultadosOcr.length === 0 &&
+              terminoBusqueda.trim().length < 2 &&
+              !idCarreraFiltro
+            ) {
+              <div class="initial-guide-box">
+                <div class="guide-ring">
+                  <i
+                    class="bi"
+                    [ngClass]="modoMotorBusqueda === 'PADRON' ? 'bi-radar' : 'bi-file-earmark-search'"
+                  ></i>
+                </div>
+                <h4>
+                  {{
+                    modoMotorBusqueda === 'PADRON'
+                      ? 'Listo para localizar en el Padrón Institucional'
+                      : 'Motor de Búsqueda Profunda en Texto OCR'
+                  }}
+                </h4>
+                <p>
+                  {{
+                    modoMotorBusqueda === 'PADRON'
+                      ? 'Escribe al menos 2 caracteres (matrícula, apellidos o CURP) o selecciona una carrera para filtrar.'
+                      : 'Introduce palabras clave, folios o frases exactas para rastrear dentro de los PDFs digitalizados.'
+                  }}
+                </p>
+              </div>
+            }
+
+            <!-- D. Estado Vacío Sin Coincidencias -->
+            @if (
+              !buscando &&
+              !esperandoTemporizador &&
+              resultadosExpedientes.length === 0 &&
+              resultadosOcr.length === 0 &&
+              (terminoBusqueda.trim().length >= 2 || idCarreraFiltro)
+            ) {
+              <div class="empty-state">
+                <div class="empty-icon"><i class="bi bi-radar"></i></div>
+                <h4>Radar sin coincidencias</h4>
+                <p>No se localizaron registros en PostgreSQL con los criterios actuales.</p>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- VISTA 2: VISOR 360° DEL EXPEDIENTE -->
+      @if (vistaActual === 'visor' && expedienteSeleccionado) {
+        <div class="visor-state stage-enter">
+          <div class="visor-top-bar">
+            <button type="button" class="btn-back-link" (click)="volverABuscar()">
+              <i class="bi bi-arrow-left"></i>
+              <span>Volver a los resultados de búsqueda</span>
+            </button>
+          </div>
+
+          <div class="visor-grid" [class.loading-shimmer]="cargandoVisor">
+            <!-- Tarjeta 1: Perfil Académico -->
+            <div class="visor-card">
+              <div class="card-icon bg-blue-light">
+                <i class="bi bi-mortarboard-fill text-blue"></i>
+              </div>
+              <h3>Perfil Académico</h3>
+              <div class="data-list">
+                <div class="data-row">
+                  <span>Nivel</span>
+                  <strong>{{ expedienteSeleccionado.nivel }}</strong>
+                </div>
+                <div class="data-row">
+                  <span>Carrera</span>
+                  <strong>{{ expedienteSeleccionado.carrera }}</strong>
+                </div>
+                <div class="data-row">
+                  <span>Generación</span>
+                  <strong>{{ expedienteSeleccionado.generacion || 'No especificada' }}</strong>
+                </div>
+                <div class="data-row">
+                  <span>Modalidad</span>
+                  <strong>{{ expedienteSeleccionado.modalidad || 'PRESENCIAL' }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tarjeta 2: Coordenadas Físicas y Custodia -->
+            <div class="visor-card border-guinda">
+              <div class="card-icon bg-guinda-light">
+                <i class="bi bi-archive-fill text-guinda"></i>
+              </div>
+              <h3>Ubicación y Custodia</h3>
+              <div class="data-list">
+                <div class="data-row">
+                  <span>Edificio / Estante</span>
+                  <strong>
+                    {{ expedienteSeleccionado.ubicacion?.edificio || 'Archivo Central' }} /
+                    {{ expedienteSeleccionado.ubicacion?.estante || 'Por asignar' }}
+                  </strong>
+                </div>
+                <div class="data-row highlight-row">
+                  <span>Caja / Carpeta</span>
+                  <strong>
+                    {{ expedienteSeleccionado.ubicacion?.caja || 'C-RECEPCION' }} /
+                    {{
+                      expedienteSeleccionado.ubicacion?.carpeta ||
+                        'EXP-' + expedienteSeleccionado.numControl
+                    }}
+                  </strong>
+                </div>
+                @if (analiticaExpediente) {
+                  <div class="data-row">
+                    <span>Estado Físico</span>
+                    <strong>{{ analiticaExpediente.actividadFisica.alertaPrestamo }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Tarjeta 3: Salud Documental -->
+            <div class="visor-card">
+              <div class="card-icon bg-gold-light">
+                <i class="bi bi-shield-check text-warning"></i>
+              </div>
+              <h3>Salud Documental</h3>
+              <div class="data-list">
+                <div class="data-row">
+                  <span>Conservación</span>
+                  <strong>{{
+                    expedienteSeleccionado.ubicacion?.estadoConservacion || 'BUENO'
+                  }}</strong>
+                </div>
+                @if (analiticaExpediente) {
+                  <div class="data-row">
+                    <span>Diagnóstico</span>
+                    <strong>{{ analiticaExpediente.saludDocumental.clasificacion }}</strong>
+                  </div>
+                  <div class="data-row">
+                    <span>Antigüedad en SIGAH</span>
+                    <strong>{{ analiticaExpediente.antiguedad.diasEnSistema }} día(s)</strong>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- BÓVEDA DE DOCUMENTOS DIGITALIZADOS -->
+          <div class="documents-vault-section">
+            <div class="vault-header">
+              <h4>
+                <i class="bi bi-files text-guinda"></i>
+                <span>Acervo Digitalizado en Bóveda ({{ documentosDigitalizados.length }})</span>
+              </h4>
+              <span class="vault-badge">
+                <i class="bi bi-shield-lock-fill"></i>
+                Marca de Agua Dinámica Zero-Trust
+              </span>
+            </div>
+
+            @if (!cargandoVisor && documentosDigitalizados.length === 0) {
+              <div class="empty-vault">
+                <i class="bi bi-cloud-slash"></i>
+                <p>Este expediente aún no cuenta con PDFs digitalizados en la bóveda local.</p>
+              </div>
+            }
+
+            @if (documentosDigitalizados.length > 0) {
+              <div class="documents-list">
+                @for (doc of documentosDigitalizados; track doc.idArchivo) {
+                  <div class="doc-item-card">
+                    <div class="doc-left">
+                      <div class="pdf-icon"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                      <div class="doc-meta">
+                        <strong>{{ doc.nombreOriginal }}</strong>
+                        <span>
+                          Tipo: {{ doc.tipoArchivo?.nombre || 'Documento Oficial' }} • Fecha:
+                          {{ doc.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="btn-view-watermarked"
+                      (click)="verDocumentoConMarcaDeAgua(doc)"
+                      [disabled]="cargandoPdf"
+                    >
+                      <i class="bi bi-eye-fill"></i>
+                      <span>Ver con Marca de Agua</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- VISTA 3: LECTOR DE PDF SELLADO CON MARCA DE AGUA -->
+      @if (vistaActual === 'lector-pdf' && pdfSeguroUrl) {
+        <div class="pdf-reader-state stage-enter">
+          <div class="reader-toolbar">
+            <button type="button" class="btn-back-link" (click)="volverAlVisorExpediente()">
+              <i class="bi bi-arrow-left"></i>
+              <span>Volver al expediente de {{ nombreTitularSeleccionado }}</span>
+            </button>
+
+            <button type="button" class="btn-open-external" (click)="abrirPdfEnNuevaPestana()">
+              <i class="bi bi-box-arrow-up-right"></i>
+              <span>Abrir en pestaña completa</span>
+            </button>
+          </div>
+
+          <div class="pdf-frame-container">
+            <iframe [src]="pdfSeguroUrl" class="pdf-iframe" title="Visor Seguro SIGAH ITD"></iframe>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ============================================== -->
+    <!-- PIE DEL MODAL                                  -->
+    <!-- ============================================== -->
+    <footer class="modal-footer">
+      @if (vistaActual === 'buscar') {
+        <button type="button" class="btn-ghost" (click)="cerrarModal()">Cerrar Buscador</button>
+      }
+
+      @if (vistaActual === 'visor') {
+        <button type="button" class="btn-ghost" (click)="cerrarModal()">Cerrar Visor</button>
+
+        <button type="button" class="btn-ghost" (click)="imprimirCaratula()">
+          <i class="bi bi-qr-code"></i>
+          <span>Imprimir Carátula QR</span>
+        </button>
+
+        @if (expedienteRequiereCompletarse) {
+          <button
+            type="button"
+            class="btn-ghost accent-gold"
+            (click)="abrirModalCompletarExpediente()"
+          >
+            <i class="bi bi-sliders"></i>
+            <span>Completar Expediente</span>
+          </button>
+        }
+
+        @if (!analiticaExpediente?.actividadFisica?.prestamosActivosEnCurso) {
+          <button
+            type="button"
+            class="btn-guinda shadow-btn"
+            (click)="abrirModalPrestamo()"
+          >
+            <i class="bi bi-journal-arrow-up"></i>
+            <span>Auto-Prestar Expediente</span>
+          </button>
+        } @else {
+          <button type="button" class="btn-ghost custody-locked" disabled>
+            <i class="bi bi-shield-exclamation"></i>
+            <span>Carpeta Actualmente en Custodia</span>
+          </button>
+        }
+      }
+
+      @if (vistaActual === 'lector-pdf') {
+        <button type="button" class="btn-ghost" (click)="volverAlVisorExpediente()">
+          <i class="bi bi-arrow-left"></i>
+          <span>Regresar a Detalles del Expediente</span>
+        </button>
+      }
+    </footer>
+  </div>
+
+  <!-- MODALES HIJOS CONECTADOS -->
+  <app-modal-prestar-fisico
+    *ngIf="mostrarModalPrestamo"
+    modoInicial="SOLICITAR"
+    [expedienteSeleccionado]="expedienteSeleccionado"
+    (close)="cerrarModalPrestamo()"
+    (prestamoExitoso)="manejarPrestamoExitoso()"
+  >
+  </app-modal-prestar-fisico>
+
+  <app-modal-nuevo-expediente
+    *ngIf="mostrarModalCompletar"
+    [expedienteExistente]="expedienteSeleccionado"
+    (close)="mostrarModalCompletar = false"
+    (expedienteCreado)="alCompletarExpedienteExitoso()"
+  >
+  </app-modal-nuevo-expediente>
+</div>

@@ -1,0 +1,1048 @@
+<div class="modal-backdrop fade-in" (click)="intentarCerrarModal()">
+  <div
+    class="premium-glass-modal form-modal animate-slide-up"
+    [class.completar-modal-wide]="esModoCompletar"
+    role="dialog"
+    aria-modal="true"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- ========================================================= -->
+    <!-- CABECERA SÓLIDA INSTITUCIONAL GUINDA Y ORO (ESTILO ADMIN) -->
+    <!-- ========================================================= -->
+    <header class="solid-guinda-header">
+      <div class="header-left-group">
+        <div class="header-emblem-box">
+          <i class="bi" [ngClass]="esModoCompletar ? 'bi-award-fill' : 'bi-folder-plus'"></i>
+        </div>
+
+        <div class="header-titles">
+          <span class="header-kicker-badge">
+            <i class="bi bi-shield-fill-check"></i>
+            <span>
+              {{
+                esModoCompletar
+                  ? 'EVOLUCIÓN ACADÉMICA Y TITULACIÓN • SIGAH ITD'
+                  : 'ARCHIVO HISTÓRICO • CAPTURA RÁPIDA • SIGAH ITD'
+              }}
+              <strong *ngIf="contadorSesion > 0"> • HOY: {{ contadorSesion }}</strong>
+            </span>
+          </span>
+
+          <h2>
+            {{
+              esModoCompletar
+                ? 'Completar Expediente: ' + expediente.matricula
+                : 'Apertura de Nuevo Expediente'
+            }}
+          </h2>
+          <p>
+            {{
+              esModoCompletar
+                ? 'Actualiza identidad oficial o histórica, estatus registral, observaciones y checklist de titulación'
+                : 'Ingresa los datos esenciales del alumno para inicializar el resguardo documental'
+            }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Controles superiores -->
+      <div class="header-actions">
+        <button
+          *ngIf="!esModoCompletar"
+          type="button"
+          class="btn-mic"
+          [class.active-gold]="modoRafaga60k"
+          (click)="modoRafaga60k = !modoRafaga60k"
+          title="Mantiene fija la Carrera y Modalidad para capturar varios expedientes seguidos"
+        >
+          <i
+            class="bi"
+            [ngClass]="modoRafaga60k ? 'bi-lightning-charge-fill' : 'bi-lightning-charge'"
+          ></i>
+          {{ modoRafaga60k ? 'Ráfaga: ON' : 'Ráfaga: OFF' }}
+        </button>
+
+        <button
+          *ngIf="!esModoCompletar"
+          type="button"
+          class="btn-mic"
+          [class.escuchando]="escuchandoVoz"
+          (click)="toggleDictado()"
+          title="Dictar datos por voz"
+        >
+          <i class="bi" [ngClass]="escuchandoVoz ? 'bi-mic-fill' : 'bi-mic'"></i>
+          {{ escuchandoVoz ? 'Escuchando...' : 'Dictar' }}
+        </button>
+
+        <button
+          type="button"
+          class="btn-close-solid"
+          (click)="intentarCerrarModal()"
+          [disabled]="guardando"
+          title="Cerrar ventana (Esc)"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- CUERPO DEL MODAL -->
+    <div class="modal-body custom-scroll">
+      <!-- BARRA DE PROGRESO TRANSACCIONAL EN VIVO -->
+      <div
+        class="transaction-stepper fade-in"
+        *ngIf="pasoActualGuardado > 0"
+        [class.step-success]="pasoActualGuardado === 3"
+      >
+        <div class="stepper-icon">
+          <i
+            class="bi bi-arrow-repeat spin-icon"
+            *ngIf="pasoActualGuardado === 1 || pasoActualGuardado === 2"
+          ></i>
+          <i class="bi bi-check-circle-fill" *ngIf="pasoActualGuardado === 3"></i>
+        </div>
+        <div class="stepper-info">
+          <strong>{{ mensajeProgresoActual }}</strong>
+          <span *ngIf="pasoActualGuardado === 3 && modoRafaga60k">
+            Último guardado: <strong>{{ ultimoExpedienteRegistrado }}</strong> • Listo para el
+            siguiente registro.
+          </span>
+        </div>
+        <div class="stepper-pills" *ngIf="!esModoCompletar">
+          <span class="pill" [class.done]="pasoActualGuardado >= 1">1. Identidad</span>
+          <span class="pill" [class.done]="pasoActualGuardado >= 2">2. Expediente</span>
+        </div>
+      </div>
+
+      <form
+        class="premium-form"
+        [ngClass]="esModoCompletar ? 'completar-split-layout' : 'grid-layout'"
+        (ngSubmit)="guardar()"
+        #expedienteForm="ngForm"
+      >
+        <!-- ========================================================= -->
+        <!-- MODO 1: APERTURA RÁPIDA (INTACTO EN 2 COLUMNAS)           -->
+        <!-- ========================================================= -->
+        @if (!esModoCompletar) {
+          <div class="form-section">
+            <h3 class="section-title">
+              <i class="bi bi-person-bounding-box"></i> Datos del Alumno
+            </h3>
+
+            <div class="inputs-container">
+              <div class="input-group">
+                <div class="label-with-badge">
+                  <label>Número de Control / Matrícula <span class="req">*</span></label>
+                  <span class="gen-chip" *ngIf="expediente.generacion">
+                    <i class="bi bi-calendar3"></i> Gen: {{ expediente.generacion }}
+                  </span>
+                </div>
+                <div class="input-wrapper">
+                  <i class="bi bi-123 icon"></i>
+                  <input
+                    #inputMatricula
+                    type="text"
+                    [(ngModel)]="expediente.matricula"
+                    name="matricula"
+                    maxlength="12"
+                    (ngModelChange)="validarMatricula()"
+                    placeholder="Ej. 22041100"
+                    required
+                    autocomplete="off"
+                  />
+                </div>
+                <small class="hint-text text-guinda" *ngIf="mostrarMotivoTraslado">
+                  <i class="bi bi-info-circle-fill"></i> Clave foránea detectada (Distinta a 04).
+                </small>
+              </div>
+
+              <div class="input-row">
+                <div class="input-group">
+                  <label>Nombre(s) <span class="req">*</span></label>
+                  <div class="input-wrapper">
+                    <i class="bi bi-person icon"></i>
+                    <input
+                      type="text"
+                      [(ngModel)]="expediente.nombre"
+                      name="nombre"
+                      maxlength="100"
+                      placeholder="Nombre(s)"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="input-group">
+                  <label>Apellidos <span class="req">*</span></label>
+                  <div class="input-wrapper">
+                    <i class="bi bi-person-vcard icon"></i>
+                    <input
+                      type="text"
+                      [(ngModel)]="expediente.apellidos"
+                      name="apellidos"
+                      maxlength="120"
+                      placeholder="Paterno y Materno"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="input-group">
+                <label>Carrera <span class="req">*</span></label>
+                <div class="select-wrapper">
+                  <i class="bi bi-mortarboard icon"></i>
+                  <select [(ngModel)]="expediente.idCarrera" name="idCarrera" required>
+                    <option *ngFor="let c of carreras" [ngValue]="c.idCarrera">
+                      {{ c.clave }} — {{ c.nombre }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="input-group">
+                <label>Modalidad Educativa <span class="req">*</span></label>
+                <div class="modality-segmented-switch">
+                  <button
+                    type="button"
+                    class="modality-option"
+                    *ngFor="let mod of opcionesModalidad"
+                    [class.selected]="expediente.modalidad === mod.valor"
+                    (click)="seleccionarModalidad(mod.valor)"
+                  >
+                    <i class="bi" [ngClass]="mod.icono"></i>
+                    <span>{{ mod.etiqueta }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="input-group">
+                <label>Observaciones</label>
+                <div class="input-wrapper">
+                  <i class="bi bi-chat-left-text icon"></i>
+                  <input
+                    type="text"
+                    [(ngModel)]="expediente.observaciones"
+                    name="observaciones"
+                    maxlength="500"
+                    placeholder="Notas sobre la carpeta o estado inicial (Opcional)..."
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section bg-glass-section">
+            <div class="dynamic-section" [class.show]="mostrarMotivoTraslado">
+              <h3 class="section-title warning-title">
+                <i class="bi bi-airplane"></i> Procedencia Externa
+              </h3>
+              <p class="section-desc">Se detectó una clave distinta al ITD (04).</p>
+
+              <div class="inputs-container">
+                <div class="input-group">
+                  <label>Motivo de Ingreso <span class="req">*</span></label>
+                  <div class="select-wrapper">
+                    <i class="bi bi-arrow-left-right icon"></i>
+                    <select
+                      [(ngModel)]="expediente.motivoIngreso"
+                      name="motivoIngreso"
+                      [required]="mostrarMotivoTraslado"
+                    >
+                      <option value="" disabled selected>Seleccione el motivo...</option>
+                      <option value="Movilidad Estudiantil">Movilidad Estudiantil</option>
+                      <option value="Cambio de Especialidad">Cambio de Especialidad</option>
+                      <option value="Traslado">Traslado</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="input-group">
+                  <label>Institución de Origen <span class="req">*</span></label>
+                  <div class="input-wrapper">
+                    <i class="bi bi-bank icon"></i>
+                    <input
+                      type="text"
+                      [(ngModel)]="expediente.tecnologicoOrigen"
+                      name="tecnologicoOrigen"
+                      maxlength="120"
+                      [required]="mostrarMotivoTraslado"
+                      placeholder="Ej. TecNM Campus Hermosillo"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="itd-native-badge" *ngIf="!mostrarMotivoTraslado">
+              <div class="pulse-ring"><i class="bi bi-shield-check"></i></div>
+              <h4>Matrícula Nativa ITD</h4>
+              <p>
+                Apertura rápida para el padrón histórico. El checklist de
+                <strong>Titulación</strong>, <strong>CURP</strong> y
+                <strong>Ubicación Topográfica</strong>
+                se completarán posteriormente al consultar el expediente en el buscador.
+              </p>
+
+              <div class="live-summary-pills">
+                <span class="summary-chip">
+                  <i class="bi bi-check2-circle"></i> Modalidad:
+                  <strong>{{ expediente.modalidad }}</strong>
+                </span>
+                <span class="summary-chip" *ngIf="expediente.generacion">
+                  <i class="bi bi-calendar-event"></i> Generación:
+                  <strong>{{ expediente.generacion }}</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- ========================================================= -->
+        <!-- MODO 2: COMPLETAR EXPEDIENTE (SIDEBAR + ESCENARIO CENTRAL)-->
+        <!-- ========================================================= -->
+        @if (esModoCompletar) {
+          <!-- PANEL LATERAL IZQUIERDO: IDENTIDAD FIJA + MENÚ DE 3 ESTACIONES -->
+          <aside class="ucd-sidebar">
+            <!-- Ficha Viva con Anillo Radial SVG -->
+            <div class="sidebar-student-card">
+              <div class="radial-mini-box" [class.complete]="porcentajeCompletitudIntegral === 100">
+                <svg viewBox="0 0 60 60" class="radial-mini-svg">
+                  <circle class="rm-bg" cx="30" cy="30" r="25"></circle>
+                  <circle
+                    class="rm-fill"
+                    cx="30"
+                    cy="30"
+                    r="25"
+                    [style.stroke-dashoffset]="offsetAnilloCompletitud"
+                  ></circle>
+                </svg>
+                <span class="rm-pct">{{ porcentajeCompletitudIntegral }}%</span>
+              </div>
+
+              <div class="ssc-meta">
+                <span class="ssc-matricula">{{ expediente.matricula }}</span>
+                <strong [title]="expediente.nombre + ' ' + expediente.apellidos">
+                  {{ expediente.nombre || 'Sin nombre' }} {{ expediente.apellidos }}
+                </strong>
+                <small>Salud del expediente</small>
+              </div>
+            </div>
+
+            <!-- Aviso de Borrador Recuperado -->
+            @if (borradorRecuperado) {
+              <button type="button" class="sidebar-draft-banner" (click)="descartarBorrador()">
+                <i class="bi bi-arrow-counterclockwise"></i>
+                <div>
+                  <strong>Borrador restaurado</strong>
+                  <small>Clic para descartar y volver a BD</small>
+                </div>
+              </button>
+            }
+
+            <!-- Navegación Vertical de 3 Opciones -->
+            <nav class="sidebar-nav-list" role="tablist" aria-label="Secciones del expediente">
+              <span class="nav-section-caption">SECCIONES DEL EXPEDIENTE</span>
+
+              <button
+                type="button"
+                role="tab"
+                class="sidebar-nav-btn"
+                [class.active]="pestanaCompletar === 'IDENTIDAD'"
+                [attr.aria-selected]="pestanaCompletar === 'IDENTIDAD'"
+                (click)="seleccionarPestana('IDENTIDAD')"
+              >
+                <span class="snb-rail"></span>
+                <div class="snb-icon"><i class="bi bi-person-vcard-fill"></i></div>
+                <div class="snb-text">
+                  <strong>1. Identidad y Origen</strong>
+                  <small>
+                    @if (origenIdentidad === 'NACIONAL_CON_CURP') {
+                      {{ diagnosticoCurp?.valida ? 'CURP verificada' : 'Pendiente CURP válida' }}
+                    } @else if (origenIdentidad === 'HISTORICO_SIN_CURP') {
+                      Histórico sin CURP
+                    } @else {
+                      Extranjero / Pasaporte
+                    }
+                  </small>
+                </div>
+                <span class="snb-status" [class.ok]="identidadCompletaUcd">
+                  <i
+                    class="bi"
+                    [ngClass]="identidadCompletaUcd ? 'bi-check-lg' : 'bi-chevron-right'"
+                  ></i>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                class="sidebar-nav-btn"
+                [class.active]="pestanaCompletar === 'TRAYECTORIA'"
+                [attr.aria-selected]="pestanaCompletar === 'TRAYECTORIA'"
+                (click)="seleccionarPestana('TRAYECTORIA')"
+              >
+                <span class="snb-rail"></span>
+                <div class="snb-icon"><i class="bi bi-mortarboard-fill"></i></div>
+                <div class="snb-text">
+                  <strong>2. Trayectoria y Estatus</strong>
+                  <small>{{ nombreEstatusActual }}</small>
+                </div>
+                <span
+                  class="snb-status"
+                  [class.ok]="trayectoriaCompletaUcd"
+                  [class.warn]="expediente.idEstatus === 3"
+                >
+                  <i
+                    class="bi"
+                    [ngClass]="
+                      expediente.idEstatus === 3
+                        ? 'bi-exclamation-lg'
+                        : trayectoriaCompletaUcd
+                          ? 'bi-check-lg'
+                          : 'bi-chevron-right'
+                    "
+                  >
+                  </i>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                class="sidebar-nav-btn"
+                [class.active]="pestanaCompletar === 'TITULACION'"
+                [attr.aria-selected]="pestanaCompletar === 'TITULACION'"
+                (click)="seleccionarPestana('TITULACION')"
+              >
+                <span class="snb-rail"></span>
+                <div class="snb-icon"><i class="bi bi-list-check"></i></div>
+                <div class="snb-text">
+                  <strong>3. Checklist Titulación</strong>
+                  <small
+                    >{{ totalRequisitosMarcados }} de 9 requisitos ({{
+                      porcentajeTitulacion
+                    }}%)</small
+                  >
+                </div>
+                <span class="snb-status" [class.ok]="porcentajeTitulacion === 100">
+                  <i
+                    class="bi"
+                    [ngClass]="porcentajeTitulacion === 100 ? 'bi-check-lg' : 'bi-chevron-right'"
+                  ></i>
+                </span>
+              </button>
+            </nav>
+
+            <!-- Micro-indicador de Resguardo Automático -->
+            <div class="sidebar-autosave-foot">
+              <i class="bi bi-shield-check"></i>
+              <span>Autoguardado local activo mientras editas</span>
+            </div>
+          </aside>
+
+          <!-- PANEL CENTRAL: CONTENIDO DINÁMICO CON TRANSICIÓN DIRECCIONAL -->
+          <section class="ucd-central-stage">
+            <!-- ESTACIÓN 1: IDENTIDAD Y ORIGEN -->
+            @if (pestanaCompletar === 'IDENTIDAD') {
+              <div
+                class="stage-view-card"
+                [class.stage-enter-forward]="direccionPanel === 'adelante'"
+                [class.stage-enter-backward]="direccionPanel === 'atras'"
+              >
+                <div class="stage-heading">
+                  <div class="sh-icon"><i class="bi bi-person-vcard-fill"></i></div>
+                  <div class="sh-texts">
+                    <h3>Identidad Oficial y Origen Registral</h3>
+                    <p>
+                      Define si el alumno cuenta con CURP vigente o pertenece al padrón histórico
+                      previo a 1996.
+                    </p>
+                  </div>
+                  <span class="sh-step-pill">Paso 1 de 3</span>
+                </div>
+
+                <div class="origin-segmented cascade-item d-1">
+                  <button
+                    type="button"
+                    [class.active]="origenIdentidad === 'NACIONAL_CON_CURP'"
+                    (click)="cambiarOrigenIdentidad('NACIONAL_CON_CURP')"
+                  >
+                    <i class="bi bi-fingerprint"></i> Nacional con CURP
+                  </button>
+                  <button
+                    type="button"
+                    [class.active]="origenIdentidad === 'HISTORICO_SIN_CURP'"
+                    (click)="cambiarOrigenIdentidad('HISTORICO_SIN_CURP')"
+                  >
+                    <i class="bi bi-clock-history"></i> Histórico (&lt;1996)
+                  </button>
+                  <button
+                    type="button"
+                    [class.active]="origenIdentidad === 'EXTRANJERO'"
+                    (click)="cambiarOrigenIdentidad('EXTRANJERO')"
+                  >
+                    <i class="bi bi-globe2"></i> Extranjero
+                  </button>
+                </div>
+
+                <div class="inputs-container mt-3">
+                  <div class="input-row cascade-item d-2">
+                    <div class="input-group">
+                      <label for="inpNombreEdit">Nombre(s) <span class="req">*</span></label>
+                      <div class="input-wrapper">
+                        <i class="bi bi-person icon"></i>
+                        <input
+                          id="inpNombreEdit"
+                          type="text"
+                          [(ngModel)]="expediente.nombre"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="nombreEdit"
+                          maxlength="100"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div class="input-group">
+                      <label for="inpApellidosEdit">Apellidos <span class="req">*</span></label>
+                      <div class="input-wrapper">
+                        <i class="bi bi-person-lines-fill icon"></i>
+                        <input
+                          id="inpApellidosEdit"
+                          type="text"
+                          [(ngModel)]="expediente.apellidos"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="apellidosEdit"
+                          maxlength="120"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="input-row cascade-item d-3">
+                    <div class="input-group">
+                      <label for="inpCurpEdit">
+                        CURP Oficial (18 caracteres)
+                        <span class="hint-inline" *ngIf="origenIdentidad !== 'NACIONAL_CON_CURP'"
+                          >(Opcional)</span
+                        >
+                      </label>
+                      <div class="input-wrapper">
+                        <i class="bi bi-fingerprint icon"></i>
+                        <input
+                          id="inpCurpEdit"
+                          type="text"
+                          [(ngModel)]="expediente.curpOficial"
+                          (ngModelChange)="evaluarCurpEnVivo()"
+                          name="curpOficial"
+                          maxlength="18"
+                          placeholder="AAAA000000HXXXX00"
+                        />
+                      </div>
+                      @if (diagnosticoCurp; as dCurp) {
+                        <small
+                          class="curp-feedback"
+                          [class.ok]="dCurp.valida"
+                          [class.err]="!dCurp.valida"
+                        >
+                          <i
+                            class="bi"
+                            [ngClass]="
+                              dCurp.valida ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'
+                            "
+                          ></i>
+                          {{
+                            dCurp.valida
+                              ? 'CURP matemáticamente válida (dígito pos. 18 correcto).'
+                              : dCurp.motivo
+                          }}
+                        </small>
+                      }
+                    </div>
+
+                    <div class="input-group">
+                      <label for="inpDocAlt">No. Control Bachillerato / Doc. Alterno</label>
+                      <div class="input-wrapper">
+                        <i class="bi bi-card-heading icon"></i>
+                        <input
+                          id="inpDocAlt"
+                          type="text"
+                          [(ngModel)]="documentoAlterno"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="documentoAlterno"
+                          placeholder="Ej. BACH-86040099 o Acta histórica"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="input-row cascade-item d-4">
+                    <div class="input-group">
+                      <label for="inpRfcEdit">RFC (Opcional • 13 caracteres)</label>
+                      <div class="input-wrapper">
+                        <i class="bi bi-file-earmark-text icon"></i>
+                        <input
+                          id="inpRfcEdit"
+                          type="text"
+                          [(ngModel)]="expediente.rfc"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="rfcEdit"
+                          maxlength="13"
+                          placeholder="AAAA000000XXX"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="input-group">
+                      <label for="selGeneroEdit">Género</label>
+                      <div class="select-wrapper">
+                        <i class="bi bi-gender-ambiguous icon"></i>
+                        <select
+                          id="selGeneroEdit"
+                          [(ngModel)]="expediente.genero"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="generoEdit"
+                        >
+                          <option value="M">Masculino</option>
+                          <option value="F">Femenino</option>
+                          <option value="O">Otro / No especificado</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- ESTACIÓN 2: TRAYECTORIA, ESTATUS Y OBSERVACIONES -->
+            @if (pestanaCompletar === 'TRAYECTORIA') {
+              <div
+                class="stage-view-card"
+                [class.stage-enter-forward]="direccionPanel === 'adelante'"
+                [class.stage-enter-backward]="direccionPanel === 'atras'"
+              >
+                <div class="stage-heading">
+                  <div class="sh-icon"><i class="bi bi-mortarboard-fill"></i></div>
+                  <div class="sh-texts">
+                    <h3>Trayectoria Académica, Estatus y Observaciones</h3>
+                    <p>
+                      Asienta folio digital, generación, bajas por examen especial o traslados
+                      históricos.
+                    </p>
+                  </div>
+                  <span class="sh-step-pill">Paso 2 de 3</span>
+                </div>
+
+                <div class="inputs-container">
+                  <div class="input-row cascade-item d-1">
+                    <div class="input-group">
+                      <label for="inpFolioDig">Folio Digital / Archivo</label>
+                      <div class="input-wrapper">
+                        <i class="bi bi-upc icon"></i>
+                        <input
+                          id="inpFolioDig"
+                          type="text"
+                          [(ngModel)]="expediente.folioDigital"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="folioDigital"
+                          maxlength="30"
+                          placeholder="FD-22041100"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="input-group">
+                      <label for="inpGenEdit">Generación</label>
+                      <div class="input-wrapper">
+                        <i class="bi bi-calendar-range icon"></i>
+                        <input
+                          id="inpGenEdit"
+                          type="text"
+                          [(ngModel)]="expediente.generacion"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="generacionEdit"
+                          maxlength="9"
+                          placeholder="Ej. 1989-1993"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="input-row cascade-item d-2">
+                    <div class="input-group">
+                      <label for="selNivelEdit">Nivel Académico</label>
+                      <div class="select-wrapper">
+                        <i class="bi bi-layers icon"></i>
+                        <select
+                          id="selNivelEdit"
+                          [(ngModel)]="expediente.idNivel"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="idNivel"
+                        >
+                          @for (n of niveles; track n.idNivel) {
+                            <option [ngValue]="n.idNivel">{{ n.nombre }}</option>
+                          }
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="input-group">
+                      <label for="inpEgresoEdit">Fecha de Egreso</label>
+                      <div class="input-wrapper">
+                        <i class="bi bi-calendar-check icon"></i>
+                        <input
+                          id="inpEgresoEdit"
+                          type="date"
+                          [(ngModel)]="expediente.fechaEgreso"
+                          (ngModelChange)="marcarCambioYGuardarBorrador()"
+                          name="fechaEgreso"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="input-group cascade-item d-3">
+                    <label for="selEstatusEdit">Estatus del Expediente</label>
+                    <div class="select-wrapper">
+                      <i class="bi bi-archive icon"></i>
+                      <select
+                        id="selEstatusEdit"
+                        [(ngModel)]="expediente.idEstatus"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="idEstatus"
+                      >
+                        @for (est of estatusLista; track est.idEstatus) {
+                          <option [ngValue]="est.idEstatus">{{ est.nombre }}</option>
+                        }
+                      </select>
+                    </div>
+                    @if (expediente.idEstatus === 3) {
+                      <small class="curp-feedback err">
+                        <i class="bi bi-exclamation-octagon-fill"></i>
+                        Marcado como <strong>Baja Definitiva</strong>. Documenta el motivo exacto
+                        abajo (ej. Baja por examen especial o voluntaria).
+                      </small>
+                    }
+                  </div>
+
+                  <div class="input-group cascade-item d-4">
+                    <label for="txtObsEdit"
+                      >Observaciones, Traslados y Datos Adicionales Históricos</label
+                    >
+                    <textarea
+                      id="txtObsEdit"
+                      rows="3"
+                      class="ucd-textarea"
+                      [(ngModel)]="expediente.observaciones"
+                      (ngModelChange)="marcarCambioYGuardarBorrador()"
+                      name="observacionesEdit"
+                      maxlength="500"
+                      placeholder="Ej. [BACHILLERATO:86040099] • Traslado procedente de otro TecNM • Baja por examen especial..."
+                    ></textarea>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- ESTACIÓN 3: CHECKLIST INTERACTIVO DE TITULACIÓN -->
+            @if (pestanaCompletar === 'TITULACION') {
+              <div
+                class="stage-view-card"
+                [class.stage-enter-forward]="direccionPanel === 'adelante'"
+                [class.stage-enter-backward]="direccionPanel === 'atras'"
+              >
+                <div class="stage-heading">
+                  <div class="sh-icon"><i class="bi bi-list-check"></i></div>
+                  <div class="sh-texts">
+                    <h3>Checklist de Requisitos de Titulación</h3>
+                    <p>
+                      Marca los documentos cotejados en el expediente físico para habilitar fases
+                      posteriores.
+                    </p>
+                  </div>
+                  <span class="sh-step-pill">Paso 3 de 3</span>
+                </div>
+
+                <div class="titulacion-toolbar cascade-item d-1">
+                  <div class="tt-bar-wrap">
+                    <div class="tt-bar-head">
+                      <span>Avance documental ({{ totalRequisitosMarcados }} de 9)</span>
+                      <strong>{{ porcentajeTitulacion }}%</strong>
+                    </div>
+                    <div class="tt-track">
+                      <div class="tt-fill" [style.width.%]="porcentajeTitulacion"></div>
+                    </div>
+                  </div>
+                  <div class="tt-quick-btns">
+                    <button type="button" class="btn-mini-ucd" (click)="marcarRequisitosBase(true)">
+                      Marcar base (7)
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-mini-ucd ghost"
+                      (click)="marcarRequisitosBase(false)"
+                    >
+                      Limpiar
+                    </button>
+                  </div>
+                </div>
+
+                <div class="titulacion-checklist-box mt-3 cascade-item d-2">
+                  <div class="checklist-grid">
+                    <label
+                      class="check-pill"
+                      [class.checked]="expediente.titulacion.tieneActaNacimiento"
+                    >
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.tieneActaNacimiento"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="acta"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.tieneActaNacimiento
+                            ? 'bi-check-circle-fill'
+                            : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Acta de Nacimiento</span>
+                    </label>
+
+                    <label
+                      class="check-pill"
+                      [class.checked]="expediente.titulacion.tieneCertificadoPrepa"
+                    >
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.tieneCertificadoPrepa"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="prepa"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.tieneCertificadoPrepa
+                            ? 'bi-check-circle-fill'
+                            : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Certificado Prepa</span>
+                    </label>
+
+                    <label
+                      class="check-pill"
+                      [class.checked]="expediente.titulacion.tieneCertificadoLicenciatura"
+                    >
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.tieneCertificadoLicenciatura"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="certLic"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.tieneCertificadoLicenciatura
+                            ? 'bi-check-circle-fill'
+                            : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Certificado Lic.</span>
+                    </label>
+
+                    <label
+                      class="check-pill"
+                      [class.checked]="expediente.titulacion.servicioSocial"
+                    >
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.servicioSocial"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="ss"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.servicioSocial
+                            ? 'bi-check-circle-fill'
+                            : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Servicio Social</span>
+                    </label>
+
+                    <label
+                      class="check-pill"
+                      [class.checked]="expediente.titulacion.residenciaProfesional"
+                    >
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.residenciaProfesional"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="residencia"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.residenciaProfesional
+                            ? 'bi-check-circle-fill'
+                            : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Residencia Prof.</span>
+                    </label>
+
+                    <label class="check-pill" [class.checked]="expediente.titulacion.inglesB1">
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.inglesB1"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="ingles"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.inglesB1 ? 'bi-check-circle-fill' : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Inglés B1</span>
+                    </label>
+
+                    <label
+                      class="check-pill"
+                      [class.checked]="expediente.titulacion.actividadesComplementarias"
+                    >
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.actividadesComplementarias"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="comp"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.actividadesComplementarias
+                            ? 'bi-check-circle-fill'
+                            : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Act. Complementarias</span>
+                    </label>
+
+                    <label class="check-pill" [class.checked]="expediente.titulacion.tieneTitulo">
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.tieneTitulo"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="titulo"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.tieneTitulo ? 'bi-check-circle-fill' : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Título Profesional</span>
+                    </label>
+
+                    <label class="check-pill" [class.checked]="expediente.titulacion.tieneCedula">
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="expediente.titulacion.tieneCedula"
+                        (ngModelChange)="marcarCambioYGuardarBorrador()"
+                        name="cedula"
+                      />
+                      <i
+                        class="bi"
+                        [ngClass]="
+                          expediente.titulacion.tieneCedula ? 'bi-check-circle-fill' : 'bi-circle'
+                        "
+                      ></i>
+                      <span>Cédula Profesional</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- Barra Inferior Rápida de Paso Anterior / Siguiente -->
+            <div class="stage-step-nav">
+              <button
+                type="button"
+                class="btn-step-nav"
+                [disabled]="indicePestanaActual === 0"
+                (click)="navegarPestanaRelativa(-1)"
+              >
+                <i class="bi bi-arrow-left"></i>
+                <span>Sección anterior</span>
+              </button>
+
+              <div class="step-dots-indicator">
+                <span
+                  [class.active]="indicePestanaActual === 0"
+                  (click)="seleccionarPestana('IDENTIDAD')"
+                ></span>
+                <span
+                  [class.active]="indicePestanaActual === 1"
+                  (click)="seleccionarPestana('TRAYECTORIA')"
+                ></span>
+                <span
+                  [class.active]="indicePestanaActual === 2"
+                  (click)="seleccionarPestana('TITULACION')"
+                ></span>
+              </div>
+
+              <button
+                type="button"
+                class="btn-step-nav next"
+                [disabled]="indicePestanaActual === 2"
+                (click)="navegarPestanaRelativa(1)"
+              >
+                <span>Siguiente sección</span>
+                <i class="bi bi-arrow-right"></i>
+              </button>
+            </div>
+          </section>
+        }
+      </form>
+    </div>
+
+    <!-- PIE DEL MODAL -->
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn-ghost"
+        (click)="intentarCerrarModal()"
+        [disabled]="guardando"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn-guinda shadow-btn"
+        (click)="guardar()"
+        [disabled]="
+          esModoCompletar
+            ? !expediente.nombre.trim() || !expediente.apellidos.trim() || guardando
+            : !expedienteForm.valid || guardando
+        "
+      >
+        <i class="bi" [ngClass]="guardando ? 'bi-arrow-repeat spin-icon' : 'bi-save2-fill'"></i>
+        {{
+          guardando
+            ? 'Sincronizando...'
+            : esModoCompletar
+              ? 'Guardar Expediente Completo'
+              : modoRafaga60k
+                ? 'Crear y Capturar Siguiente'
+                : 'Crear Expediente'
+        }}
+      </button>
+    </div>
+  </div>
+</div>

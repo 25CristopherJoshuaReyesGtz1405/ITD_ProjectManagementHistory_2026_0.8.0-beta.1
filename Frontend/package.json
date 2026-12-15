@@ -1,0 +1,38 @@
+{
+  "name": "frontend",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "test:sigah": "ng test --watch=false --include=\"src/ConfiguracionesActivas/**/*.spec.ts\" --include=\"src/ModulosActivos/ModuloAutenticacion/iniciar-sesion/iniciar-sesion.spec.ts\" --include=\"src/ServiciosActivos/preferencias-ux.service.spec.ts\" --include=\"src/ServiciosActivos/alerta-campana.service.spec.ts\" --include=\"src/ServiciosActivos/prestamo.service.spec.ts\" --include=\"src/ServiciosActivos/expediente.service.spec.ts\" --include=\"src/ModulosActivos/ModuloComponentesActivos/tutorial-interactivo-sigah/tutorial-interactivo-sigah.spec.ts\" --include=\"src/ModulosActivos/ModuloComponentesActivos/campo-entrada-shared/campo-entrada-shared.spec.ts\" --include=\"src/ModulosActivos/ModuloVentanilla/ModuloComponentes/modal-nuevo-expediente/modal-nuevo-expediente.spec.ts\" --include=\"src/ModulosActivos/ModuloVentanilla/ModuloComponentes/modal-prestar-fisico/modal-prestar-fisico.spec.ts\" --include=\"src/ModulosActivos/ModuloAdmnistrador/ModulosActivos/panel-principal-administrador/panel-principal-administrador.spec.ts\" --include=\"src/ModulosActivos/ModuloAdmnistrador/ModulosActivos/panel-torre-soporte-finops/panel-torre-soporte-finops.spec.ts\" --include=\"src/ModulosActivos/ModuloAdmnistrador/ModuloComponentes/panel-superior-administrador/panel-superior-administrador.spec.ts\""
+  },
+  "private": true,
+  "packageManager": "npm@11.19.0",
+  "dependencies": {
+    "@angular/common": "^22.1.0",
+    "@angular/compiler": "^22.1.0",
+    "@angular/core": "^22.1.0",
+    "@angular/forms": "^22.1.0",
+    "@angular/platform-browser": "^22.1.0",
+    "@angular/router": "^22.1.0",
+    "bootstrap-icons": "^1.13.2",
+    "firebase": "^13.0.0",
+    "pdfmake": "^0.3.12",
+    "rxjs": "~7.8.0",
+    "socket.io-client": "^4.8.4",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.1.7",
+    "@angular/cli": "^22.1.7",
+    "@angular/compiler-cli": "^22.1.0",
+    "@types/pdfmake": "^0.3.3",
+    "jsdom": "^28.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^4.0.8"
+  }
+}

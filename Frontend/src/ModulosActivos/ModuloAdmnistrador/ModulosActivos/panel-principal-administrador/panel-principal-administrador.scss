@@ -1,0 +1,776 @@
+@use '../../../ModuloTitulacion/ModulosActivos/panel-principal-titulacion/panel-principal-titulacion.scss';
+
+/* ==========================================================================
+   PANEL PRINCIPAL ADMINISTRADOR — RESPIRO VISUAL • 60FPS • DARK WCAG 2.1 AA
+   (CIERRE OLA 3 • SIGAH ITD)
+   ========================================================================== */
+$guinda: #5a121c;
+$guinda-dark: #3b070f;
+$gold: #c5a059;
+$green: #059669;
+$blue: #2563eb;
+$amber: #d97706;
+$red: #dc2626;
+$purple: #9333ea;
+
+$ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+$ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+/* Scrollbar minimalista autocontenido (sin flechas nativas) */
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba($guinda, 0.22) transparent;
+
+  &::-webkit-scrollbar { width: 6px; height: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: rgba($guinda, 0.2);
+    border-radius: 999px;
+    transition: background 0.25s ease;
+    &:hover { background: rgba($gold, 0.8); }
+  }
+  &::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+}
+
+/* ==========================================================================
+   1. ENCABEZADO EJECUTIVO, BRIEFING Y KPIs EN CASCADA
+   ========================================================================== */
+.dashboard-page {
+  padding: 2.35rem 2.75rem 5rem;
+  animation: adminPageFadeIn 0.45s $ease-smooth forwards;
+  transition: background-color 0.4s $ease-smooth;
+
+  @media (max-width: 1024px) { padding: 1.75rem 1.75rem 4.5rem; }
+  @media (max-width: 640px) { padding: 1.25rem 1.1rem 4.5rem; }
+}
+
+.page-header {
+  margin-bottom: 2.15rem;
+
+  .titulo-principal {
+    letter-spacing: -0.9px;
+    line-height: 1.15;
+  }
+}
+
+.header-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+
+  .badge-date {
+    margin-bottom: 0 !important;
+    transition: transform 0.26s $ease-spring, border-color 0.24s ease, box-shadow 0.24s ease;
+    &:hover {
+      transform: translateY(-2px);
+      border-color: rgba($gold, 0.68);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+    }
+  }
+
+  .authority-seal-pill {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba($guinda, 0.09) 0%, rgba($gold, 0.22) 100%);
+    border: 1px solid rgba($gold, 0.65);
+    color: $guinda;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.45px;
+    transition: transform 0.26s $ease-spring, box-shadow 0.26s ease;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.58) 50%, transparent 70%);
+      transform: translateX(-130%);
+      animation: adminGoldSheen 5.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    &:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba($gold, 0.24); }
+  }
+}
+
+.executive-briefing {
+  position: relative;
+  margin-top: 1.4rem !important;
+  border-left: 1px solid var(--border-color, #e2e8f0) !important;
+  padding: 1.15rem 1.65rem 1.15rem 1.85rem !important;
+  border-radius: 22px !important;
+  transition: transform 0.3s $ease-smooth, border-color 0.26s ease, box-shadow 0.3s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 14px;
+    bottom: 14px;
+    width: 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, $guinda 0%, $gold 100%);
+    transition: top 0.3s $ease-spring, bottom 0.3s $ease-spring, width 0.24s ease;
+  }
+
+  .briefing-icon {
+    border-radius: 15px !important;
+    transition: transform 0.32s $ease-spring;
+    animation: adminIconBreath 3.2s ease-in-out infinite;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: rgba($gold, 0.65) !important;
+    box-shadow: 0 16px 34px rgba(90, 18, 28, 0.08);
+    &::before { top: 8px; bottom: 8px; width: 5px; }
+    .briefing-icon { transform: scale(1.1) rotate(-5deg); }
+  }
+}
+
+.kpi-grid {
+  gap: 1.55rem;
+  margin-bottom: 2.1rem;
+}
+
+.kpi-interactive-wrapper {
+  cursor: pointer;
+  border-radius: 36px;
+  opacity: 0;
+  animation: adminKpiRise 0.52s $ease-smooth forwards;
+  transition: transform 0.34s $ease-spring, box-shadow 0.3s $ease-smooth;
+
+  &:nth-child(1) { animation-delay: 0.04s; }
+  &:nth-child(2) { animation-delay: 0.1s; }
+  &:nth-child(3) { animation-delay: 0.16s; }
+  &:nth-child(4) { animation-delay: 0.22s; }
+
+  &:hover { transform: translateY(-6px); }
+  &:active { transform: translateY(-2px) scale(0.98); }
+}
+
+.main-layout { gap: 1.85rem; }
+.col-primary,
+.col-secondary { gap: 1.8rem; }
+
+.widget-card {
+  border-radius: 28px;
+  transition: border-color 0.28s ease, box-shadow 0.3s $ease-smooth;
+
+  &:hover {
+    border-color: rgba($gold, 0.48);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.065);
+  }
+}
+
+.cycle-health-card {
+  .progress-fill {
+    position: relative;
+    overflow: hidden;
+    transition: width 0.72s $ease-smooth;
+
+    &.shimmer-effect::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+      transform: translateX(-100%);
+      animation: adminShimmerBar 2.2s ease-in-out infinite;
+    }
+  }
+
+  .btn-reset-global {
+    transition: transform 0.24s $ease-spring, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    &:hover { transform: translateY(-2px); }
+    &:active { transform: scale(0.95); }
+  }
+}
+
+/* ==========================================================================
+   2. CÓRTEX DE 4 NODOS INTERACTIVOS DE INFRAESTRUCTURA
+   ========================================================================== */
+.admin-cortex-nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-top: 1.45rem;
+  padding-top: 1.35rem;
+  border-top: 1px dashed var(--border-color, #e2e8f0);
+
+  @media (max-width: 1120px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 600px) { grid-template-columns: 1fr; }
+}
+
+.cortex-node-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 20px;
+  background: var(--bg-app, #f8fafc);
+  border: 1.5px solid var(--border-color, #e2e8f0);
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  animation: adminCardRise 0.44s $ease-smooth forwards;
+  transition: transform 0.28s $ease-spring, border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.28s ease;
+
+  &:nth-child(1) { animation-delay: 0.08s; }
+  &:nth-child(2) { animation-delay: 0.14s; }
+  &:nth-child(3) { animation-delay: 0.2s; }
+  &:nth-child(4) { animation-delay: 0.26s; }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-4px);
+    border-color: rgba($gold, 0.8);
+    background: var(--bg-card, #ffffff);
+    box-shadow: 0 12px 26px rgba(90, 18, 28, 0.09);
+    .cn-icon { transform: scale(1.1) rotate(-5deg); }
+  }
+
+  &:active:not(:disabled) { transform: scale(0.97); }
+
+  .cn-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    transition: transform 0.3s $ease-spring;
+
+    &.bg-guinda-soft { background: rgba($guinda, 0.1); color: $guinda; }
+    &.bg-blue-soft { background: rgba($blue, 0.1); color: $blue; }
+    &.bg-gold-soft { background: rgba($amber, 0.14); color: $amber; }
+    &.bg-green-soft { background: rgba($green, 0.12); color: $green; }
+  }
+
+  .cn-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    small { font-size: 0.61rem; font-weight: 900; color: var(--text-secondary); letter-spacing: 0.4px; }
+    strong { font-size: 0.9rem; font-weight: 900; color: var(--text-primary); }
+    span { font-size: 0.69rem; font-weight: 700; color: $guinda; }
+  }
+}
+
+/* ==========================================================================
+   3. EMBUDO VISUAL DE TITULACIÓN (BARRA INTERIOR ::BEFORE + CASCADA)
+   ========================================================================== */
+.visual-funnel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.05rem;
+
+  @media (max-width: 980px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 560px) { grid-template-columns: 1fr; }
+
+  .vf-stage-card {
+    position: relative;
+    padding: 1.2rem 1.25rem 1.2rem 1.45rem;
+    border-radius: 22px;
+    background: var(--bg-app, #f8fafc);
+    border: 1.5px solid var(--border-color, #e2e8f0);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    opacity: 0;
+    animation: adminCardRise 0.46s $ease-smooth forwards;
+    transition: transform 0.28s $ease-spring, border-color 0.24s ease, box-shadow 0.28s ease, background-color 0.24s ease;
+
+    &:nth-child(1) { animation-delay: 0.06s; }
+    &:nth-child(2) { animation-delay: 0.12s; }
+    &:nth-child(3) { animation-delay: 0.18s; }
+    &:nth-child(4) { animation-delay: 0.24s; }
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 9px;
+      top: 14px;
+      bottom: 14px;
+      width: 4px;
+      border-radius: 999px;
+      transition: top 0.28s $ease-spring, bottom 0.28s $ease-spring, width 0.22s ease;
+    }
+
+    &:hover {
+      transform: translateY(-4px);
+      border-color: rgba($gold, 0.72);
+      background: var(--bg-card, #ffffff);
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.07);
+      &::before { top: 9px; bottom: 9px; width: 5px; }
+      .vf-top i { transform: scale(1.16); }
+    }
+
+    .vf-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      .vf-tag { font-size: 0.62rem; font-weight: 900; letter-spacing: 0.4px; }
+      i { font-size: 1.12rem; transition: transform 0.28s $ease-spring; }
+    }
+
+    strong { font-size: 1.8rem; font-weight: 900; color: var(--text-primary); line-height: 1.1; }
+    small { font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; line-height: 1.35; }
+
+    &.vf-guinda { &::before { background: linear-gradient(180deg, $guinda, $gold); } .vf-top { color: $guinda; } }
+    &.vf-gold { &::before { background: $amber; } .vf-top { color: #b45309; } }
+    &.vf-blue { &::before { background: $blue; } .vf-top { color: $blue; } }
+    &.vf-green { &::before { background: $green; } .vf-top { color: $green; } }
+  }
+}
+
+.btn-guinda {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.26s $ease-spring, box-shadow 0.26s ease, border-color 0.24s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(253, 230, 138, 0.3) 50%, transparent 70%);
+    transform: translateX(-130%);
+    transition: transform 0.6s $ease-smooth;
+    pointer-events: none;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    &::after { transform: translateX(130%); }
+  }
+  &:active { transform: scale(0.96); }
+}
+
+/* ==========================================================================
+   4. MONITOR DE OPERACIONES ACTIVAS Y EVENTOS FORENSES
+   ========================================================================== */
+.view-mode-switcher .vmode-btn {
+  transition: transform 0.24s $ease-spring, background 0.24s ease, color 0.22s ease, box-shadow 0.24s ease;
+  &:hover:not(.active) { color: var(--text-primary); background: rgba($gold, 0.1); }
+  &:active { transform: scale(0.95); }
+}
+
+.journey-cards-stack {
+  gap: 0.95rem;
+}
+
+.journey-horizontal-card {
+  position: relative;
+  border-left: 1.5px solid var(--border-color, #e2e8f0) !important;
+  padding: 1.2rem 1.4rem 1.2rem 1.65rem !important;
+  border-radius: 22px !important;
+  transition: transform 0.28s $ease-spring, border-color 0.24s ease, box-shadow 0.28s ease, background-color 0.24s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 15px;
+    bottom: 15px;
+    width: 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, $guinda, $gold);
+    transition: top 0.28s $ease-spring, bottom 0.28s $ease-spring, width 0.22s ease;
+  }
+
+  &.phase-border-2::before { background: linear-gradient(180deg, $amber, $gold); }
+  &.critical-sla-border::before,
+  &.phase-border-danger::before { background: $red; }
+
+  &:hover {
+    transform: translateY(-3px) translateX(2px);
+    border-color: rgba($gold, 0.72) !important;
+    box-shadow: 0 14px 30px rgba(90, 18, 28, 0.085);
+    &::before { top: 9px; bottom: 9px; width: 5px; }
+    .j-avatar { transform: scale(1.08) rotate(-4deg); }
+  }
+
+  .j-avatar {
+    transition: transform 0.28s $ease-spring;
+    &.av-danger { background: linear-gradient(135deg, $red, #991b1b) !important; }
+  }
+}
+
+.folio-mini-chip {
+  font-family: monospace;
+  font-size: 0.69rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.j-col-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    background: rgba($guinda, 0.09);
+    color: $guinda;
+
+    &.pill-amber { background: rgba($amber, 0.15); color: #b45309; }
+    &.pill-green { background: rgba($green, 0.13); color: $green; }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: adminLiveDot 2s ease-out infinite;
+    }
+  }
+
+  .sla-text { font-size: 0.74rem; color: var(--text-secondary); }
+}
+
+.human-audit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 14px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.btn-icon-soft-row {
+  transition: transform 0.24s $ease-spring, border-color 0.2s ease, color 0.2s ease, box-shadow 0.22s ease;
+  &:hover { transform: translateY(-2px) scale(1.06); box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08); }
+  &:active { transform: scale(0.94); }
+}
+
+.btn-action-fsm {
+  transition: transform 0.25s $ease-spring, box-shadow 0.24s ease, background 0.24s ease;
+  &:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba($guinda, 0.3); }
+  &:active { transform: scale(0.95); }
+}
+
+.btn-override-amber {
+  background: linear-gradient(135deg, $amber, #b45309) !important;
+  &:hover { box-shadow: 0 10px 20px rgba($amber, 0.35); }
+}
+
+/* ==========================================================================
+   5. COLUMNA DERECHA: CONTROL CENTER, DONUT SVG 12PX Y OPERADORES ZERO-TRUST
+   ========================================================================== */
+.ios-grid .ios-btn {
+  transition: transform 0.3s $ease-spring, border-color 0.22s ease, box-shadow 0.26s ease, background-color 0.22s ease;
+  i { transition: transform 0.3s $ease-spring; }
+
+  &:hover {
+    transform: translateY(-5px);
+    border-color: rgba($gold, 0.8);
+    background: var(--bg-card);
+    box-shadow: 0 14px 26px rgba(90, 18, 28, 0.11);
+    i { transform: scale(1.18) rotate(-5deg); }
+  }
+  &:active { transform: translateY(-2px) scale(0.96); }
+}
+
+.interactive-donut-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.donut-svg-wrapper {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  display: grid;
+  place-items: center;
+
+  .donut-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    filter: drop-shadow(0 6px 14px rgba(90, 18, 28, 0.12));
+    animation: adminDonutEnter 0.72s $ease-smooth forwards;
+
+    .donut-track-bg {
+      fill: none;
+      stroke: var(--bg-app, #f1f5f9);
+      stroke-width: 12;
+    }
+
+    .donut-segment {
+      fill: none;
+      stroke-width: 12;
+      stroke-linecap: round;
+      cursor: pointer;
+      animation: adminDonutSweep 0.85s $ease-smooth forwards;
+      transition: stroke-width 0.28s $ease-spring, filter 0.24s ease, opacity 0.22s ease;
+
+      &:hover {
+        stroke-width: 16;
+        filter: drop-shadow(0 0 6px rgba(90, 18, 28, 0.28));
+      }
+    }
+  }
+
+  .donut-center-info {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    pointer-events: none;
+
+    .dc-code { font-size: 0.64rem; font-weight: 900; letter-spacing: 0.75px; color: var(--text-secondary); }
+    .dc-val { font-size: 1.54rem; font-weight: 900; color: var(--text-primary); line-height: 1.12; }
+    .dc-sub { font-size: 0.67rem; font-weight: 700; color: var(--text-secondary); }
+  }
+}
+
+.donut-legend-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+
+  .dl-item-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: 14px;
+    background: var(--bg-app);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: transform 0.24s $ease-spring, border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+
+    &:hover,
+    &.hovered {
+      border-color: $gold;
+      background: var(--bg-card);
+      transform: translateX(5px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.05);
+      .dl-dot { transform: scale(1.3); }
+    }
+
+    .dl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; transition: transform 0.24s $ease-spring; }
+    .dl-name { flex: 1; font-size: 0.74rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dl-count { font-family: monospace; font-size: 0.74rem; font-weight: 900; color: $guinda; }
+  }
+}
+
+.inbox-list .inbox-item.clickable-item {
+  opacity: 0;
+  animation: adminCardRise 0.36s $ease-smooth forwards;
+  transition: transform 0.25s $ease-spring, border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.24s ease;
+
+  &:hover {
+    transform: translateX(5px);
+    border-color: rgba($gold, 0.8);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+  }
+}
+
+@for $i from 1 through 12 {
+  .inbox-list .inbox-item.clickable-item:nth-child(#{$i}) {
+    animation-delay: #{$i * 0.04}s;
+  }
+}
+
+.spin-icon { display: inline-block; animation: adminSpinLoop 0.85s linear infinite; }
+
+/* ==========================================================================
+   6. KEYFRAMES DE COREOGRAFÍA 60FPS
+   ========================================================================== */
+@keyframes adminPageFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes adminKpiRise { from { opacity: 0; transform: translateY(18px) scale(0.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes adminCardRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes adminGoldSheen { 0%, 72% { transform: translateX(-130%); } 100% { transform: translateX(135%); } }
+@keyframes adminIconBreath { 0%, 100% { box-shadow: 0 0 0 0 rgba($guinda, 0.22); } 50% { box-shadow: 0 0 0 8px rgba($guinda, 0); } }
+@keyframes adminShimmerBar { 100% { transform: translateX(220%); } }
+@keyframes adminLiveDot { 0% { box-shadow: 0 0 0 0 currentColor; opacity: 1; } 75% { box-shadow: 0 0 0 6px transparent; opacity: 0.85; } 100% { box-shadow: 0 0 0 0 transparent; opacity: 1; } }
+@keyframes adminDonutEnter { from { opacity: 0; transform: rotate(-115deg) scale(0.9); } to { opacity: 1; transform: rotate(-90deg) scale(1); } }
+@keyframes adminDonutSweep { from { opacity: 0.2; stroke-width: 4; } to { opacity: 1; } }
+@keyframes adminSpinLoop { 100% { transform: rotate(360deg); } }
+
+/* ==========================================================================
+   7. MODO OSCURO INTEGRAL WCAG 2.1 AA (PROPIO + HEREDADO DE TITULACIÓN)
+   ========================================================================== */
+:host-context(.dark-theme) {
+  .custom-scroll {
+    scrollbar-color: rgba($gold, 0.36) transparent;
+    &::-webkit-scrollbar-thumb { background: rgba($gold, 0.32); }
+  }
+
+  /* Textos y acentos guinda -> oro legible WCAG AA */
+  .header-badges-row .authority-seal-pill,
+  .page-header .badge-date i,
+  .executive-briefing .briefing-icon,
+  .cortex-node-card .cn-icon.bg-guinda-soft,
+  .cortex-node-card .cn-texts span,
+  .visual-funnel-grid .vf-stage-card.vf-guinda .vf-top,
+  .j-col-meta .status-pill:not(.pill-amber):not(.pill-green),
+  .btn-icon-soft-row:hover,
+  .btn-reset-global:hover,
+  .donut-legend-list .dl-item-pill .dl-count,
+  .donut-svg-wrapper .donut-center-info .dc-code,
+  .inbox-item .item-icon .text-guinda,
+  .text-guinda {
+    color: #fde68a !important;
+  }
+
+  /* Fondos suaves con contraste real sobre superficies oscuras */
+  .header-badges-row .authority-seal-pill {
+    background: linear-gradient(135deg, rgba($guinda, 0.42) 0%, rgba($gold, 0.22) 100%);
+    border-color: rgba($gold, 0.65);
+  }
+
+  .executive-briefing .briefing-icon,
+  .bg-guinda-light,
+  .cortex-node-card .cn-icon.bg-guinda-soft,
+  .j-col-meta .status-pill:not(.pill-amber):not(.pill-green) {
+    background: rgba($guinda, 0.38) !important;
+  }
+
+  .dynamic-student-chips {
+    .chip-guinda {
+      background: rgba($guinda, 0.4) !important;
+      border-color: rgba($gold, 0.55) !important;
+      color: #fde68a !important;
+    }
+    .chip-folio {
+      background: rgba($blue, 0.22) !important;
+      color: #93c5fd !important;
+    }
+    .chip-career {
+      background: rgba($gold, 0.18) !important;
+      color: #fde68a !important;
+    }
+  }
+
+  .btn-reset-global {
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.32);
+    background: rgba(15, 23, 42, 0.55);
+    &:hover { border-color: $gold; background: rgba($guinda, 0.36); }
+  }
+
+  .cortex-node-card {
+    .cn-icon.bg-blue-soft { background: rgba($blue, 0.24); color: #93c5fd; }
+    .cn-icon.bg-gold-soft { background: rgba($amber, 0.24); color: #fde68a; }
+    .cn-icon.bg-green-soft { background: rgba($green, 0.24); color: #6ee7b7; }
+  }
+
+  .visual-funnel-grid .vf-stage-card {
+    &.vf-gold .vf-top { color: #fde68a; }
+    &.vf-blue .vf-top { color: #93c5fd; }
+    &.vf-green .vf-top { color: #6ee7b7; }
+  }
+
+  .view-mode-switcher .vmode-btn.active {
+    background: linear-gradient(135deg, $guinda, $guinda-dark);
+    color: #fde68a;
+  }
+
+  .journey-horizontal-card {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(148, 163, 184, 0.22) !important;
+
+    &:hover {
+      background: rgba(30, 41, 59, 0.96);
+      border-color: rgba($gold, 0.68) !important;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+    }
+
+    .j-matricula {
+      background: rgba($guinda, 0.38);
+      color: #fde68a;
+    }
+
+    .folio-mini-chip {
+      background: rgba(15, 23, 42, 0.65);
+      border-color: rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+    }
+  }
+
+  .j-col-meta .status-pill {
+    &.pill-amber { background: rgba($amber, 0.24); color: #fde68a; }
+    &.pill-green { background: rgba($green, 0.22); color: #6ee7b7; }
+  }
+
+  .btn-icon-soft-row {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: rgba(148, 163, 184, 0.28);
+    color: #cbd5e1;
+    &:hover { border-color: $gold; }
+  }
+
+  .human-audit-pill {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: rgba($gold, 0.34);
+    color: #f1f5f9;
+  }
+
+  .badge-count {
+    background: linear-gradient(135deg, $guinda, $guinda-dark);
+    border: 1px solid rgba($gold, 0.55);
+    color: #fde68a;
+  }
+
+  .text-success { color: #6ee7b7 !important; }
+  .text-warning { color: #fde68a !important; }
+  .text-blue { color: #93c5fd !important; }
+  .text-purple { color: #d8b4fe !important; }
+  .text-red { color: #fca5a5 !important; }
+
+  .bg-gold-light { background: rgba($gold, 0.22) !important; }
+  .bg-blue-light { background: rgba($blue, 0.22) !important; }
+  .bg-green-light { background: rgba($green, 0.22) !important; }
+  .bg-purple-light { background: rgba($purple, 0.22) !important; }
+}
+
+/* ==========================================================================
+   8. ACCESIBILIDAD: RESPETO A PREFERS-REDUCED-MOTION
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page,
+  .header-badges-row .authority-seal-pill::after,
+  .executive-briefing .briefing-icon,
+  .kpi-interactive-wrapper,
+  .cycle-health-card .progress-fill.shimmer-effect::after,
+  .cortex-node-card,
+  .visual-funnel-grid .vf-stage-card,
+  .j-col-meta .status-pill .live-dot,
+  .donut-svg,
+  .donut-svg .donut-segment,
+  .inbox-list .inbox-item.clickable-item {
+    animation: none !important;
+    opacity: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

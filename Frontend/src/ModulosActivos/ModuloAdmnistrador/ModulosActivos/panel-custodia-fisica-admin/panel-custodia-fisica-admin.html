@@ -1,0 +1,1266 @@
+<div class="dashboard-page custom-scroll" [class.auditoria-active-bg]="modoAuditoriaSla">
+  <!-- ========================================================= -->
+  <!-- 1. ENCABEZADO EJECUTIVO DE JEFATURA + SWITCH DUAL         -->
+  <!-- ========================================================= -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <div class="header-badges-row">
+        <span class="badge-date">
+          <i class="bi bi-calendar3"></i>
+          <span>{{ fechaFormateadaEs }}</span>
+        </span>
+
+        <span class="authority-seal-pill" [class.auditoria-pill]="modoAuditoriaSla">
+          <i class="bi" [ngClass]="modoAuditoriaSla ? 'bi-shield-exclamation' : 'bi-bank2'"></i>
+          <span>
+            {{
+              modoAuditoriaSla
+                ? 'AUDITORÍA DE REZAGOS SLA (>48H) • INTERVENCIÓN DE JEFATURA'
+                : 'ADUANA FÍSICA SUPREMA • GOBERNANZA DE CUSTODIA • SIGAH ITD'
+            }}
+          </span>
+        </span>
+      </div>
+
+      <div class="header-title-row">
+        <div class="title-stack">
+          <h1 class="titulo-principal" [class.text-red]="modoAuditoriaSla">
+            Centro de Custodia Física y Relevo Forzoso
+          </h1>
+          <p class="subtitulo">
+            Supervisión global de operadores, asignaciones No Repudio OTP, rescate de carpetas y
+            auto-préstamo de Jefatura
+          </p>
+        </div>
+
+        <!-- Selector Dual: Supervisión Global vs. Mi Escritorio -->
+        <div class="dual-console-switch" role="tablist" aria-label="Modo de consola administrativa">
+          <button
+            type="button"
+            role="tab"
+            [class.active]="modoConsola === 'SUPERVISION_GLOBAL'"
+            (click)="cambiarModoConsola('SUPERVISION_GLOBAL')"
+          >
+            <i class="bi bi-globe-americas"></i>
+            <span>Supervisión Global</span>
+            <span class="pill-cnt">{{ listaConsolidada.length }}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            [class.active]="modoConsola === 'MI_ESCRITORIO'"
+            (click)="cambiarModoConsola('MI_ESCRITORIO')"
+          >
+            <i class="bi bi-person-workspace"></i>
+            <span>Mi Escritorio</span>
+            <span class="pill-cnt">{{ totalMisPrestamosPropios }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="executive-briefing" [class.auditoria-briefing]="modoAuditoriaSla">
+        <div class="briefing-icon" [class.auditoria-icon]="modoAuditoriaSla">
+          <i class="bi bi-shield-fill-check"></i>
+        </div>
+        <p>
+          <strong>Panorama Institucional de Custodia:</strong> Existen
+          <span class="text-guinda font-bold">{{ kpisAnimados.custodiaGlobal }} préstamo(s)</span>
+          operativos activos,
+          <span class="text-warning font-bold">{{ kpisAnimados.pendientesOtp }} firma(s) OTP</span>
+          sin confirmar y
+          <span class="text-red font-bold">{{ kpisAnimados.vencidos48h }} expediente(s)</span>
+          que superan las 48 horas fuera de bóveda. Haz <strong>1 clic</strong> para destacar o
+          <strong>doble clic</strong> para abrir el <strong>Visor 360°</strong>.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS DE JEFATURA          -->
+  <!-- ========================================================= -->
+  @if (!estaCargando) {
+    <section class="kpi-grid">
+      <div
+        class="kpi-interactive-wrapper"
+        [class.kpi-active]="filtroActivo === 'EN_CUSTODIA'"
+        (click)="filtrarDesdeKpi('EN_CUSTODIA')"
+        title="Clic para filtrar préstamos operativos en custodia"
+      >
+        <app-tarjeta-stadistic
+          titulo="Custodia Operativa Global"
+          [valor]="kpisAnimados.custodiaGlobal"
+          [tendenciaTexto]="porcentajeCumplimientoGlobal + '% dentro de SLA (48h)'"
+          icono="bi-folder-symlink-fill"
+          claseFondoIcono="bg-guinda-light"
+          claseColorIcono="text-guinda"
+          iconoMarcaAgua="bi-archive"
+          delayAnimacion="delay-100"
+        ></app-tarjeta-stadistic>
+      </div>
+
+      <div
+        class="kpi-interactive-wrapper"
+        [class.kpi-active]="filtroActivo === 'SOLICITADO'"
+        (click)="filtrarDesdeKpi('SOLICITADO')"
+        title="Clic para ver todas las firmas OTP pendientes"
+      >
+        <app-tarjeta-stadistic
+          titulo="Firmas OTP Pendientes"
+          [valor]="kpisAnimados.pendientesOtp"
+          tendenciaTexto="No Repudio sin confirmar"
+          icono="bi-key-fill"
+          claseFondoIcono="bg-gold-light"
+          claseColorIcono="text-warning"
+          iconoMarcaAgua="bi-shield-lock"
+          delayAnimacion="delay-200"
+        ></app-tarjeta-stadistic>
+      </div>
+
+      <div
+        class="kpi-interactive-wrapper"
+        [class.kpi-active]="filtroActivo === 'VENCIDOS_48H'"
+        (click)="filtrarDesdeKpi('VENCIDOS_48H')"
+        title="Clic para aislar expedientes con rezago mayor a 48h"
+      >
+        <app-tarjeta-stadistic
+          titulo="Vencidos SLA (>48h)"
+          [valor]="kpisAnimados.vencidos48h"
+          tendenciaTexto="Elegibles a Relevo Forzoso"
+          icono="bi-exclamation-triangle-fill"
+          claseFondoIcono="bg-blue-light"
+          claseColorIcono="text-blue"
+          iconoMarcaAgua="bi-stopwatch"
+          delayAnimacion="delay-300"
+        ></app-tarjeta-stadistic>
+      </div>
+
+      <div
+        class="kpi-interactive-wrapper"
+        [class.kpi-active]="filtroActivo === 'TITULACION'"
+        (click)="filtrarDesdeKpi('TITULACION')"
+        title="Clic para ver expedientes en protocolo de Titulación"
+      >
+        <app-tarjeta-stadistic
+          titulo="Protocolo Titulación"
+          [valor]="kpisAnimados.enTitulacion"
+          tendenciaTexto="Custodia blindada (TI_)"
+          icono="bi-mortarboard-fill"
+          claseFondoIcono="bg-purple-light"
+          claseColorIcono="text-purple"
+          iconoMarcaAgua="bi-award"
+          delayAnimacion="delay-400"
+        ></app-tarjeta-stadistic>
+      </div>
+    </section>
+  } @else {
+    <div class="kpi-grid">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton-card"></div>
+      }
+    </div>
+  }
+
+  <!-- ========================================================= -->
+  <!-- 3. LAYOUT MAESTRO EQUILIBRADO (MODO ENFOQUE ANCHO)        -->
+  <!-- ========================================================= -->
+  <div class="main-layout" [class.focus-wide-layout]="modoEnfoqueAncho">
+    <!-- COLUMNA PRINCIPAL -->
+    <div class="col-primary">
+      <!-- Toolbar Despejada de 2 Filas Reales -->
+      <div
+        class="toolbar-section animate-slide-up delay-300"
+        [class.auditoria-toolbar]="modoAuditoriaSla"
+      >
+        <!-- Fila 1: Búsqueda + Selector Operador + Switch SLA + Exportar -->
+        <div class="toolbar-top">
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input
+              type="text"
+              placeholder="Buscar por matrícula, folio, titular, operador custodio o carrera..."
+              [(ngModel)]="terminoBusqueda"
+            />
+            @if (terminoBusqueda.trim()) {
+              <button
+                type="button"
+                class="btn-clear-search"
+                (click)="terminoBusqueda = ''"
+                title="Limpiar búsqueda"
+              >
+                <i class="bi bi-x-lg"></i>
+              </button>
+            }
+          </div>
+
+          @if (modoConsola === 'SUPERVISION_GLOBAL') {
+            <div class="sort-select-mini operator-select">
+              <i class="bi bi-person-badge"></i>
+              <select [(ngModel)]="filtroOperadorId" (ngModelChange)="dispararCascada()">
+                <option value="TODOS">Todos los operadores</option>
+                @for (op of operadoresCatalogo; track op.idUsuario) {
+                  <option [value]="op.idUsuario">{{ op.nombreCompleto }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <div class="triage-toggle" [class.active]="modoAuditoriaSla">
+            <span class="triage-label">
+              <i class="bi bi-shield-shaded"></i>
+              <span>Alertas SLA</span>
+            </span>
+            <label class="premium-switch">
+              <input
+                type="checkbox"
+                [(ngModel)]="modoAuditoriaSla"
+                (change)="toggleAuditoriaSla()"
+              />
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            class="btn-ghost-excel"
+            (click)="exportarBitacoraGlobalCsv()"
+            title="Exportar vista actual a CSV UTF-8"
+          >
+            <i class="bi bi-file-earmark-excel-fill"></i>
+            <span>Exportar</span>
+          </button>
+        </div>
+
+        <!-- Fila 2: Píldoras de Filtro + Controles de Vista y Orden -->
+        <div class="toolbar-bottom">
+          <div class="smart-filters">
+            <span class="filter-label">Filtro:</span>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroActivo === 'TODOS'"
+              (click)="setFiltro('TODOS')"
+            >
+              <span>Todos</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroActivo === 'EN_CUSTODIA'"
+              (click)="setFiltro('EN_CUSTODIA')"
+            >
+              <i class="bi bi-shield-check text-success"></i>
+              <span>En Custodia</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroActivo === 'SOLICITADO'"
+              (click)="setFiltro('SOLICITADO')"
+            >
+              <i class="bi bi-key-fill text-warning"></i>
+              <span>OTP</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill pill-critico"
+              [class.active]="filtroActivo === 'VENCIDOS_48H'"
+              (click)="setFiltro('VENCIDOS_48H')"
+            >
+              <i class="bi bi-exclamation-octagon-fill text-red"></i>
+              <span>>48h</span>
+            </button>
+
+            @if (modoConsola === 'SUPERVISION_GLOBAL') {
+              <button
+                type="button"
+                class="filter-pill pill-titulacion"
+                [class.active]="filtroActivo === 'TITULACION'"
+                (click)="setFiltro('TITULACION')"
+              >
+                <i class="bi bi-mortarboard-fill"></i>
+                <span>Titulación (TI_)</span>
+              </button>
+            }
+          </div>
+
+          <div class="toolbar-view-controls">
+            <div class="view-mode-switch" role="tablist" aria-label="Vista de custodia">
+              <button
+                type="button"
+                [class.active]="vistaOperativa === 'LISTA'"
+                (click)="cambiarVistaOperativa('LISTA')"
+                title="Vista Lista Forense"
+              >
+                <i class="bi bi-list-task"></i>
+              </button>
+              <button
+                type="button"
+                [class.active]="vistaOperativa === 'TARJETAS'"
+                (click)="cambiarVistaOperativa('TARJETAS')"
+                title="Vista Tarjetas Interactivas 2×2"
+              >
+                <i class="bi bi-grid-fill"></i>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="btn-focus-toggle"
+              [class.active]="modoEnfoqueAncho"
+              (click)="toggleModoEnfoqueAncho()"
+              [title]="
+                modoEnfoqueAncho
+                  ? 'Mostrar columna lateral de telemetría'
+                  : 'Expandir a pantalla ancha'
+              "
+            >
+              <i
+                class="bi"
+                [ngClass]="
+                  modoEnfoqueAncho ? 'bi-layout-sidebar-reverse' : 'bi-arrows-angle-expand'
+                "
+              ></i>
+            </button>
+
+            <div class="sort-select-mini">
+              <i class="bi bi-sort-down"></i>
+              <select [(ngModel)]="ordenActivo" (ngModelChange)="dispararCascada()">
+                <option value="URGENCIA_SLA">Mayor tiempo afuera</option>
+                <option value="RECIENTES">Más recientes</option>
+                <option value="OPERADOR">Por operador (A-Z)</option>
+                <option value="MATRICULA">Matrícula (A-Z)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bitácora Maestra de Custodia con Acciones Primarias en Cabecera -->
+      <article
+        class="widget-card animate-slide-up delay-400"
+        [class.auditoria-border]="modoAuditoriaSla"
+      >
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>
+              {{
+                modoConsola === 'MI_ESCRITORIO'
+                  ? 'Mi Escritorio de Jefatura (Auto-Préstamos Activos)'
+                  : 'Cadena de Custodia Institucional (Todos los Operadores)'
+              }}
+            </h3>
+            <p>
+              Mostrando <strong class="text-guinda">{{ itemsFiltrados.length }} carpeta(s)</strong>
+              • 1 clic destaca, doble clic abre <strong>Visor 360°</strong>
+            </p>
+          </div>
+
+          <div class="header-cta-group">
+            <button
+              type="button"
+              class="btn-gold-outline"
+              (click)="abrirAutoPrestamoAdmin()"
+              title="Emitir un auto-préstamo hacia tu propio escritorio"
+            >
+              <i class="bi bi-journal-arrow-up"></i>
+              <span>Auto-Préstamo</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              (click)="abrirModalAsignarCustodia()"
+            >
+              <i class="bi bi-person-plus-fill"></i>
+              <span>Asignar (OTP)</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-icon-soft"
+              (click)="cargarConsolaCustodiaAdmin()"
+              title="Sincronizar con PostgreSQL"
+            >
+              <i class="bi bi-arrow-clockwise" [class.spin-icon]="estaCargando"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="widget-body custody-scroll-box custom-scroll">
+          <!-- Barra Contextual del Elemento Destacado (1 Clic) -->
+          @if (itemDestacado; as foco) {
+            <div class="focused-spotlight-bar">
+              <div class="fsb-left">
+                <span class="fsb-kicker"><i class="bi bi-star-fill"></i> DESTACADO</span>
+                <code class="fsb-mat">{{ foco.numControl }}</code>
+                <div class="fsb-texts">
+                  <strong>{{ foco.nombreTitular }}</strong>
+                  <small>
+                    {{ foco.folio }} • Custodio: {{ foco.nombreOperadorCustodio }} •
+                    {{
+                      foco.esCustodiaTitulacion
+                        ? 'Protocolo Titulación (' + foco.diasEnTitulacion + 'd)'
+                        : foco.horasTranscurridas + 'h afuera'
+                    }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="fsb-actions">
+                @if (foco.esCustodiaTitulacion) {
+                  <button
+                    type="button"
+                    class="fsb-btn gold"
+                    (click)="abrirCesionTitulacion(foco, $event)"
+                  >
+                    <i class="bi bi-send-check-fill"></i> <span>Ceder (OTP)</span>
+                  </button>
+                } @else {
+                  @if (foco.esPropioAdmin && foco.estatus === 'SOLICITADO') {
+                    <button
+                      type="button"
+                      class="fsb-btn gold"
+                      (click)="abrirValidacionOtp(foco, $event)"
+                    >
+                      <i class="bi bi-key-fill"></i> <span>Validar OTP</span>
+                    </button>
+                  } @else if (foco.esPropioAdmin && foco.estatus === 'EN_CUSTODIA') {
+                    <button
+                      type="button"
+                      class="fsb-btn primary"
+                      (click)="abrirDevolucionPropia(foco, $event)"
+                    >
+                      <i class="bi bi-box-arrow-in-right"></i> <span>Devolver</span>
+                    </button>
+                  }
+
+                  <button
+                    type="button"
+                    class="fsb-btn danger"
+                    (click)="abrirModalRelevoForzoso(foco, $event)"
+                  >
+                    <i class="bi bi-arrow-left-right"></i> <span>Relevo</span>
+                  </button>
+                }
+
+                <button type="button" class="fsb-btn" (click)="abrirVisor360(foco, $event)">
+                  <i class="bi bi-folder2-open"></i> <span>Visor 360°</span>
+                </button>
+
+                <button type="button" class="fsb-btn" (click)="imprimirValeQr(foco, $event)">
+                  <i class="bi bi-qr-code"></i> <span>QR</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="fsb-close"
+                  (click)="limpiarDestacado()"
+                  title="Quitar destaque"
+                >
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (itemsFiltrados.length > 0) {
+            <!-- MODO A: LISTA FORENSE GLOBAL (ACCIONES EN 1 SOLA LÍNEA) -->
+            @if (vistaOperativa === 'LISTA') {
+              <div class="custody-table-header">
+                <span>EXPEDIENTE Y TITULAR</span>
+                <span>CUSTODIO ACTUAL Y FOLIO</span>
+                <span>SLA (48H) / PROTOCOLO</span>
+                <span class="text-end">GOBERNANZA / ACCIÓN</span>
+              </div>
+
+              <div class="custody-rows-list" [class.re-animating]="animarCambioLista">
+                @for (item of itemsFiltrados; track trackByFolio($index, item); let idx = $index) {
+                  <div
+                    class="custody-row-card"
+                    [style.animation-delay]="(idx < 14 ? idx * 0.04 : 0.5) + 's'"
+                    [class.focused-item]="esItemDestacado(item)"
+                    [class.row-titulacion]="item.esCustodiaTitulacion"
+                    [class.row-critical]="item.excedeSla48Horas"
+                    [class.row-otp]="!item.esCustodiaTitulacion && item.estatus === 'SOLICITADO'"
+                    (click)="destacarItem(item)"
+                    (dblclick)="abrirVisor360(item)"
+                  >
+                    <div class="col-identity">
+                      <div
+                        class="folder-badge"
+                        [ngClass]="
+                          item.esCustodiaTitulacion
+                            ? 'badge-tit'
+                            : item.estatus === 'SOLICITADO'
+                              ? 'badge-amber'
+                              : 'badge-guinda'
+                        "
+                      >
+                        <i
+                          class="bi"
+                          [ngClass]="
+                            item.esCustodiaTitulacion
+                              ? 'bi-mortarboard-fill'
+                              : item.estatus === 'SOLICITADO'
+                                ? 'bi-key-fill'
+                                : 'bi-folder2-open'
+                          "
+                        ></i>
+                      </div>
+
+                      <div class="identity-texts">
+                        <div class="top-line">
+                          <strong class="matricula">{{ item.numControl }}</strong>
+                          <span class="box-mini-pill">
+                            <i class="bi bi-archive"></i> {{ item.cajaCorta }}
+                          </span>
+                          @if (item.esPropioAdmin) {
+                            <span class="own-tag">MÍO</span>
+                          }
+                        </div>
+                        <span class="student-name" [title]="item.nombreTitular">
+                          {{ item.nombreTitular }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="col-custodian">
+                      <div class="custodian-line">
+                        <i class="bi bi-person-badge-fill"></i>
+                        <strong [title]="item.nombreOperadorCustodio">
+                          {{ item.nombreOperadorCustodio }}
+                        </strong>
+                      </div>
+                      <div class="folio-status-line">
+                        <span class="folio-chip" [title]="item.folio">{{ item.folio }}</span>
+                        @if (item.esCustodiaTitulacion) {
+                          <span class="status-pill pill-titulacion-lock">
+                            <i class="bi bi-lock-fill"></i> TITULACIÓN
+                          </span>
+                        } @else {
+                          <span
+                            class="status-pill"
+                            [ngClass]="
+                              item.estatus === 'SOLICITADO' ? 'pill-otp' : 'pill-custodia'
+                            "
+                          >
+                            <span class="live-dot"></span>
+                            {{ item.estatus === 'SOLICITADO' ? 'PENDIENTE OTP' : 'EN CUSTODIA' }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="col-sla">
+                      @if (item.esCustodiaTitulacion) {
+                        <div class="sla-titulacion-pill">
+                          <i class="bi bi-shield-lock-fill"></i>
+                          <span>Protocolo • <strong>{{ item.diasEnTitulacion }}d</strong></span>
+                        </div>
+                      } @else {
+                        <div class="sla-time-row">
+                          <i
+                            class="bi bi-clock-history"
+                            [ngClass]="{
+                              'text-success': item.nivelRiesgo === 'SANO',
+                              'text-warning': item.nivelRiesgo === 'ADVERTENCIA',
+                              'text-red': item.nivelRiesgo === 'CRITICO',
+                            }"
+                          ></i>
+                          <span>
+                            <strong>{{ item.horasTranscurridas }}h</strong>
+                            <small class="sla-remaining">
+                              ({{ item.excedeSla48Horas ? '>48h' : 'En SLA' }})
+                            </small>
+                          </span>
+                        </div>
+                        <div class="sla-bar-track">
+                          <div
+                            class="sla-bar-fill shimmer-effect"
+                            [style.width.%]="item.porcentajeSla48h"
+                            [ngClass]="{
+                              'fill-green': item.nivelRiesgo === 'SANO',
+                              'fill-amber': item.nivelRiesgo === 'ADVERTENCIA',
+                              'fill-red': item.nivelRiesgo === 'CRITICO',
+                            }"
+                          ></div>
+                        </div>
+                      }
+                    </div>
+
+                    <div class="col-actions">
+                      <button
+                        type="button"
+                        class="btn-icon-soft-row"
+                        title="Carátula QR"
+                        (click)="imprimirValeQr(item, $event)"
+                      >
+                        <i class="bi bi-qr-code"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn-icon-soft-row"
+                        title="Abrir Visor 360°"
+                        (click)="abrirVisor360(item, $event)"
+                      >
+                        <i class="bi bi-layout-sidebar-inset-reverse"></i>
+                      </button>
+
+                      @if (item.esCustodiaTitulacion) {
+                        <button
+                          type="button"
+                          class="btn-action-ceder"
+                          (click)="abrirCesionTitulacion(item, $event)"
+                        >
+                          <i class="bi bi-send-check-fill"></i>
+                          <span>Ceder (OTP)</span>
+                        </button>
+                      } @else if (item.esPropioAdmin && item.estatus === 'SOLICITADO') {
+                        <button
+                          type="button"
+                          class="btn-action-otp"
+                          (click)="abrirValidacionOtp(item, $event)"
+                        >
+                          <i class="bi bi-key-fill"></i>
+                          <span>Validar OTP</span>
+                        </button>
+                      } @else if (item.esPropioAdmin && item.estatus === 'EN_CUSTODIA') {
+                        <button
+                          type="button"
+                          class="btn-action-return"
+                          (click)="abrirDevolucionPropia(item, $event)"
+                        >
+                          <i class="bi bi-box-arrow-in-right"></i>
+                          <span>Devolver</span>
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="btn-action-relevo"
+                          (click)="abrirModalRelevoForzoso(item, $event)"
+                          title="Devolver de oficio o transferir a otro operador"
+                        >
+                          <i class="bi bi-arrow-left-right"></i>
+                          <span>Relevo</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- MODO B: TARJETAS INTERACTIVAS 2×2 (LEY DE FITTS) -->
+            @if (vistaOperativa === 'TARJETAS') {
+              <div class="custody-cards-grid" [class.re-animating]="animarCambioLista">
+                @for (item of itemsFiltrados; track trackByFolio($index, item); let idx = $index) {
+                  <div
+                    class="custody-card-tile"
+                    tabindex="0"
+                    [style.animation-delay]="(idx < 14 ? idx * 0.04 : 0.5) + 's'"
+                    [class.tone-titulacion]="item.esCustodiaTitulacion"
+                    [class.tone-custodia]="
+                      !item.esCustodiaTitulacion &&
+                      item.estatus === 'EN_CUSTODIA' &&
+                      !item.excedeSla48Horas
+                    "
+                    [class.tone-otp]="item.estatus === 'SOLICITADO'"
+                    [class.tone-critico]="item.excedeSla48Horas"
+                    [class.focused-item]="esItemDestacado(item)"
+                    (click)="destacarItem(item)"
+                    (dblclick)="abrirVisor360(item)"
+                  >
+                    @if (esItemDestacado(item)) {
+                      <span class="focused-pin-badge"><i class="bi bi-star-fill"></i></span>
+                    }
+
+                    <div class="tile-top-row">
+                      <code class="tile-mat">{{ item.numControl }}</code>
+                      <span class="tile-folio" [title]="item.folio">{{ item.folio }}</span>
+                    </div>
+
+                    <div class="tile-body">
+                      <h4 [title]="item.nombreTitular">{{ item.nombreTitular }}</h4>
+                      <span class="tile-custodian">
+                        <i class="bi bi-person-badge-fill"></i> {{ item.nombreOperadorCustodio }}
+                      </span>
+
+                      <div class="tile-sla-box">
+                        <div class="tsb-head">
+                          <span>{{ item.cajaCorta }}</span>
+                          <strong>
+                            {{
+                              item.esCustodiaTitulacion
+                                ? item.diasEnTitulacion + 'd Titulación'
+                                : item.horasTranscurridas + 'h afuera'
+                            }}
+                          </strong>
+                        </div>
+                        <div class="sla-bar-track">
+                          <div
+                            class="sla-bar-fill"
+                            [style.width.%]="item.porcentajeSla48h"
+                            [ngClass]="{
+                              'fill-titulacion': item.esCustodiaTitulacion,
+                              'fill-green': !item.esCustodiaTitulacion && item.nivelRiesgo === 'SANO',
+                              'fill-amber':
+                                !item.esCustodiaTitulacion && item.nivelRiesgo === 'ADVERTENCIA',
+                              'fill-red': !item.esCustodiaTitulacion && item.nivelRiesgo === 'CRITICO',
+                            }"
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="tile-footer">
+                      @if (item.esCustodiaTitulacion) {
+                        <span class="status-pill pill-titulacion-lock">
+                          <i class="bi bi-mortarboard-fill"></i> CUSTODIA TITULACIÓN
+                        </span>
+                      } @else {
+                        <span
+                          class="status-pill"
+                          [ngClass]="item.estatus === 'SOLICITADO' ? 'pill-otp' : 'pill-custodia'"
+                        >
+                          <span class="live-dot"></span>
+                          {{ item.estatus === 'SOLICITADO' ? 'PENDIENTE OTP' : 'EN CUSTODIA' }}
+                        </span>
+                      }
+                    </div>
+
+                    <!-- Overlay Glassmorphism 2x2 -->
+                    <div class="tile-glass-overlay">
+                      <div class="tile-actions-2x2">
+                        @if (item.esCustodiaTitulacion) {
+                          <button
+                            type="button"
+                            class="tile-act-btn"
+                            (click)="abrirCesionTitulacion(item, $event)"
+                          >
+                            <i class="bi bi-send-check-fill text-guinda"></i>
+                            <span>Ceder (OTP)</span>
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            class="tile-act-btn"
+                            (click)="abrirModalRelevoForzoso(item, $event)"
+                          >
+                            <i class="bi bi-arrow-left-right text-red"></i>
+                            <span>Relevo</span>
+                          </button>
+                        }
+
+                        <button
+                          type="button"
+                          class="tile-act-btn"
+                          (click)="abrirVisor360(item, $event)"
+                        >
+                          <i class="bi bi-folder2-open text-blue"></i>
+                          <span>Visor 360°</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="tile-act-btn"
+                          (click)="imprimirValeQr(item, $event)"
+                        >
+                          <i class="bi bi-qr-code text-guinda"></i>
+                          <span>Vale QR</span>
+                        </button>
+
+                        @if (item.esPropioAdmin && item.estatus === 'SOLICITADO') {
+                          <button
+                            type="button"
+                            class="tile-act-btn"
+                            (click)="abrirValidacionOtp(item, $event)"
+                          >
+                            <i class="bi bi-key-fill text-warning"></i>
+                            <span>Validar OTP</span>
+                          </button>
+                        } @else if (item.esPropioAdmin && item.estatus === 'EN_CUSTODIA') {
+                          <button
+                            type="button"
+                            class="tile-act-btn"
+                            (click)="abrirDevolucionPropia(item, $event)"
+                          >
+                            <i class="bi bi-box-arrow-in-right text-success"></i>
+                            <span>Devolver</span>
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            class="tile-act-btn"
+                            (click)="abrirModalAsignarCustodia(undefined, $event)"
+                          >
+                            <i class="bi bi-person-plus-fill text-warning"></i>
+                            <span>Asignar Nuevo</span>
+                          </button>
+                        }
+                      </div>
+                      <span class="overlay-caption">Doble clic: Visor 360°</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          } @else {
+            <div class="empty-state">
+              <div class="empty-icon-ring">
+                <i class="bi bi-shield-check"></i>
+              </div>
+              <h3>Sin Carpetas en esta Vista</h3>
+              <p>
+                No existen expedientes físicos que coincidan con los filtros activos en este momento.
+              </p>
+              @if (
+                terminoBusqueda.trim() ||
+                filtroActivo !== 'TODOS' ||
+                filtroOperadorId !== 'TODOS' ||
+                modoAuditoriaSla
+              ) {
+                <button type="button" class="btn-reset-empty" (click)="limpiarFiltros()">
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                  <span>Restablecer filtros</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </article>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- COLUMNA DERECHA EQUILIBRADA (3 WIDGETS COMPACTOS)         -->
+    <!-- ========================================================= -->
+    <aside class="col-secondary">
+      <!-- Widget 1: Centro de Mando -->
+      <div class="widget-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Centro de Mando</h3>
+            <p>Despacho Directo de Jefatura</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button
+              type="button"
+              class="ios-btn bg-guinda-light"
+              (click)="abrirModalAsignarCustodia()"
+            >
+              <i class="bi bi-person-plus-fill text-guinda"></i>
+              <span>Asignar<br />con OTP</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-gold-light"
+              (click)="abrirAutoPrestamoAdmin()"
+            >
+              <i class="bi bi-journal-arrow-up text-warning"></i>
+              <span>Mi Auto-<br />Préstamo</span>
+            </button>
+
+            <button
+              type="button"
+              class="ios-btn bg-blue-light"
+              (click)="abrirValidacionOtp()"
+            >
+              @if (kpisAnimados.pendientesOtp > 0) {
+                <span class="ios-badge badge-amber">{{ kpisAnimados.pendientesOtp }}</span>
+              }
+              <i class="bi bi-shield-lock-fill text-blue"></i>
+              <span>Canjear<br />Código OTP</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget 2: Donut SVG Estilizado de Custodia Global -->
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Salud Global de Custodia</h3>
+            <p>Clic en segmento para aislar</p>
+          </div>
+          <span class="badge-count">{{ porcentajeCumplimientoGlobal }}%</span>
+        </div>
+
+        <div class="widget-body">
+          @if (segmentosDonut.length > 0) {
+            <div class="interactive-donut-container">
+              <div class="donut-svg-wrapper">
+                <svg viewBox="0 0 150 150" class="donut-svg">
+                  <circle cx="75" cy="75" r="58" class="donut-track-bg"></circle>
+                  @for (seg of segmentosDonut; track seg.etiqueta) {
+                    <circle
+                      cx="75"
+                      cy="75"
+                      r="58"
+                      class="donut-segment"
+                      [class.active-slice]="
+                        segmentoHover?.etiqueta === seg.etiqueta ||
+                        filtroActivo === seg.filtroDestino
+                      "
+                      [attr.stroke]="seg.colorHex"
+                      [attr.stroke-dasharray]="seg.strokeDasharray"
+                      [attr.stroke-dashoffset]="seg.strokeDashoffset"
+                      (mouseenter)="segmentoHover = seg"
+                      (mouseleave)="segmentoHover = null"
+                      (click)="filtrarDesdeDonut(seg)"
+                    ></circle>
+                  }
+                </svg>
+
+                <div class="donut-center-info">
+                  @if (segmentoHover; as act) {
+                    <span class="dc-code" [style.color]="act.colorHex">{{ act.clave }}</span>
+                    <strong class="dc-val">{{ act.cantidad }}</strong>
+                    <small class="dc-sub">{{ act.porcentaje }}%</small>
+                  } @else {
+                    <span class="dc-code">SLA GLOBAL</span>
+                    <strong class="dc-val">{{ porcentajeCumplimientoGlobal }}%</strong>
+                    <small class="dc-sub">{{ listaConsolidada.length }} total</small>
+                  }
+                </div>
+              </div>
+
+              <div class="donut-legend-list">
+                @for (seg of segmentosDonut; track seg.etiqueta) {
+                  <button
+                    type="button"
+                    class="dl-item-pill"
+                    [class.hovered]="segmentoHover?.etiqueta === seg.etiqueta"
+                    [class.selected-slice]="filtroActivo === seg.filtroDestino"
+                    (mouseenter)="segmentoHover = seg"
+                    (mouseleave)="segmentoHover = null"
+                    (click)="filtrarDesdeDonut(seg)"
+                  >
+                    <span class="dl-dot" [style.background]="seg.colorHex"></span>
+                    <span class="dl-name">{{ seg.etiqueta }}</span>
+                    <strong class="dl-count">{{ seg.cantidad }} ({{ seg.porcentaje }}%)</strong>
+                  </button>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state compact-empty">
+              <i class="bi bi-shield-check text-success"></i>
+              <p>Bóveda al 100%, sin carpetas en tránsito.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Widget 3 Unificado con Pestañas: Radar de Operadores | Firmas OTP -->
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium monitor-tab-header">
+          <div class="title-group">
+            <h3>Monitor de Estaciones</h3>
+            <p>
+              {{
+                tabMonitorDerecho === 'OPERADORES'
+                  ? 'Clic para filtrar • + para asignar'
+                  : 'Firmas de No Repudio sin confirmar'
+              }}
+            </p>
+          </div>
+
+          <div class="monitor-mini-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              [class.active]="tabMonitorDerecho === 'OPERADORES'"
+              (click)="cambiarTabMonitorDerecho('OPERADORES')"
+            >
+              <span>Operadores</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [class.active]="tabMonitorDerecho === 'OTPS'"
+              (click)="cambiarTabMonitorDerecho('OTPS')"
+            >
+              <span>OTPs</span>
+              @if (ticketsOtpGlobales.length > 0) {
+                <span class="mini-tab-dot">{{ ticketsOtpGlobales.length }}</span>
+              }
+            </button>
+          </div>
+        </div>
+
+        <div class="widget-body radar-list-body custom-scroll">
+          @if (tabMonitorDerecho === 'OPERADORES') {
+            <div class="tab-stage-enter">
+              @if (radarCargaOperadores.length > 0) {
+                <div class="radar-ops-list">
+                  @for (op of radarCargaOperadores; track op.idUsuario) {
+                    <div
+                      class="radar-op-row"
+                      [class.selected-op]="filtroOperadorId === op.idUsuario"
+                      (click)="filtrarPorOperador(op.idUsuario)"
+                    >
+                      <div class="rop-avatar">{{ obtenerInicialesOperador(op.nombreCompleto) }}</div>
+
+                      <div class="rop-info">
+                        <strong [title]="op.nombreCompleto">{{ op.nombreCompleto }}</strong>
+                        <small [title]="op.departamento">{{ op.departamento }}</small>
+                      </div>
+
+                      <div class="rop-metrics">
+                        <span class="rop-pill" [class.warn]="op.vencidas48h > 0">
+                          {{ op.carpetasActivas }} carp.
+                        </span>
+                        @if (op.operadorRef) {
+                          <button
+                            type="button"
+                            class="btn-rop-assign"
+                            (click)="abrirModalAsignarCustodia(op.operadorRef, $event)"
+                            title="Asignar expediente físico a este operador"
+                          >
+                            <i class="bi bi-plus-lg"></i>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state compact-empty">
+                  <p>Sin operadores registrados en este momento.</p>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="tab-stage-enter">
+              @if (ticketsOtpGlobales.length > 0) {
+                <div class="inbox-list">
+                  @for (tk of ticketsOtpGlobales; track tk.folio) {
+                    <div class="inbox-item" (click)="destacarItem(tk)">
+                      <div class="item-icon bg-gold-light">
+                        <i class="bi bi-key-fill text-warning"></i>
+                      </div>
+                      <div class="item-content">
+                        <h4>{{ tk.folio }} — {{ tk.numControl }}</h4>
+                        <p>Custodio: <strong>{{ tk.nombreOperadorCustodio }}</strong></p>
+                        <span class="date">Hace {{ tk.horasTranscurridas }}h</span>
+                      </div>
+                      <div class="item-action"><i class="bi bi-chevron-right"></i></div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state compact-empty">
+                  <i class="bi bi-check2-circle text-success"></i>
+                  <p>Todas las asignaciones OTP fueron firmadas.</p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL DE RELEVO FORZOSO / RESCATE DE CARPETA (EXCLUSIVO DE JEFATURA)      -->
+<!-- ========================================================================= -->
+@if (mostrarModalRelevoForzoso && itemParaRelevo; as relevo) {
+  <div class="relevo-backdrop" (click)="cerrarModalRelevoForzoso()">
+    <aside
+      class="relevo-modal-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="relevo-solid-header">
+        <div class="rsh-left">
+          <div class="rsh-emblem"><i class="bi bi-arrow-left-right"></i></div>
+          <div>
+            <span class="rsh-kicker">INTERVENCIÓN DE JEFATURA • BITÁCORA FORENSE</span>
+            <h2>Relevo Forzoso de Custodia</h2>
+            <p>
+              Folio <strong>{{ relevo.folio }}</strong> • Matrícula
+              <strong>{{ relevo.numControl }}</strong> (Custodio: {{ relevo.nombreOperadorCustodio }})
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close-relevo"
+          (click)="cerrarModalRelevoForzoso()"
+          [disabled]="ejecutandoRelevo"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <div class="relevo-body custom-scroll">
+        <label class="r-label">1. Acción Administrativa a Ejecutar</label>
+        <div class="relevo-mode-grid">
+          <button
+            type="button"
+            class="rm-card"
+            [class.selected]="formRelevo.tipoAccion === 'DEVOLVER_BOVEDA'"
+            (click)="formRelevo.tipoAccion = 'DEVOLVER_BOVEDA'"
+          >
+            <i class="bi bi-box-arrow-in-down-left"></i>
+            <strong>Devolver de Oficio a Bóveda</strong>
+            <small>Cierra el préstamo y libera la carpeta en Archivo Central.</small>
+          </button>
+
+          <button
+            type="button"
+            class="rm-card"
+            [class.selected]="formRelevo.tipoAccion === 'TRANSFERIR_OPERADOR'"
+            (click)="formRelevo.tipoAccion = 'TRANSFERIR_OPERADOR'"
+          >
+            <i class="bi bi-people-fill"></i>
+            <strong>Transferir a Otro Operador</strong>
+            <small>Reasigna inmediatamente la responsabilidad física.</small>
+          </button>
+        </div>
+
+        @if (formRelevo.tipoAccion === 'DEVOLVER_BOVEDA') {
+          <div class="r-section">
+            <label class="r-label">2. Dictamen de Estado Físico de Retorno</label>
+            <div class="r-status-row">
+              <button
+                type="button"
+                [class.selected]="formRelevo.idEstadoConservacionRetorno === 1"
+                (click)="formRelevo.idEstadoConservacionRetorno = 1"
+              >
+                BUENO
+              </button>
+              <button
+                type="button"
+                [class.selected]="formRelevo.idEstadoConservacionRetorno === 2"
+                (click)="formRelevo.idEstadoConservacionRetorno = 2"
+              >
+                REGULAR
+              </button>
+              <button
+                type="button"
+                [class.selected]="formRelevo.idEstadoConservacionRetorno === 3"
+                (click)="formRelevo.idEstadoConservacionRetorno = 3"
+              >
+                DETERIORADO
+              </button>
+              <button
+                type="button"
+                [class.selected]="formRelevo.idEstadoConservacionRetorno === 4"
+                (click)="formRelevo.idEstadoConservacionRetorno = 4"
+              >
+                INCOMPLETO
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="r-section">
+            <label class="r-label" for="selNuevoCustodio">2. Nuevo Operador Custodio</label>
+            <select
+              id="selNuevoCustodio"
+              class="r-select"
+              [(ngModel)]="formRelevo.idNuevoUsuarioCustodio"
+            >
+              @for (op of operadoresParaTransferir; track op.idUsuario) {
+                <option [value]="op.idUsuario">
+                  {{ op.nombreCompleto }} — {{ op.departamento || 'Servicios Escolares' }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="r-section">
+          <div class="r-label-row">
+            <label class="r-label mb-0" for="txtMotivoRelevo">
+              3. Justificación Forense Obligatoria <span class="req">*</span>
+            </label>
+            <span class="r-poka" [class.ok]="formRelevo.motivoForense.trim().length >= 8">
+              {{
+                formRelevo.motivoForense.trim().length >= 8
+                  ? 'Justificación válida'
+                  : formRelevo.motivoForense.trim().length + '/8 mín.'
+              }}
+            </span>
+          </div>
+          <textarea
+            id="txtMotivoRelevo"
+            rows="3"
+            class="r-textarea"
+            [(ngModel)]="formRelevo.motivoForense"
+            placeholder="Ej. Ausencia por incapacidad del operador custodio; se resguarda carpeta físicamente en Bóveda Central."
+          ></textarea>
+        </div>
+      </div>
+
+      <footer class="relevo-footer">
+        <button
+          type="button"
+          class="btn-relevo-cancel"
+          (click)="cerrarModalRelevoForzoso()"
+          [disabled]="ejecutandoRelevo"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn-relevo-confirm"
+          [disabled]="!puedeEjecutarRelevo"
+          (click)="confirmarRelevoForzoso()"
+        >
+          <i
+            class="bi"
+            [ngClass]="ejecutandoRelevo ? 'bi-arrow-repeat spin-icon' : 'bi-shield-fill-check'"
+          ></i>
+          <span>{{ ejecutandoRelevo ? 'Ejecutando Relevo...' : 'Confirmar Relevo Forense' }}</span>
+        </button>
+      </footer>
+    </aside>
+  </div>
+}
+
+<!-- MODALES CONECTADOS -->
+<app-modal-asignar-custodia-admin
+  [isOpen]="mostrarModalAsignarCustodia"
+  [operadoresDisponibles]="operadoresCatalogo"
+  [prestamosActivosGlobal]="prestamosGlobalRaw"
+  [operadorPreseleccionado]="operadorPreseleccionadoAsignar"
+  (close)="cerrarModalAsignarCustodia()"
+  (custodiaAsignada)="cargarConsolaCustodiaAdmin()"
+></app-modal-asignar-custodia-admin>
+
+<app-modal-prestar-fisico
+  *ngIf="mostrarModalPrestamoPropio"
+  [modoInicial]="modoModalPrestamo"
+  [expedienteSeleccionado]="expedienteSeleccionado"
+  [prestamoActivo]="prestamoActivoSeleccionado"
+  (close)="mostrarModalPrestamoPropio = false"
+  (prestamoExitoso)="cargarConsolaCustodiaAdmin()"
+></app-modal-prestar-fisico>
+
+@if (mostrarModalCesionTitulacion && itemParaCesionTitulacion) {
+  <app-modal-ceder-custodia-titulacion
+    [expedienteCesion]="itemParaCesionTitulacion"
+    (close)="cerrarModalCesionTitulacion()"
+    (cesionEmitida)="cargarConsolaCustodiaAdmin()"
+  ></app-modal-ceder-custodia-titulacion>
+}
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionado"
+  [isOpen]="mostrarDrawer360"
+  (close)="cerrarDrawer360()"
+  (solicitarPrestamo)="cerrarDrawer360(); abrirAutoPrestamoAdmin($event)"
+></app-drawer-expediente-detalle>

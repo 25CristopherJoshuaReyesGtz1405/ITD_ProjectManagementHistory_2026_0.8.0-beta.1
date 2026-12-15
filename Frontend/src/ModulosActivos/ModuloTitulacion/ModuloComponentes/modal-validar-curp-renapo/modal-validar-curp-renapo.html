@@ -1,0 +1,456 @@
+<div class="modal-backdrop fade-in" *ngIf="isOpen" (click)="cerrarModal()">
+  <aside class="premium-renapo-modal" (click)="$event.stopPropagation()">
+
+    <!-- ========================================================= -->
+    <!-- 1. CABECERA EJECUTIVA ESTILO VENTANILLA PREMIUM           -->
+    <!-- ========================================================= -->
+    <header class="rn-header">
+      <div class="ambient-glow"></div>
+
+      <div class="header-main-row">
+        <div class="header-titles">
+          <span class="badge-tag">
+            <i class="bi bi-fingerprint"></i>
+            <span>VERIFICACIÓN DE IDENTIDAD • RENAPO</span>
+          </span>
+          <h2>Auditoría y Saneamiento Oficial de CURP</h2>
+          <p>Cotejo de 18 caracteres y sincronización automática en PostgreSQL • Límite: 1 consulta/día</p>
+        </div>
+
+        <div class="header-right-controls">
+          
+
+          <button
+            type="button"
+            class="btn-close-white"
+            (click)="cerrarModal()"
+            [disabled]="validandoEnRenapo || guardandoCambioCurp"
+            title="Cerrar ventana (Esc)">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Navegación por Etapas del Modal -->
+      <nav class="rn-stepper-tabs" *ngIf="tramiteSeleccionado">
+        <button
+          type="button"
+          class="rtab-btn"
+          [class.active]="vistaActual === 'SELECCIONAR_EXPEDIENTE'"
+          (click)="cambiarVistaConAnimacion('SELECCIONAR_EXPEDIENTE')">
+          <i class="bi bi-folder2-open"></i>
+          <span>Elegir Expediente ({{ listaTramitesActivos.length }})</span>
+        </button>
+
+        <button
+          type="button"
+          class="rtab-btn"
+          [class.active]="vistaActual === 'INSPECTOR_CURP'"
+          (click)="cambiarVistaConAnimacion('INSPECTOR_CURP')">
+          <i class="bi bi-person-vcard-fill"></i>
+          <span>Validador de CURP </span>
+        </button>
+
+        <button
+          type="button"
+          class="rtab-btn"
+          [class.active]="vistaActual === 'DICTAMEN_OFICIAL'"
+          [disabled]="!resultadoValidacionHoy"
+          (click)="cambiarVistaConAnimacion('DICTAMEN_OFICIAL')">
+          <i class="bi bi-patch-check-fill"></i>
+          <span>Dictamen De RENAPO</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. CUERPO DINÁMICO CON TRANSICIÓN SUAVE Y RESPIRO VISUAL  -->
+    <!-- ========================================================= -->
+    <div class="rn-body custom-scroll" [class.view-transitioning]="animandoVista">
+
+      <!-- ======================================================= -->
+      <!-- VISTA A: SELECTOR AMPLIO DE EXPEDIENTE CON CHECKBOX     -->
+      <!-- ======================================================= -->
+      @if (vistaActual === 'SELECCIONAR_EXPEDIENTE') {
+        <div class="selector-stage">
+          <div class="search-bar-premium stagger-1">
+            <i class="bi bi-search"></i>
+            <input
+              type="text"
+              placeholder="Buscar expediente activo por matrícula, nombre del sustentante o CURP..."
+              [(ngModel)]="terminoFiltro"
+              autocomplete="off" />
+            <span class="count-pill">{{ tramitesFiltrados.length }} disponibles</span>
+          </div>
+
+          <div class="candidates-scroll-list custom-scroll stagger-2">
+            @for (item of tramitesFiltrados; track item.idTramite) {
+              <div
+                class="candidate-row-card"
+                [class.selected-card]="tramiteSeleccionado?.idTramite === item.idTramite"
+                (click)="seleccionarTramite(item)">
+
+                <div class="spring-check" [class.checked]="tramiteSeleccionado?.idTramite === item.idTramite">
+                  <i class="bi bi-check-lg" *ngIf="tramiteSeleccionado?.idTramite === item.idTramite"></i>
+                </div>
+
+                <div class="cand-avatar">{{ obtenerIniciales(item) }}</div>
+
+                <div class="cand-texts">
+                  <div class="top-badges">
+                    <strong class="mat">{{ item.expediente?.numControl }}</strong>
+                    <span class="curp-mini">{{ item.expediente?.persona?.curp || 'SIN CURP' }}</span>
+                  </div>
+                  <span class="name">{{ obtenerNombreTitular(item) }}</span>
+                  <small class="career">{{ obtenerCarreraLimpia(item) }}</small>
+                </div>
+
+                @if (yaConsultadoHoyItem(item)) {
+                  <span class="status-pill pill-verified">
+                    <i class="bi bi-shield-fill-check"></i> Verificado Hoy
+                  </span>
+                } @else {
+                  <span class="status-pill pill-pending">
+                    <i class="bi bi-fingerprint"></i> Por Validar
+                  </span>
+                }
+              </div>
+            } @empty {
+              <div class="empty-search-state">
+                <i class="bi bi-folder-x"></i>
+                <h4>Sin coincidencias</h4>
+                <p>No se encontraron trámites activos con ese criterio de búsqueda.</p>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ======================================================= -->
+      <!-- VISTA B: INSPECTOR DE CURP DE 18 CARACTERES + MODO API  -->
+      <!-- ======================================================= -->
+      @if (vistaActual === 'INSPECTOR_CURP' && tramiteSeleccionado) {
+        <div class="inspector-stage">
+
+          <!-- 1. Tarjeta de Contexto del Sustentante (Estilo ModalPrestarFisico) -->
+          <div class="student-context-card stagger-1">
+            <div class="sc-avatar">{{ obtenerIniciales(tramiteSeleccionado) }}</div>
+            <div class="sc-details">
+              <div class="sc-chips">
+                <span class="chip-guinda">{{ tramiteSeleccionado.expediente?.numControl }}</span>
+                <span class="chip-folio">{{ tramiteSeleccionado.folio }}</span>
+                <span class="chip-ok" *ngIf="bloqueadoPorCuotaDiaria">
+                  <i class="bi bi-lock-fill"></i> Cuota Diaria Cubierta
+                </span>
+              </div>
+              <h3>{{ obtenerNombreTitular(tramiteSeleccionado) }}</h3>
+              <span class="sc-career">{{ obtenerCarreraLimpia(tramiteSeleccionado) }}</span>
+            </div>
+            <button
+              type="button"
+              class="btn-switch-exp"
+              (click)="cambiarVistaConAnimacion('SELECCIONAR_EXPEDIENTE')">
+              <i class="bi bi-arrow-left-right"></i>
+              <span>Cambiar</span>
+            </button>
+          </div>
+
+          <!-- 2. Consola de Inspección y Edición de CURP con Láser de Escaneo -->
+          <div
+            class="curp-console-card stagger-2"
+            [class.is-editing]="modoEdicionCurp"
+            [class.is-scanning]="validandoEnRenapo">
+
+            <!-- Línea Láser Animada durante la consulta a RENAPO -->
+            <div class="scanner-laser-bar" *ngIf="validandoEnRenapo"></div>
+
+            <div class="console-top-bar">
+              <div class="ct-title">
+                <i class="bi bi-person-Vcard-fill text-guinda"></i>
+                <div>
+                  <h4>Clave Única de Registro de Población (18 Caracteres)</h4>
+                  <p>Verifica la estructura antes de consultar • Si tiene error, corrígela sin gastar tokens</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="btn-edit-pill"
+                [class.active]="modoEdicionCurp"
+                (click)="activarEdicionCurp()">
+                <i class="bi" [ngClass]="modoEdicionCurp ? 'bi-x-lg' : 'bi-pencil-square'"></i>
+                <span>{{ modoEdicionCurp ? 'Cancelar' : 'Corregir CURP' }}</span>
+              </button>
+            </div>
+
+            <!-- Caja de Captura / Visualización de Alto Contraste -->
+            <div class="curp-display-row">
+              <div class="curp-input-bezel" [class.invalid-bezel]="!curpFormatoValido || esCurpProvisionalFase1">
+                <input
+                  type="text"
+                  maxlength="18"
+                  class="curp-hero-input"
+                  [readonly]="!modoEdicionCurp"
+                  [(ngModel)]="curpEditable"
+                  placeholder="CAPTURA LOS 18 CARACTERES..." />
+                <span class="char-counter">{{ curpEditable.trim().length }}/18</span>
+              </div>
+
+              @if (modoEdicionCurp) {
+                <button
+                  type="button"
+                  class="btn-save-curp-spring"
+                  [disabled]="!curpFormatoValido || !curpFueModificada || guardandoCambioCurp"
+                  (click)="guardarCorreccionCurpEnSistema()">
+                  <i class="bi" [ngClass]="guardandoCambioCurp ? 'bi-arrow-repeat spin-icon' : 'bi-check2-circle'"></i>
+                  <span>Guardar en BD</span>
+                </button>
+              }
+            </div>
+
+            <!-- Desglose Anatómico de los Segmentos de la CURP -->
+            <div class="curp-anatomy-grid">
+              <div class="anat-pill">
+                <span class="a-lbl">INICIALES</span>
+                <strong>{{ anatomiaCurp.iniciales }}</strong>
+              </div>
+              <div class="anat-pill">
+                <span class="a-lbl">NACIMIENTO (AAMMDD)</span>
+                <strong>{{ anatomiaCurp.fechaNac }}</strong>
+              </div>
+              <div class="anat-pill">
+                <span class="a-lbl">SEXO</span>
+                <strong>{{ anatomiaCurp.sexo }}</strong>
+              </div>
+              <div class="anat-pill" [class.warn-pill]="esCurpProvisionalFase1">
+                <span class="a-lbl">ENTIDAD</span>
+                <strong>{{ anatomiaCurp.entidad }}</strong>
+              </div>
+              <div class="anat-pill">
+                <span class="a-lbl">CONSONANTES</span>
+                <strong>{{ anatomiaCurp.consonantes }}</strong>
+              </div>
+              <div class="anat-pill">
+                <span class="a-lbl">HOMOCLAVE</span>
+                <strong>{{ anatomiaCurp.homoclave }}</strong>
+              </div>
+            </div>
+
+            <!-- Semáforo de Estructura Sintáctica -->
+            <div
+              class="syntax-verdict-strip"
+              [ngClass]="{
+                'verdict-warn': esCurpProvisionalFase1,
+                'verdict-err': !esCurpProvisionalFase1 && !curpFormatoValido,
+                'verdict-ok': !esCurpProvisionalFase1 && curpFormatoValido
+              }">
+              @if (esCurpProvisionalFase1) {
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>CURP Provisional detectada (<strong>0101HDG</strong>). Presiona <strong>"Corregir CURP"</strong> antes de validar.</span>
+              } @else if (!curpFormatoValido) {
+                <i class="bi bi-x-octagon-fill"></i>
+                <span>Estructura incompleta o inválida. Debe contener 18 caracteres oficiales de RENAPO.</span>
+              } @else {
+                <i class="bi bi-shield-fill-check"></i>
+                <span>Estructura sintáctica de 18 caracteres verificada y lista para cotejo federal.</span>
+              }
+            </div>
+          </div>
+
+          <!-- 3. Selector Segmentado de Motor de Consulta (Sandbox 0 Tokens vs Verificamex -3 Tokens) -->
+          <div class="engine-selector-card stagger-3">
+            <span class="engine-lbl">MODO DE EJECUCIÓN Y PROTECCIÓN FINOPS</span>
+
+            <div class="engine-pills-grid">
+              <button
+                type="button"
+                class="engine-option-btn"
+                [class.selected]="!usarApiRealVerificamex"
+                (click)="usarApiRealVerificamex = false">
+                <div class="eo-icon sandbox-icon">
+                  <i class="bi bi-shield-check"></i>
+                </div>
+                <div class="eo-texts">
+                  <strong>Modo Sandbox (0 Tokens)</strong>
+                  <small>Simulación local para pruebas de estrés sin gastar saldo</small>
+                </div>
+                <span class="cost-badge free">0 TOK</span>
+              </button>
+
+              <button
+                type="button"
+                class="engine-option-btn"
+                [class.selected]="usarApiRealVerificamex"
+                (click)="usarApiRealVerificamex = true">
+                <div class="eo-icon prod-icon">
+                  <i class="bi bi-cloud-check-fill"></i>
+                </div>
+                <div class="eo-texts">
+                  <strong>API Oficial Verificamex</strong>
+                  <small>Consulta en vivo a RENAPO vía Proxy seguro NestJS</small>
+                </div>
+                <span class="cost-badge paid">-3 TOK</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      }
+
+      <!-- ======================================================= -->
+      <!-- VISTA C: DICTAMEN OFICIAL RENAPO Y SANEAMIENTO EN BD    -->
+      <!-- ======================================================= -->
+      @if (vistaActual === 'DICTAMEN_OFICIAL' && resultadoValidacionHoy) {
+        <div class="verdict-stage">
+
+          <div class="certificate-hero-banner stagger-1">
+            <div class="cert-seal">
+              <i class="bi bi-patch-check-fill"></i>
+            </div>
+            <div class="cert-texts">
+              <span class="cert-kicker">DICTAMEN DE IDENTIDAD FEDERAL Y AUTO-SANACIÓN POSTGRESQL</span>
+              <h3>{{ resultadoValidacionHoy.curpValidada }}</h3>
+              <p>{{ resultadoValidacionHoy.mensaje }}</p>
+            </div>
+            <span class="status-curp-pill" *ngIf="resultadoValidacionHoy.registroRenapo as reg">
+              {{ reg.statusCurp || 'RCN' }} • {{ reg.nacionalidad || 'MEX' }}
+            </span>
+          </div>
+
+          @if (resultadoValidacionHoy.registroRenapo) {
+            <div class="citizen-luxury-grid stagger-2">
+              <div class="cl-card">
+                <span class="cl-lbl">NOMBRE(S) OFICIAL</span>
+                <strong>{{ resultadoValidacionHoy.registroRenapo.nombres }}</strong>
+              </div>
+              <div class="cl-card">
+                <span class="cl-lbl">PRIMER APELLIDO</span>
+                <strong>{{ resultadoValidacionHoy.registroRenapo.primerApellido }}</strong>
+              </div>
+              <div class="cl-card">
+                <span class="cl-lbl">SEGUNDO APELLIDO</span>
+                <strong>{{ resultadoValidacionHoy.registroRenapo.segundoApellido || '—' }}</strong>
+              </div>
+              <div class="cl-card">
+                <span class="cl-lbl">FECHA NACIMIENTO / SEXO</span>
+                <strong>{{ resultadoValidacionHoy.registroRenapo.fechaNacimiento }} ({{ resultadoValidacionHoy.registroRenapo.sexo }})</strong>
+              </div>
+              <div class="cl-card">
+                <span class="cl-lbl">DOCUMENTO PROBATORIO</span>
+                <strong class="text-green">
+                  <i class="bi bi-check-circle-fill"></i> {{ resultadoValidacionHoy.registroRenapo.docProbatorioDesc || 'Acta de Nacimiento' }}
+                </strong>
+              </div>
+              <div class="cl-card">
+                <span class="cl-lbl">ACTA / AÑO / ENTIDAD</span>
+                <strong>
+                  Acta #{{ resultadoValidacionHoy.registroRenapo.datosDocProbatorio?.numActa || 'S/N' }} ({{ resultadoValidacionHoy.registroRenapo.datosDocProbatorio?.anioresultadoValidacionHoy.registroRenapo || '—' }}) • {{ resultadoValidacionHoy.registroRenapo.entidad }}
+                </strong>
+              </div>
+            </div>
+          }
+
+          <!-- Bitácora de Auto-Healing en PostgreSQL -->
+          @if (resultadoValidacionHoy.cambiosAplicadosEnBd?.length > 0) {
+            <div class="autohealing-diff-card stagger-3">
+              <div class="ah-title">
+                <i class="bi bi-database-fill-check"></i>
+                <span>Saneamiento automático aplicado en PostgreSQL (PersonaEntity):</span>
+              </div>
+              <div class="ah-pills">
+                <div class="ah-pill" *ngFor="let c of resultadoValidacionHoy.cambiosAplicadosEnBd">
+                  <strong>{{ c.campo }}:</strong>
+                  <del>{{ c.anterior }}</del>
+                  <i class="bi bi-arrow-right"></i>
+                  <ins>{{ c.nuevo }}</ins>
+                </div>
+              </div>
+            </div>
+          }
+
+          <div class="finops-shield-notice stagger-3">
+            <i class="bi bi-lock-fill"></i>
+            <span>
+              <strong>Escudo FinOps Activo:</strong> Este expediente ya cuenta con su validación del día de hoy. Las consultas posteriores hoy utilizan este dictamen en caché consumiendo <strong>0 tokens</strong>.
+            </span>
+          </div>
+
+        </div>
+      }
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 3. PIE DEL MODAL CON BOTONES CONTEXTUALES                 -->
+    <!-- ========================================================= -->
+    <footer class="rn-footer">
+      <button
+        type="button"
+        class="btn-ghost"
+        (click)="cerrarModal()"
+        [disabled]="validandoEnRenapo || guardandoCambioCurp">
+        Cerrar
+      </button>
+
+      <div class="footer-right-actions">
+        @if (vistaActual === 'SELECCIONAR_EXPEDIENTE' && tramiteSeleccionado) {
+          <button
+            type="button"
+            class="btn-guinda"
+            (click)="cambiarVistaConAnimacion('INSPECTOR_CURP')">
+            <span>Continuar al Inspector de CURP</span>
+            <i class="bi bi-arrow-right-circle-fill"></i>
+          </button>
+        }
+
+        @if (vistaActual === 'INSPECTOR_CURP') {
+          @if (bloqueadoPorCuotaDiaria && resultadoValidacionHoy) {
+            <button
+              type="button"
+              class="btn-guinda btn-verified-green"
+              (click)="cambiarVistaConAnimacion('DICTAMEN_OFICIAL')">
+              <i class="bi bi-patch-check-fill"></i>
+              <span>Ver Dictamen Oficial del Día (0 Tokens)</span>
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn-guinda"
+              [disabled]="!tramiteSeleccionado || !curpFormatoValido || validandoEnRenapo || modoEdicionCurp"
+              (click)="ejecutarValidacionCurpRenapo()">
+              <i class="bi" [ngClass]="validandoEnRenapo ? 'bi-arrow-repeat spin-icon' : 'bi-fingerprint'"></i>
+              <span>
+                {{
+                  validandoEnRenapo
+                    ? 'Consultando Padrón Federal RENAPO...'
+                    : usarApiRealVerificamex
+                      ? 'Validar en Verificamex RENAPO (-3 Tokens)'
+                      : 'Validar y Sincronizar CURP (Modo Sandbox • 0 Tokens)'
+                }}
+              </span>
+            </button>
+          }
+        }
+
+        @if (vistaActual === 'DICTAMEN_OFICIAL') {
+          <button
+            type="button"
+            class="btn-ghost"
+            (click)="cambiarVistaConAnimacion('INSPECTOR_CURP')">
+            <i class="bi bi-arrow-left"></i>
+            <span>Volver al Inspector</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-guinda btn-verified-green"
+            (click)="cerrarModal()">
+            <i class="bi bi-check2-all"></i>
+            <span>Confirmar Identidad y Finalizar</span>
+          </button>
+        }
+      </div>
+    </footer>
+
+  </aside>
+</div>

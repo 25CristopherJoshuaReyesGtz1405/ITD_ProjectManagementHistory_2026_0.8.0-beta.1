@@ -1,0 +1,845 @@
+<div
+  class="dashboard-page custom-scroll"
+  [class.triage-active-bg]="soloPendientesFirma">
+
+  <!-- 1. ENCABEZADO CERCANO Y CENTRADO EN EL USUARIO -->
+  <header class="page-header animate-slide-in-left">
+    <div class="header-content">
+      <span class="badge-date">
+        <i class="bi bi-calendar3"></i>
+        <span>{{ today | date: "EEEE, dd 'De' MMMM" }}</span>
+      </span>
+
+      <h1 class="titulo-principal" [ngClass]="soloPendientesFirma ? 'text-red' : ''">
+        Sínodo, Libro de Actas y Entrega de Títulos
+      </h1>
+      <p class="subtitulo">
+        Control del Libro Oficial de Actas, Historial de Participación Sinodal por Docente y Registro de Títulos Entregados
+      </p>
+
+      <div class="executive-briefing mt-3">
+        <div class="briefing-icon">
+          <i class="bi" [ngClass]="soloPendientesFirma ? 'bi-pen-fill' : 'bi-journal-bookmark-fill'"></i>
+        </div>
+        <p>
+          <strong>Resumen de tu Libro de Actas:</strong> Tienes
+          <span class="text-guinda font-bold">{{ kpisAnimados.actosProgramados + kpisAnimados.enQuorumSinodal }} acta(s)</span>
+          en seguimiento de jurado y
+          <span class="text-success font-bold">{{ kpisAnimados.titulosEntregados }} título(s)</span>
+          registrados como entregados. Puedes buscar por <strong>matrícula, libro o nombre de un docente</strong> para consultar en qué actas fungió como Presidente, Secretario, Vocal o Suplente.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. CUADRÍCULA DE 4 KPIs INTERACTIVOS -->
+  <section class="kpi-grid">
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroEtapa === 'PROGRAMADOS_006_03'"
+      (click)="setFiltroEtapa('PROGRAMADOS_006_03')">
+      <app-tarjeta-stadistic
+        titulo="Exámenes Agendados"
+        [valor]="kpisAnimados.actosProgramados"
+        tendenciaTexto="Citatorio de jurado listo"
+        icono="bi-calendar2-week-fill"
+        claseFondoIcono="bg-guinda-light"
+        claseColorIcono="text-guinda"
+        iconoMarcaAgua="bi-calendar-check"
+        delayAnimacion="delay-100">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroEtapa === 'QUORUM_SHA256'"
+      (click)="setFiltroEtapa('QUORUM_SHA256')">
+      <app-tarjeta-stadistic
+        titulo="Firmas del Jurado"
+        [valor]="kpisAnimados.enQuorumSinodal"
+        tendenciaTexto="Recabando 3 firmas en acta"
+        icono="bi-pen-fill"
+        claseFondoIcono="bg-gold-light"
+        claseColorIcono="text-warning"
+        iconoMarcaAgua="bi-journal-bookmark-fill"
+        delayAnimacion="delay-200">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroEtapa === 'TRAMITE_SEP'"
+      (click)="setFiltroEtapa('TRAMITE_SEP')">
+      <app-tarjeta-stadistic
+        titulo="Folio y Cédula SEP"
+        [valor]="kpisAnimados.enValidacionSep"
+        tendenciaTexto="Listos para entrega final"
+        icono="bi-patch-check-fill"
+        claseFondoIcono="bg-blue-light"
+        claseColorIcono="text-blue"
+        iconoMarcaAgua="bi-cloud-check"
+        delayAnimacion="delay-300">
+      </app-tarjeta-stadistic>
+    </div>
+
+    <div
+      class="kpi-interactive-wrapper"
+      [class.kpi-active]="filtroEtapa === 'ENTREGADOS'"
+      (click)="setFiltroEtapa('ENTREGADOS')">
+      <app-tarjeta-stadistic
+        titulo="Títulos Entregados"
+        [valor]="kpisAnimados.titulosEntregados"
+        tendenciaTexto="Acervo histórico y actual"
+        icono="bi-award-fill"
+        claseFondoIcono="bg-purple-light"
+        claseColorIcono="text-purple"
+        iconoMarcaAgua="bi-award"
+        delayAnimacion="delay-400">
+      </app-tarjeta-stadistic>
+    </div>
+  </section>
+
+  <!-- 3. LAYOUT MAESTRO HOMOLOGADO (2.35fr Izquierda / 1fr Der) -->
+  <div class="main-layout">
+
+    <!-- COLUMNA IZQUIERDA -->
+    <div class="col-primary">
+
+      <!-- 1. BARRA DE HERRAMIENTAS EN 2 NIVELES -->
+      <div class="toolbar-section animate-slide-up delay-300" [class.triage-toolbar]="soloPendientesFirma">
+
+        <!-- NIVEL 1: OMNIBUSCADOR AMPLIO + BOTONES SEPARADOS DE LIBRO Y TÍTULO HISTÓRICO -->
+        <div class="toolbar-row-search">
+          <div class="search-box-wide" [class.scanner-mode-active]="modoLectorQrActivo">
+            <i class="bi" [ngClass]="modoLectorQrActivo ? 'bi-upc-scan text-guinda' : 'bi-search'"></i>
+            <input
+              type="text"
+              [placeholder]="
+                modoLectorQrActivo
+                  ? 'Modo QR activo: Escanea matrícula o folio y presiona Enter...'
+                  : 'Buscar por matrícula, sustentante, Libro/Foja o nombre del Docente Sinodal...'
+              "
+              [(ngModel)]="terminoBusqueda"
+              (keyup.enter)="ejecutarAccionRapidaBuscador()" />
+
+            <button
+              type="button"
+              class="btn-clear-search"
+              *ngIf="terminoBusqueda.trim().length > 0"
+              (click)="terminoBusqueda = ''; docenteFiltro = 'TODOS'">
+              <i class="bi bi-x-lg"></i>
+            </button>
+
+            <button
+              type="button"
+              class="btn-scanner-mode"
+              [class.active]="modoLectorQrActivo"
+              (click)="toggleModoLectorQr()"
+              title="Activar lector óptico QR">
+              <i class="bi bi-qr-code-scan"></i>
+              <span>{{ modoLectorQrActivo ? 'QR Activo' : 'QR' }}</span>
+            </button>
+          </div>
+
+          <div class="actions-box">
+            <button
+              type="button"
+              class="btn-book-registry"
+              (click)="abrirModalAsentarActaLibro()"
+              title="Abrir modal dinámico de asentamiento de Foja y Libro de Actas">
+              <i class="bi bi-journal-check"></i>
+              <span>Asentar en Libro</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-guinda shadow-btn"
+              (click)="abrirModalRegistroTituloHistorico($event)"
+              title="Registrar Título ya entregado y Cédula de egresados anteriores">
+              <i class="bi bi-award-fill"></i>
+              <span>Título Histórico / Cédula</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- NIVEL 2: PÍLDORAS DE ETAPA + SELECTORES DE DOCENTE Y CARRERA -->
+        <div class="toolbar-row-filters">
+          <div class="smart-filters">
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEtapa === 'TODOS' && !soloPendientesFirma"
+              (click)="soloPendientesFirma = false; setFiltroEtapa('TODOS')">
+              <span>Todos ({{ listaTramitesFase3.length }})</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEtapa === 'PROGRAMADOS_006_03'"
+              (click)="setFiltroEtapa('PROGRAMADOS_006_03')">
+              <i class="bi bi-calendar2-check text-guinda"></i>
+              <span>Agendados</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEtapa === 'QUORUM_SHA256'"
+              (click)="setFiltroEtapa('QUORUM_SHA256')">
+              <i class="bi bi-pen text-warning"></i>
+              <span>En Firmas</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="filtroEtapa === 'ENTREGADOS'"
+              (click)="setFiltroEtapa('ENTREGADOS')">
+              <i class="bi bi-award text-success"></i>
+              <span>Entregados</span>
+            </button>
+
+            <button
+              type="button"
+              class="filter-pill pill-triage-inline"
+              [class.active]="soloPendientesFirma"
+              (click)="soloPendientesFirma = !soloPendientesFirma; toggleModoTriageFirmas()">
+              <i class="bi bi-lightning-charge-fill"></i>
+              <span>Firmar en Tarjeta</span>
+            </button>
+          </div>
+
+          <div class="filters-dropdowns-group">
+            <div class="sort-select-mini">
+              <i class="bi bi-person-vcard-fill"></i>
+              <select [(ngModel)]="docenteFiltro" (ngModelChange)="alSeleccionarDocenteFiltro()">
+                <option value="TODOS">Todos los Sinodales</option>
+                <option *ngFor="let doc of listaNombresDocentesUnicos" [value]="doc">
+                  Sinodal: {{ doc }}
+                </option>
+              </select>
+            </div>
+
+            <div class="sort-select-mini">
+              <i class="bi bi-mortarboard-fill"></i>
+              <select [(ngModel)]="carreraFiltro" (ngModelChange)="animarTransicionTarjetas()">
+                <option value="TODAS">Todas las carreras (18)</option>
+                <option *ngFor="let c of catalogoCarreras" [value]="c.nombre">
+                  {{ c.clave }} — {{ c.nombre }}
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- CÁPSULA ANALÍTICA DE PARTICIPACIÓN SINODAL POR DOCENTE -->
+        @if (resumenParticipacionDocente) {
+          <div class="teacher-participation-banner fade-in">
+            <div class="tp-left">
+              <div class="tp-avatar">
+                <i class="bi bi-person-workspace"></i>
+              </div>
+              <div class="tp-info">
+                <span class="tp-kicker">HISTORIAL EN LIBRO DE ACTAS POR CATEDRÁTICO</span>
+                <h4>{{ resumenParticipacionDocente.nombreDocente }}</h4>
+                <small>Participación registrada en <strong>{{ resumenParticipacionDocente.totalActas }} acta(s)</strong> profesionales</small>
+              </div>
+            </div>
+
+            <div class="tp-roles-pills">
+              <div class="role-stat-box">
+                <span>PRESIDENTE</span>
+                <strong>{{ resumenParticipacionDocente.comoPresidente }}</strong>
+              </div>
+              <div class="role-stat-box">
+                <span>SECRETARIO</span>
+                <strong>{{ resumenParticipacionDocente.comoSecretario }}</strong>
+              </div>
+              <div class="role-stat-box">
+                <span>VOCAL</span>
+                <strong>{{ resumenParticipacionDocente.comoVocal }}</strong>
+              </div>
+              <div class="role-stat-box">
+                <span>SUPLENTE</span>
+                <strong>{{ resumenParticipacionDocente.comoSuplente }}</strong>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="btn-close-tp"
+              title="Limpiar filtro de docente"
+              (click)="limpiarFiltroDocente()">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- 2. BARRA DINÁMICA DE SEGUIMIENTO DE JURADO Y LIBRO DE ACTAS -->
+      <article class="widget-card cycle-health-card animate-slide-up delay-200">
+        <div class="widget-body">
+          @if (tramiteActivoBarra) {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <div class="dynamic-student-chips">
+                  <span class="chip-guinda">{{ tramiteActivoBarra.expediente?.numControl }}</span>
+                  <span class="chip-folio">
+                    <i class="bi bi-book-half"></i> {{ obtenerLibroYFoja(tramiteActivoBarra) }}
+                  </span>
+                  <span class="chip-career" *ngIf="tramiteActivoBarra.datosHistoricosSep?.cedulaValidada">
+                    Cédula: {{ tramiteActivoBarra.datosHistoricosSep?.cedulaValidada }}
+                  </span>
+                  <span class="chip-renapo" *ngIf="tramiteActivoBarra.estatusActual === EstadoFSM.FINALIZADO_ENTREGADO">
+                    <i class="bi bi-award-fill"></i> Título Entregado
+                  </span>
+                </div>
+
+                <h3>{{ obtenerNombreTitular(tramiteActivoBarra) }}</h3>
+                <p>
+                  <i class="bi bi-people-fill text-guinda"></i>
+                  Jurado:
+                  <strong>
+                    P: {{ tramiteActivoBarra.pagosConciliados?.presidenteNombre || 'Dr. Marco A. Gurrola' }} •
+                    S: {{ tramiteActivoBarra.pagosConciliados?.secretarioNombre || 'M.C. Claudia E. Vázquez' }} •
+                    V: {{ tramiteActivoBarra.pagosConciliados?.vocalNombre || 'Ing. Roberto C. Salinas' }}
+                  </strong>
+                </p>
+              </div>
+
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Avance de Cierre y Entrega de Título</span>
+                  <div class="right-lbl-group">
+                    <strong>{{ calcularPorcentajeFase3(tramiteActivoBarra) }}%</strong>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="abrirModalAsentarActaLibro(tramiteActivoBarra, $event)">
+                      <i class="bi bi-journal-bookmark-fill text-guinda"></i> Editar Libro/Foja
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="descargarPdfAvisoSinodales006_03(tramiteActivoBarra, $event)">
+                      <i class="bi bi-printer-fill text-guinda"></i> Citatorio PDF
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-reset-global"
+                      (click)="verResumenGlobalEnBarra($event)">
+                      Vista General
+                    </button>
+                  </div>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="calcularPorcentajeFase3(tramiteActivoBarra)">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dashboard-stepper-strip five-cols">
+              <div
+                class="d-step-node"
+                *ngFor="let nodo of obtenerNodosRubrosFase3(tramiteActivoBarra)"
+                [class.completed]="nodo.completado"
+                [class.current]="!nodo.completado"
+                (click)="abrirEstacionProtocolaria(tramiteActivoBarra, $event)">
+                <div class="d-node-circle">
+                  <i class="bi" [ngClass]="nodo.completado ? 'bi-check-lg' : nodo.icono"></i>
+                </div>
+                <span class="d-node-label">{{ nodo.numero }}. {{ nodo.titulo }}</span>
+              </div>
+            </div>
+          } @else {
+            <div class="flex-row-between">
+              <div class="health-info">
+                <h3>Avance General de Exámenes Profesionales y Libro de Actas</h3>
+                <p>
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                  Selecciona cualquier tarjeta inferior para consultar su jurado y foja, o registra un título ya entregado con el botón <strong>"Título Histórico / Cédula"</strong>.
+                </p>
+              </div>
+              <div class="progress-section">
+                <div class="progress-labels">
+                  <span>Progreso promedio de {{ listaTramitesFase3.length }} acta(s) en Fase 3</span>
+                  <strong>{{ porcentajeGlobalSaludFase3 }}%</strong>
+                </div>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-fill shimmer-effect"
+                    [style.width.%]="porcentajeGlobalSaludFase3 > 4 ? porcentajeGlobalSaludFase3 : 4">
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- 3. DIRECTORIO DE TARJETAS LIMPIAS (SIN EMPALMES VISUALES) -->
+      <article class="widget-card animate-slide-up delay-400" [class.triage-border]="soloPendientesFirma">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>
+              {{
+                soloPendientesFirma
+                  ? 'Modo Triage: Registro Rápido de Firmas del Jurado en Tarjeta'
+                  : 'Directorio de Actas de Examen Profesional y Títulos'
+              }}
+            </h3>
+            <p>
+              Mostrando <strong class="text-guinda">{{ tramitesFiltrados.length }} acta(s)</strong> • Doble clic para abrir el Visor 360°
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-icon-soft"
+            (click)="cargarDatosFase3()"
+            title="Actualizar directorio">
+            <i class="bi bi-arrow-clockwise" [class.spin-icon]="estaCargando"></i>
+          </button>
+        </div>
+
+        <div class="widget-body directory-scroll-box custom-scroll">
+          @if (tramitesFiltrados.length > 0) {
+            <div class="student-grid" [class.re-animating-grid]="animarCambioLista">
+
+              @for (item of tramitesFiltrados; track trackByIdTramite($index, item)) {
+                <div
+                  class="student-card-wrapper"
+                  [class.selected-card]="esActaSeleccionadaLote(item)"
+                  [class.active-focus-card]="tramiteActivoBarra?.idTramite === item.idTramite"
+                  [class.ring-EXCELENCIA]="item.estatusActual === EstadoFSM.FINALIZADO_ENTREGADO || (item.firmasSinodo?.length || 0) >= 3"
+                  [class.ring-ALTO]="soloPendientesFirma && (item.firmasSinodo?.length || 0) < 3"
+                  [class.processing-telemetry]="actasProcesandoSet.has(item.idTramite)"
+                  (click)="seleccionarExpedienteParaBarra(item, $event)"
+                  (dblclick)="abrirVisor360Expediente(item, $event)"
+                  title="Clic para ver jurado arriba • Doble clic para abrir Visor 360°">
+
+                  <button
+                    type="button"
+                    class="bulk-select-indicator"
+                    (click)="toggleSeleccionActaLote(item, $event)"
+                    title="Seleccionar para operación en lote">
+                    <i class="bi" [ngClass]="esActaSeleccionadaLote(item) ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                  </button>
+
+                  <div class="telemetry-badge fade-in" *ngIf="actasProcesandoSet.has(item.idTramite)">
+                    <i class="bi bi-cpu spin-icon"></i> Actualizando Acta...
+                  </div>
+
+                  <!-- VISTA A: TARJETA NORMAL DESAHOGADA -->
+                  @if (!soloPendientesFirma) {
+                    <div class="sustentante-clean-card">
+                      <div class="card-top-bar">
+                        <span class="matricula-pill">
+                          <i class="bi bi-upc-scan"></i>
+                          <strong>{{ item.expediente?.numControl || 'S/N' }}</strong>
+                        </span>
+
+                        <span
+                          class="status-dot"
+                          [ngClass]="
+                            item.estatusActual === EstadoFSM.FINALIZADO_ENTREGADO || (item.firmasSinodo?.length || 0) >= 3
+                              ? 'dot-ready'
+                              : 'dot-pending'
+                          ">
+                        </span>
+                      </div>
+
+                      <div
+                        class="avatar-bezel-circle"
+                        [class.gold-bezel]="item.estatusActual === EstadoFSM.FINALIZADO_ENTREGADO">
+                        <span>{{ obtenerIniciales(item) }}</span>
+                      </div>
+
+                      <div class="identity-block">
+                        <h4 class="first-name">{{ obtenerNombrePila(item) }}</h4>
+                        <span class="last-names">{{ obtenerApellidos(item) }}</span>
+
+                        <div class="career-line" [title]="obtenerCarreraLimpia(item)">
+                          <i class="bi bi-mortarboard-fill"></i>
+                          <span>{{ obtenerCarreraLimpia(item) }}</span>
+                        </div>
+
+                        <div class="book-clean-chip">
+                          <i class="bi bi-journal-bookmark-fill"></i>
+                          <span>{{ obtenerLibroYFoja(item) }}</span>
+                        </div>
+                      </div>
+
+                      <div class="card-dashed-divider"></div>
+
+                      <div class="card-bottom-pills">
+                        @if (obtenerRolDeDocenteBuscadoEnActa(item)) {
+                          <span class="teacher-match-pill">
+                            <i class="bi bi-person-check-fill"></i>
+                            <span>Fungió como: <strong>{{ obtenerRolDeDocenteBuscadoEnActa(item) }}</strong></span>
+                          </span>
+                        } @else {
+                          <span class="exam-date-pill">
+                            <i class="bi bi-calendar2-event-fill"></i>
+                            <span>{{ obtenerFechaHoraExamen(item) }}</span>
+                          </span>
+                        }
+
+                        @if (item.estatusActual === EstadoFSM.FINALIZADO_ENTREGADO) {
+                          <span class="readiness-pill pill-ready">
+                            <i class="bi bi-award-fill"></i>
+                            <span>
+                              {{
+                                item.datosHistoricosSep?.cedulaValidada
+                                  ? 'Cédula: ' + item.datosHistoricosSep?.cedulaValidada
+                                  : 'Título Entregado (100%)'
+                              }}
+                            </span>
+                          </span>
+                        } @else {
+                          <div class="quorum-card-row">
+                            <span class="q-lbl">Firmas:</span>
+                            <div class="quorum-pills-mini">
+                              <span class="q-dot" [class.signed]="tieneRolFirmado(item, 'PRESIDENTE')">P</span>
+                              <span class="q-dot" [class.signed]="tieneRolFirmado(item, 'SECRETARIO')">S</span>
+                              <span class="q-dot" [class.signed]="tieneRolFirmado(item, 'VOCAL')">V</span>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  <!-- VISTA B: TARJETA DIAGNÓSTICA TRIAGE -->
+                  @if (soloPendientesFirma) {
+                    <div class="triage-card-content">
+                      <div class="triage-header">
+                        <div class="avatar-container">
+                          <div class="avatar-placeholder">{{ obtenerIniciales(item) }}</div>
+                        </div>
+                        <div class="header-text">
+                          <h4 class="student-name">{{ obtenerNombreTitular(item) }}</h4>
+                          <span class="chip-matricula">
+                            <i class="bi bi-book-half"></i> {{ item.expediente?.numControl }} • {{ obtenerLibroYFoja(item) }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="triage-body">
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="tieneRolFirmado(item, 'PRESIDENTE')"
+                          [class.danger]="!tieneRolFirmado(item, 'PRESIDENTE')"
+                          (click)="firmarRolRapidoEnTarjeta(item, 'PRESIDENTE', $event)">
+                          <span>1. Presidente</span>
+                          <span class="value">
+                            {{ tieneRolFirmado(item, 'PRESIDENTE') ? '✓ Firmado' : 'Firmar ✍️' }}
+                          </span>
+                        </div>
+
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="tieneRolFirmado(item, 'SECRETARIO')"
+                          [class.danger]="!tieneRolFirmado(item, 'SECRETARIO')"
+                          (click)="firmarRolRapidoEnTarjeta(item, 'SECRETARIO', $event)">
+                          <span>2. Secretario</span>
+                          <span class="value">
+                            {{ tieneRolFirmado(item, 'SECRETARIO') ? '✓ Firmado' : 'Firmar ✍️' }}
+                          </span>
+                        </div>
+
+                        <div
+                          class="risk-factor clickable-factor"
+                          [class.ok-factor]="tieneRolFirmado(item, 'VOCAL')"
+                          [class.danger]="!tieneRolFirmado(item, 'VOCAL')"
+                          (click)="firmarRolRapidoEnTarjeta(item, 'VOCAL', $event)">
+                          <span>3. Vocal</span>
+                          <span class="value">
+                            {{ tieneRolFirmado(item, 'VOCAL') ? '✓ Firmado' : 'Firmar ✍️' }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+
+                  <!-- OVERLAY DE CRISTAL CON 4 ACCIONES CIRCULARES (2x2) -->
+                  <div class="glass-overlay" *ngIf="!soloPendientesFirma">
+                    <div class="quick-actions-circle">
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Configurar Jurado Sinodal y Firmas"
+                        (click)="abrirEstacionProtocolaria(item, $event)">
+                        <i class="bi bi-people-fill text-guinda"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Asentar Foja en el Libro Oficial de Actas"
+                        (click)="abrirModalAsentarActaLibro(item, $event)">
+                        <i class="bi bi-journal-bookmark-fill text-warning"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Imprimir Citatorio / Aviso a Sinodales (006-03)"
+                        (click)="descargarPdfAvisoSinodales006_03(item, $event)">
+                        <i class="bi bi-printer-fill text-blue"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-btn"
+                        title="Concluir Protocolo y Entregar Título (100%)"
+                        (click)="concluirYEntregarEnUnClic(item, $event)">
+                        <i class="bi bi-award-fill text-success"></i>
+                      </button>
+                    </div>
+
+                    <span class="overlay-caption">
+                      P: {{ item.pagosConciliados?.presidenteNombre || 'Dr. Marco A. Gurrola' }}
+                    </span>
+                  </div>
+
+                </div>
+              }
+
+            </div>
+          } @else {
+            <div class="empty-state">
+              <i class="bi bi-journal-bookmark"></i>
+              <h3>Sin Actas Coincidentes con tu Búsqueda</h3>
+              <p>
+                Puedes limpiar los filtros o usar el botón <strong>"Título Histórico / Cédula"</strong> para registrar un título ya entregado en el archivo.
+              </p>
+            </div>
+          }
+        </div>
+      </article>
+
+    </div>
+
+    <!-- COLUMNA DERECHA: WIDGETS EJECUTIVOS HOMOLOGADOS -->
+    <aside class="col-secondary">
+
+      <div class="widget-card control-center-card animate-slide-up delay-300">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Acciones Rápidas</h3>
+            <p>Libro de Actas y Títulos</p>
+          </div>
+        </div>
+        <div class="widget-body">
+          <div class="ios-grid">
+            <button type="button" class="ios-btn bg-guinda-light" (click)="abrirEstacionProtocolaria()">
+              <span class="ios-badge badge-amber" *ngIf="kpisAnimados.enQuorumSinodal > 0">
+                {{ kpisAnimados.enQuorumSinodal }}
+              </span>
+              <i class="bi bi-people-fill text-guinda"></i>
+              <span>Asignar<br />Sínodo</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-gold-light" (click)="abrirModalAsentarActaLibro()">
+              <i class="bi bi-journal-bookmark-fill text-warning"></i>
+              <span>Asentar<br />en Libro</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-green-light" (click)="abrirModalRegistroTituloHistorico()">
+              <i class="bi bi-award-fill text-success"></i>
+              <span>Título<br />Histórico</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-blue-light" (click)="imprimirLoteAvisos()">
+              <i class="bi bi-printer-fill text-blue"></i>
+              <span>Imprimir<br />Aviso 006-03</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-purple-light" (click)="abrirVisor360Expediente()">
+              <i class="bi bi-folder2-open text-purple"></i>
+              <span>Abrir<br />Visor 360°</span>
+            </button>
+
+            <button type="button" class="ios-btn bg-guinda-light" (click)="exportarBitacoraLibroActasCsv()">
+              <i class="bi bi-file-earmark-spreadsheet text-guinda"></i>
+              <span>Exportar<br />Libro CSV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="widget-card animate-slide-up delay-400">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Seguimiento de Firmas</h3>
+            <p>Firmas pendientes por integrante</p>
+          </div>
+          <span class="badge-count">{{ kpisAnimados.enQuorumSinodal + kpisAnimados.actosProgramados }}</span>
+        </div>
+
+        <div class="widget-body">
+          <div class="radar-widget-stack">
+            <div class="radar-row" (click)="activarTriageDesdeRadar()">
+              <div class="r-top">
+                <span><i class="bi bi-person-badge-fill text-guinda"></i> Firma Presidente del Jurado</span>
+                <strong>{{ radarSinodal.faltaPresidente }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-guinda" [style.width.%]="porcentajeFaltaPresidente"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="activarTriageDesdeRadar()">
+              <div class="r-top">
+                <span><i class="bi bi-journal-check text-warning"></i> Firma Secretario (Custodio)</span>
+                <strong>{{ radarSinodal.faltaSecretario }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-gold" [style.width.%]="porcentajeFaltaSecretario"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="activarTriageDesdeRadar()">
+              <div class="r-top">
+                <span><i class="bi bi-person-check-fill text-blue"></i> Firma Vocal Propietario</span>
+                <strong>{{ radarSinodal.faltaVocal }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-blue" [style.width.%]="porcentajeFaltaVocal"></div>
+              </div>
+            </div>
+
+            <div class="radar-row" (click)="setFiltroEtapa('ENTREGADOS')">
+              <div class="r-top">
+                <span><i class="bi bi-award-fill text-purple"></i> Títulos y Cédulas Entregados</span>
+                <strong>{{ kpisAnimados.titulosEntregados }}</strong>
+              </div>
+              <div class="r-track">
+                <div class="r-fill bg-purple" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="widget-card animate-slide-up delay-500">
+        <div class="widget-header-premium">
+          <div class="title-group">
+            <h3>Próximos Exámenes</h3>
+            <p>Clic para configurar jurado o firmas</p>
+          </div>
+        </div>
+
+        <div class="widget-body inbox-body-wrapper custom-scroll">
+          @if (agendaProximaActosList.length > 0) {
+            <div class="inbox-list">
+              <div
+                class="inbox-item clickable-item"
+                *ngFor="let act of agendaProximaActosList"
+                (click)="abrirEstacionProtocolaria(act, $event)">
+                <div class="item-icon bg-blue-light">
+                  <i class="bi bi-calendar2-event-fill text-blue"></i>
+                </div>
+                <div class="item-content">
+                  <h4>{{ act.expediente?.numControl }} — {{ obtenerNombreTitular(act) }}</h4>
+                  <p>
+                    Libro: <strong>{{ obtenerLibroYFoja(act) }}</strong> •
+                    Firmas: <strong>{{ act.firmasSinodo?.length || 0 }}/3</strong>
+                  </p>
+                  <span class="date">{{ obtenerFechaHoraExamen(act) }}</span>
+                </div>
+                <i class="bi bi-chevron-right text-secondary"></i>
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state compact-empty">
+              <i class="bi bi-check2-circle text-success"></i>
+              <h3>Agenda al Día</h3>
+              <p>Todos los exámenes programados han sido firmados y concluidos.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
+
+<!-- BARRA FLOTANTE DE CRISTAL PARA OPERACIONES EN LOTE -->
+<div class="floating-bulk-toolbar" [class.show]="seleccionMasiva.length > 0">
+  <div class="toolbar-content">
+    <div class="selection-info">
+      <div class="count-badge">{{ seleccionMasiva.length }}</div>
+      <div class="text-data">
+        <span class="title">Actas Seleccionadas</span>
+        <span class="subtitle">Operación Rápida en Lote</span>
+      </div>
+    </div>
+
+    <div class="bulk-actions">
+      <button
+        type="button"
+        class="btn-bulk bg-guinda-light"
+        [disabled]="procesandoLoteMasivo"
+        (click)="concluirLoteSeleccionado()">
+        <i class="bi bi-award-fill"></i>
+        <span>{{ procesandoLoteMasivo ? 'Concluyendo...' : 'Entregar Títulos (100%)' }}</span>
+      </button>
+
+      <button type="button" class="btn-bulk bg-blue-light" (click)="imprimirLoteAvisos()">
+        <i class="bi bi-printer-fill"></i>
+        <span>Imprimir Citatorios</span>
+      </button>
+
+      <button type="button" class="btn-bulk bg-blue-light" (click)="exportarBitacoraLibroActasCsv()">
+        <i class="bi bi-file-earmark-spreadsheet"></i>
+        <span>Exportar</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <button type="button" class="btn-cancel-bulk" title="Limpiar selección" (click)="limpiarSeleccionMasiva()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- LOS 3 MODALES INDEPENDIENTES Y ESPECIALIZADOS             -->
+<!-- ========================================================= -->
+<app-modal-asentar-acta-libro
+  [isOpen]="mostrarModalAsentarActa"
+  [tramite]="tramiteActivoBarra"
+  (close)="mostrarModalAsentarActa = false"
+  (actaAsentada)="cargarDatosFase3()">
+</app-modal-asentar-acta-libro>
+
+<app-modal-titulo-historico
+  [isOpen]="mostrarModalTituloHistorico"
+  (close)="mostrarModalTituloHistorico = false"
+  (tituloHistoricoRegistrado)="alRegistrarTituloHistorico($event)">
+</app-modal-titulo-historico>
+
+<app-estacion-acto-protocolario-fase3
+  [isOpen]="mostrarEstacionFase3"
+  [tramite]="tramiteActivoBarra"
+  [listaTramitesDisponibles]="listaTramitesFase3"
+  (close)="mostrarEstacionFase3 = false"
+  (tramiteSeleccionadoChange)="tramiteActivoBarra = $event"
+  (abrirVisor360)="mostrarEstacionFase3 = false; abrirVisor360Expediente($event)"
+  (abrirPrestamoLibroOtp)="mostrarEstacionFase3 = false; abrirModalAsentarActaLibro(tramiteActivoBarra || undefined)"
+  (protocoloConcluido)="cargarDatosFase3()">
+</app-estacion-acto-protocolario-fase3>
+
+<app-drawer-expediente-detalle
+  [expediente]="expedienteSeleccionadoDrawer"
+  [isOpen]="mostrarDrawerVisor360"
+  (close)="mostrarDrawerVisor360 = false">
+</app-drawer-expediente-detalle>

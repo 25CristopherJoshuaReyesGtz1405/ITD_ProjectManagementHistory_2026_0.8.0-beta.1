@@ -1,0 +1,657 @@
+@use '../panel-principal-administrador/panel-principal-administrador.scss';
+
+$guinda: #5a121c;
+$guinda-dark: #3b070f;
+$gold: #c5a059;
+$green: #059669;
+$blue: #2563eb;
+$amber: #d97706;
+$red: #ef4444;
+
+.forense-header-wrap {
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.directory-scroll-box {
+  max-height: 680px;
+  overflow-y: auto;
+  padding: 1.75rem;
+}
+
+/* =========================================================
+   1. CUADRÍCULA DE TARJETAS FORENSES CON OVERLAY DE CRISTAL
+   ========================================================= */
+.forensic-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 1.55rem;
+}
+
+.forensic-card-wrapper {
+  position: relative;
+  border-radius: 26px;
+  background: var(--bg-card, #ffffff);
+  border: 1.5px solid var(--border-color, #e2e8f0);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.025);
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  transform: translateY(20px) scale(0.97);
+  animation: cardCascadeIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &.tone-guinda { border-top: 4px solid $guinda; }
+  &.tone-gold { border-top: 4px solid $amber; }
+  &.tone-blue { border-top: 4px solid $blue; }
+  &.tone-green { border-top: 4px solid $green; }
+
+  &:hover {
+    transform: translateY(-6px);
+    border-color: rgba($gold, 0.78);
+    box-shadow: 0 18px 36px rgba(90, 18, 28, 0.11);
+
+    .glass-overlay {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      pointer-events: all;
+    }
+
+    .quick-actions-circle {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .overlay-caption {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+:host-context(.dark-theme) .forensic-card-wrapper:hover .glass-overlay {
+  background: rgba(15, 23, 42, 0.78);
+}
+
+@for $i from 1 through 24 {
+  .forensic-card-wrapper:nth-child(#{$i}) {
+    animation-delay: #{0.04 + ($i * 0.04)}s;
+  }
+}
+
+/* Interior de cada Tarjeta Forense */
+.forensic-clean-card {
+  padding: 1.25rem 1.25rem 1.35rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  .fcard-top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 0.9rem;
+
+    .matricula-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 20px;
+      background: rgba($guinda, 0.07);
+      border: 1px solid rgba($guinda, 0.16);
+      color: $guinda;
+      font-family: monospace;
+      font-size: 0.76rem;
+      font-weight: 900;
+    }
+
+    .time-mini-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 12px;
+      background: var(--bg-app, #f8fafc);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-family: monospace;
+      font-size: 0.67rem;
+      font-weight: 800;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      &.dot-ready {
+        background: $green;
+        box-shadow: 0 0 0 3px rgba($green, 0.18);
+      }
+    }
+  }
+
+  .fcard-emblem-circle {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    border-radius: 22px;
+    display: grid;
+    place-items: center;
+    font-size: 1.55rem;
+    font-weight: 900;
+    color: #ffffff;
+    margin-bottom: 0.95rem;
+    box-shadow: 0 8px 18px rgba(90, 18, 28, 0.18);
+
+    &.tone-guinda {
+      background: linear-gradient(135deg, $guinda 0%, $guinda-dark 100%);
+      border: 2px solid rgba($gold, 0.65);
+    }
+    &.tone-gold {
+      background: linear-gradient(135deg, $amber 0%, #92400e 100%);
+      border: 2px solid rgba($gold, 0.75);
+    }
+    &.tone-blue {
+      background: linear-gradient(135deg, $blue 0%, #1e40af 100%);
+      border: 2px solid rgba(147, 197, 253, 0.6);
+    }
+    &.tone-green {
+      background: linear-gradient(135deg, $green 0%, #065f46 100%);
+      border: 2px solid rgba(110, 231, 183, 0.6);
+    }
+
+    .emblem-sub-pill {
+      position: absolute;
+      bottom: -6px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--bg-card, #ffffff);
+      border: 1.5px solid $gold;
+      color: $guinda;
+      font-family: monospace;
+      font-size: 0.6rem;
+      font-weight: 900;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+    }
+  }
+
+  .fcard-identity-block {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    .fcard-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .fcard-subtitle {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fcard-meta-line {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      i {
+        color: $gold;
+        font-size: 0.84rem;
+      }
+    }
+  }
+
+  .fcard-dashed-divider {
+    width: 100%;
+    height: 1px;
+    border-top: 1px dashed var(--border-color, #cbd5e1);
+    margin: 0.85rem 0;
+  }
+
+  .fcard-bottom-pill {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+
+    .summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 14px;
+      font-size: 0.71rem;
+      font-weight: 800;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      &.chip-ok {
+        background: rgba($green, 0.1);
+        color: $green;
+        border: 1px solid rgba($green, 0.25);
+      }
+    }
+  }
+}
+
+/* =========================================================
+   2. GLASS OVERLAY 2x2 (IDÉNTICO A EXPEDIENTES Y FASE 1)
+   ========================================================= */
+.glass-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  pointer-events: none;
+  transition: all 0.32s ease;
+  border-radius: 26px;
+  z-index: 10;
+
+  .quick-actions-circle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.95rem;
+    transform: translateY(22px) scale(0.78);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    .action-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(197, 160, 89, 0.48);
+      background: var(--bg-card, #ffffff);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+      font-size: 1.22rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.25s ease;
+
+      &:hover {
+        transform: translateY(-4px) scale(1.12);
+        border-color: $guinda;
+        box-shadow: 0 14px 28px rgba(90, 18, 28, 0.24);
+      }
+    }
+  }
+
+  .overlay-caption {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color);
+    padding: 5px 12px;
+    border-radius: 12px;
+    max-width: 92%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s ease 0.05s;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  }
+}
+
+/* =========================================================
+   3. ESTILOS COMPLEMENTARIOS DE ESTACIÓN 1 Y BOTONES PDF
+   ========================================================= */
+.btn-ghost-pdf {
+  padding: 0.75rem 1.3rem;
+  border-radius: 26px;
+  border: 1.5px solid rgba($guinda, 0.35);
+  background: rgba($guinda, 0.06);
+  color: $guinda;
+  font-weight: 800;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.25s ease;
+
+  &:hover {
+    background: $guinda;
+    color: #ffffff;
+    transform: translateY(-2px);
+  }
+}
+
+.vault-suggestions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
+
+  .vsug-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.8rem 1.1rem;
+    border-radius: 18px;
+    background: var(--bg-app, #f8fafc);
+    border: 1.5px solid var(--border-color, #e2e8f0);
+    cursor: pointer;
+    transition: all 0.22s ease;
+
+    &:hover {
+      background: var(--bg-card);
+      border-color: $guinda;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.05);
+    }
+
+    .vsug-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      .mat-chip {
+        font-family: monospace;
+        font-size: 0.78rem;
+        font-weight: 900;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: rgba($guinda, 0.1);
+        color: $guinda;
+      }
+
+      strong { display: block; font-size: 0.84rem; color: var(--text-primary); }
+      small { font-size: 0.72rem; color: var(--text-secondary); }
+    }
+
+    .btn-inspect-mini {
+      padding: 6px 12px;
+      border-radius: 14px;
+      background: rgba($green, 0.12);
+      color: $green;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+  }
+}
+
+.inspected-vault-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.iv-student-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.15rem 1.35rem;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba($guinda, 0.05) 0%, rgba($gold, 0.12) 100%);
+  border: 1.5px solid rgba($gold, 0.55);
+
+  .ivs-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .ivs-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: $guinda;
+      color: #fde68a;
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .ivs-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+
+      span {
+        font-size: 0.62rem;
+        font-weight: 900;
+        padding: 2px 8px;
+        border-radius: 6px;
+      }
+
+      .chip-mat { background: $guinda; color: #ffffff; font-family: monospace; }
+      .chip-curp { background: var(--bg-card); color: var(--text-secondary); font-family: monospace; }
+      .chip-verdict.ok { background: rgba($green, 0.15); color: $green; }
+      .chip-verdict.danger { background: rgba($red, 0.15); color: $red; }
+    }
+
+    h4 { margin: 0 0 2px 0; font-size: 1.02rem; font-weight: 900; color: var(--text-primary); }
+    small { font-size: 0.75rem; color: var(--text-secondary); }
+  }
+
+  .ivs-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+
+    .btn-vault-tool {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 19px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-card, #ffffff);
+      color: var(--text-primary);
+      font-size: 0.76rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover {
+        border-color: $guinda;
+        color: $guinda;
+        transform: translateY(-2px);
+      }
+
+      &.tool-guinda {
+        background: $guinda;
+        border-color: $guinda;
+        color: #ffffff;
+        &:hover { background: $guinda-dark; color: #ffffff; }
+      }
+
+      &.tool-blue {
+        background: rgba($blue, 0.08);
+        border-color: rgba($blue, 0.3);
+        color: $blue;
+        &:hover { background: $blue; color: #ffffff; }
+      }
+
+      &.tool-gold {
+        background: rgba($amber, 0.12);
+        border-color: rgba($amber, 0.35);
+        color: #b45309;
+        &:hover { background: $amber; color: #ffffff; }
+      }
+    }
+  }
+}
+
+.sha256-files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  .sha-file-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: 20px;
+    background: var(--bg-app, #f8fafc);
+    border: 1.5px solid var(--border-color, #e2e8f0);
+    border-left: 5px solid $green;
+
+    &.corrupt-file {
+      border-left-color: $red;
+      background: rgba($red, 0.03);
+    }
+
+    .sf-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--bg-card);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .sf-details {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+
+      .sf-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        strong { font-size: 0.9rem; color: var(--text-primary); }
+      }
+
+      .sf-status-pill {
+        font-size: 0.68rem;
+        font-weight: 900;
+        padding: 3px 10px;
+        border-radius: 12px;
+        &.pill-ok { background: rgba($green, 0.14); color: $green; }
+        &.pill-err { background: rgba($red, 0.14); color: $red; }
+      }
+
+      .sf-hash-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 0.73rem;
+        color: var(--text-secondary);
+
+        code {
+          font-family: monospace;
+          font-weight: 800;
+          color: $guinda;
+          background: var(--bg-card);
+          padding: 3px 9px;
+          border-radius: 6px;
+          border: 1px solid var(--border-color);
+          word-break: break-all;
+        }
+
+        .btn-copy-hash {
+          padding: 3px 10px;
+          border-radius: 8px;
+          border: 1px solid var(--border-color);
+          background: var(--bg-card);
+          color: var(--text-secondary);
+          font-size: 0.68rem;
+          font-weight: 800;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          cursor: pointer;
+          transition: all 0.2s;
+          &:hover { border-color: $guinda; color: $guinda; }
+        }
+      }
+
+      small { font-size: 0.73rem; color: var(--text-secondary); }
+    }
+  }
+}
+
+.category-pills-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+
+  .cpill {
+    padding: 6px 12px;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-app);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      border-color: $gold;
+      color: var(--text-primary);
+    }
+
+    &.active {
+      background: $guinda;
+      border-color: $guinda;
+      color: #ffffff;
+    }
+  }
+}
+
+@keyframes cardCascadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
