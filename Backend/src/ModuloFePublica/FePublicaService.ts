@@ -113,8 +113,8 @@ export class FePublicaService {
 
     const urlBasePublica = (
       this.configService.get<string>('FRONTEND_PUBLIC_URL') ||
-      'http://localhost:4200'
-    ).replace(/\/$/, '');
+      'http://localhost'
+    ).replace(/\/+$/, '');
 
     return {
       idDocumentoEmitido: guardado.idDocumentoEmitido,

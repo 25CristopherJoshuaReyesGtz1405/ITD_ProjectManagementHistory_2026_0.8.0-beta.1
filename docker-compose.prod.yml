@@ -1,0 +1,123 @@
+name: sigah-itd
+
+x-logging: &sigah-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  sigah-postgres:
+    image: postgres:15-alpine
+    container_name: sigah_postgres_db
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *sigah-logging
+    environment:
+      TZ: America/Monterrey
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en Backend/.env}
+      POSTGRES_DB: ${DB_NAME:-itd_archivohistorico_2026}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata_sigah:/var/lib/postgresql/data
+      - ./Backend/docker/postgres:/docker-entrypoint-initdb.d:ro
+    networks:
+      - sigah_internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-itd_archivohistorico_2026}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  sigah-redis:
+    image: redis:7-alpine
+    container_name: sigah_redis_queue
+    restart: unless-stopped
+    mem_limit: 192m
+    logging: *sigah-logging
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy noeviction
+    environment:
+      TZ: America/Monterrey
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata_sigah:/data
+    networks:
+      - sigah_internal_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  sigah-backend:
+    image: sigah-backend:v3
+    build:
+      context: ./Backend
+      dockerfile: dockerFile
+    container_name: sigah_api_v3
+    restart: unless-stopped
+    mem_limit: 1200m
+    logging: *sigah-logging
+    depends_on:
+      sigah-postgres:
+        condition: service_healthy
+      sigah-redis:
+        condition: service_healthy
+    env_file:
+      - ./Backend/.env
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-3001}:3000"
+    environment:
+      TZ: America/Monterrey
+      NODE_ENV: production
+      NODE_OPTIONS: "--max-old-space-size=896"
+      PORT: 3000
+      DB_HOST: sigah-postgres
+      DB_PORT: 5432
+      REDIS_HOST: sigah-redis
+      REDIS_PORT: 6379
+      STORAGE_TEMP_PATH: /usr/src/app/temp_uploads
+      STORAGE_HOT_PATH: /usr/src/app/boveda_local_itd
+      STORAGE_COLD_PATH: /usr/src/app/boveda_fria_itd
+      FIREBASE_CREDENTIALS_PATH: /usr/src/app/secrets/FirebaseServiceAccount.json
+      GOOGLE_DRIVE_CREDENTIALS_PATH: /usr/src/app/secrets/FirebaseServiceAccount.json
+      PG_BACKUP_DOCKER_CONTAINER: sigah_postgres_db
+      BACKUP_DIR: /usr/src/app/backups
+    volumes:
+      - ./Backend/boveda_local_itd:/usr/src/app/boveda_local_itd
+      - ./Backend/boveda_fria_itd:/usr/src/app/boveda_fria_itd
+      - ./Backend/temp_uploads:/usr/src/app/temp_uploads
+      - ./Backend/respaldos_postgresql:/usr/src/app/backups
+      - ./Backend/src/AutenticacionActiva/ConfiguracionActiva/FirebaseServiceAccount.json:/usr/src/app/secrets/FirebaseServiceAccount.json:ro
+    networks:
+      - sigah_internal_net
+
+  sigah-frontend:
+    image: sigah-frontend:v3
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: sigah_web_nginx
+    restart: unless-stopped
+    mem_limit: 96m
+    logging: *sigah-logging
+    depends_on:
+      sigah-backend:
+        condition: service_healthy
+    environment:
+      TZ: America/Monterrey
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    networks:
+      - sigah_internal_net
+
+volumes:
+  pgdata_sigah:
+  redisdata_sigah:
+
+networks:
+  sigah_internal_net:
+    driver: bridge

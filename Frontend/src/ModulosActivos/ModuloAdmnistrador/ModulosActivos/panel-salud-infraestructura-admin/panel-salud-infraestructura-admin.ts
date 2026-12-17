@@ -26,6 +26,7 @@ import { ImpresionService } from '../../../../ServiciosActivos/impresion.service
 import { AuthService } from '../../../../ServiciosActivos/auth.service';
 import { NotificacionesService } from '../../../../ServiciosActivos/notificaciones.service';
 import { Router } from '@angular/router';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 export type EstacionSaludInfra =
   | 'SENSORES_INFRAESTRUCTURA'
@@ -650,7 +651,7 @@ export class PanelSaludInfraestructuraAdmin implements OnInit {
     ].join('\n');
 
     try {
-      await navigator.clipboard.writeText(resumen);
+      const copiado = await copiarTextoCompatibleHttp(resumen); if (!copiado) return;
       this.notificaciones.mostrar(
         'exito',
         'Diagnóstico Copiado',
@@ -770,7 +771,7 @@ export class PanelSaludInfraestructuraAdmin implements OnInit {
 
   async copiarCorrelationId(cid: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(cid);
+      const copiado = await copiarTextoCompatibleHttp(cid); if (!copiado) return;
       this.cidCopiado.set(cid);
       setTimeout(() => {
         if (this.cidCopiado() === cid) this.cidCopiado.set(null);

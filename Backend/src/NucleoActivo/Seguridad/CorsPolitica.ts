@@ -33,7 +33,9 @@ export function obtenerOrigenesPermitidos(): string[] {
   if (limpios.length === 0) {
     return [
       'http://localhost:4200',
+      'http://localhost',
       'http://127.0.0.1:4200',
+      'http://127.0.0.1',
       `http://localhost:${puerto}`,
       `http://127.0.0.1:${puerto}`,
     ];

@@ -42,6 +42,7 @@ import {
   EstadoTitulacionFSM,
 } from '../../../../ServiciosActivos/titulacion.service';
 import { AuthService } from '../../../../ServiciosActivos/auth.service';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 export type ModoVistaPrestamo =
   | 'BUSCAR'
@@ -677,7 +678,7 @@ export class ModalPrestarFisico implements OnInit, OnDestroy {
 
     const codigo = this.ticketOtpGenerado.otp;
     this.folioActivoParaValidar = this.ticketOtpGenerado.folio;
-    navigator.clipboard.writeText(codigo);
+    void copiarTextoCompatibleHttp(codigo);
 
     this.copiadoReciente = true;
     this.cdr.detectChanges();

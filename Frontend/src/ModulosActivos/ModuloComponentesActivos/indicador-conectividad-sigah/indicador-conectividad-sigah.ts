@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { ConectividadService } from '../../../ServiciosActivos/conectividad.service';
+import { copiarTextoCompatibleHttp } from '../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 @Component({
   selector: 'app-indicador-conectividad-sigah',
@@ -49,7 +50,7 @@ export class IndicadorConectividadSigah {
     ].join('\n');
 
     try {
-      await navigator.clipboard.writeText(texto);
+      const copiado = await copiarTextoCompatibleHttp(texto); if (!copiado) return;
       this.copiado.set(true);
       setTimeout(() => this.copiado.set(false), 2_200);
     } catch {

@@ -25,6 +25,7 @@ import { PreferenciasUxService } from '../../../../ServiciosActivos/preferencias
 import { PaseoNavidenoTopbar } from '../../../ModuloComponentesActivos/paseo-navideno-topbar/paseo-navideno-topbar';
 import { FormsModule } from '@angular/forms';
 import { TutorialInteractivoService } from '../../../../ServiciosActivos/tutorial-interactivo.service';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 @Component({
   selector: 'app-panel-superior-ventanilla',
@@ -137,7 +138,7 @@ export class PanelSuperiorVentanilla implements OnInit, OnDestroy {
     event.stopPropagation();
 
     if (alerta.otpExtraido) {
-      navigator.clipboard.writeText(alerta.otpExtraido);
+      void copiarTextoCompatibleHttp(alerta.otpExtraido);
       this.toastService.mostrar(
         'exito',
         'Código OTP Copiado para Firma',

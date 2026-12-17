@@ -18,6 +18,7 @@ import {
   CATALOGO_ESTATUS_EXPEDIENTE_ITD,
   CATALOGO_NIVELES_ITD
 } from '../ModelosActivos/ModelosAplicacion.model';
+import { generarUuidCompatibleHttp } from '../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 // ============================================================================
 // MODELOS DE AUDITORÍA CRIPTOGRÁFICA SHA-256 Y BÓVEDA FORENSE
@@ -270,7 +271,7 @@ export class ExpedienteService {
               payload?.estadoGlobal ||
               'INTEGRO',
             desglose: desgloseCrudo.map((arc: any) => ({
-              idArchivo: arc.idArchivo || arc.id || crypto.randomUUID(),
+              idArchivo: arc.idArchivo || arc.id || generarUuidCompatibleHttp(),
               nombreOriginal: arc.nombreOriginal || arc.nombreArchivo || 'Documento_Expediente.pdf',
               estado: arc.estado || arc.veredicto || 'INTEGRO',
               hashRegistradoEnBd: arc.hashRegistradoEnBd || arc.hashBd || '',

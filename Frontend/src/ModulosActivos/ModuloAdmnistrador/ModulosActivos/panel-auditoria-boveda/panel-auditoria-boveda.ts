@@ -32,6 +32,7 @@ import {
   Expediente,
   CATALOGO_CARRERAS_ITD
 } from '../../../../ModelosActivos/ModelosAplicacion.model';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 export type ModoEstacionBoveda =
   | 'INSPECTOR_SHA256_Y_FRIO'
@@ -453,7 +454,7 @@ export class PanelAuditoriaBoveda implements OnInit, OnDestroy {
     event.stopPropagation();
     if (!arc.hashActualEnDisco) return;
 
-    navigator.clipboard.writeText(arc.hashActualEnDisco);
+    void copiarTextoCompatibleHttp(arc.hashActualEnDisco);
     this.hashCopiadoId = arc.idArchivo;
     this.notificaciones.mostrar(
       'exito',

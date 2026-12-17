@@ -18,6 +18,7 @@ import {
   RespuestaCesionUrgenteDTO,
 } from '../../../../ServiciosActivos/prestamo.service';
 import { NotificacionesService } from '../../../../ServiciosActivos/notificaciones.service';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 export interface ExpedienteCesionInput {
   folio: string;
@@ -243,7 +244,7 @@ export class ModalCederCustodiaTitulacion implements OnInit, OnDestroy {
 
   copiarOtpGenerado(): void {
     if (!this.ticketGenerado?.otpGenerado) return;
-    navigator.clipboard.writeText(this.ticketGenerado.otpGenerado);
+    void copiarTextoCompatibleHttp(this.ticketGenerado.otpGenerado);
     this.copiadoReciente = true;
     this.notificaciones.mostrar(
       'exito',

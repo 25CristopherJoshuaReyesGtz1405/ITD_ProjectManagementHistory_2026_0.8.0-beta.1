@@ -25,6 +25,7 @@ import { DigitalizacionService } from '../../../../ServiciosActivos/digitalizaci
 import { ImpresionService } from '../../../../ServiciosActivos/impresion.service';
 import { AuthService } from '../../../../ServiciosActivos/auth.service';
 import { NotificacionesService } from '../../../../ServiciosActivos/notificaciones.service';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 export type TabDrawerExpediente = 'RESUMEN' | 'BOVEDA' | 'AUDITORIA';
 export type EstadoVisualDrawer = 'COMPLETADO' | 'FASE_1_HISTORICO' | 'BAJA_DEFINITIVA';
@@ -172,7 +173,7 @@ export class DrawerExpedienteDetalle implements OnChanges, OnDestroy {
   copiarDato(valor: string | undefined | null, etiqueta: string): void {
     const limpio = String(valor || '').trim();
     if (!limpio) return;
-    navigator.clipboard.writeText(limpio);
+    void copiarTextoCompatibleHttp(limpio);
     this.campoCopiado = etiqueta;
     this.notificaciones.mostrar('info', 'Dato Copiado', `${etiqueta} copiado al portapapeles.`);
     this.cdr.detectChanges();

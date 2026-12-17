@@ -1,0 +1,6 @@
+# Copiar como C:\Users\robot\.wslconfig en el servidor LAN (DESKTOP-RUE7O9R, 8 GB RAM)
+[wsl2]
+memory=3GB
+processors=2
+swap=2GB
+pageReporting=true

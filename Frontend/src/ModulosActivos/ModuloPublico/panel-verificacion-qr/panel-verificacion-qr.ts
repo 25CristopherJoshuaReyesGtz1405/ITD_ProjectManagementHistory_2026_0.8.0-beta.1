@@ -8,6 +8,7 @@ import {
   FePublicaService,
   ResultadoVerificacionQrPublica
 } from '../../../ServiciosActivos/fe-publica.service';
+import { copiarTextoCompatibleHttp } from '../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 type EstadoVerificacionUi =
   | 'INICIAL'
@@ -141,7 +142,7 @@ export class PanelVerificacionQr implements OnInit {
   copiarSello(): void {
     const hash = this.resultadoVigente()?.documento?.selloCriptograficoSha256;
     if (!hash) return;
-    navigator.clipboard.writeText(hash);
+    void copiarTextoCompatibleHttp(hash);
     this.hashCopiado.set(true);
     setTimeout(() => this.hashCopiado.set(false), 2500);
   }

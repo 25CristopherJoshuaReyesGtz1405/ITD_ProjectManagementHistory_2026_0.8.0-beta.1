@@ -29,12 +29,12 @@ export class CorreoTransaccionalService {
   ): Promise<{ encolado: boolean; jobId: string | null }> {
     const urlFrontend = (
       this.configService.get<string>('FRONTEND_PUBLIC_URL') ||
-      'http://localhost:4200'
-    ).replace(/\/$/, '');
+      'http://localhost'
+    ).replace(/\/+$/, '');
 
     const plantilla = construirPlantillaBienvenidaOperador({
       ...datos,
-      urlAccesoSistema: `${urlFrontend}/iniciar-sesion`,
+      urlAccesoSistema: `${urlFrontend}/login`,
     });
 
     return this.despacharEnCola({
@@ -55,8 +55,8 @@ export class CorreoTransaccionalService {
   ): Promise<{ encolado: boolean; jobId: string | null }> {
     const urlBaseApi = (
       this.configService.get<string>('BACKEND_PUBLIC_URL') ||
-      'http://localhost:3000'
-    ).replace(/\/$/, '');
+      'http://localhost'
+    ).replace(/\/+$/, '');
 
     const plantilla = construirPlantillaKitIntegracionB2B({
       ...datos,

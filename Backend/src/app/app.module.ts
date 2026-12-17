@@ -38,39 +38,47 @@ import { ObservabilidadModule } from '../NucleoActivo/Observabilidad/Observabili
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
-        host: configService.get<string>('DB_HOST'),
-        port: configService.get<number>('DB_PORT'),
-        username: configService.get<string>('DB_USER'),
-        password: configService.get<string>('DB_PASSWORD'),
-        database: configService.get<string>('DB_NAME'),
+      useFactory: (configService: ConfigService) => {
+        const esProduccion = configService.get<string>('NODE_ENV') === 'production';
+        const synchronize =
+          configService.get<string>('DB_SYNCHRONIZE', 'true').toLowerCase() === 'true';
+        const logging =
+          configService
+            .get<string>('DB_LOGGING', esProduccion ? 'false' : 'true')
+            .toLowerCase() === 'true';
 
-        // Carga automática de las Entidades que vayamos creando
-        autoLoadEntities: true,
-
-        synchronize: true,
-
-        // Para ver las consultas SQL en la terminal durante el desarrollo
-        logging: true,
-        
-        extra: {
-          max: 15, // Máximo de conexiones simultáneas en el pool
-          idleTimeoutMillis: 20000, // Cierra sockets inactivos a los 20s antes de que mueran en silencio
-          connectionTimeoutMillis: 5000, // Falla rápido si no hay conexión en 5s en vez de colgar 15s
-          keepAlive: true, // Mantiene vivo el socket TCP contra Docker / Supabase
-          keepAliveInitialDelayMillis: 10000,
-        },
-      }),
+        return {
+          type: 'postgres',
+          host: configService.get<string>('DB_HOST'),
+          port: configService.get<number>('DB_PORT'),
+          username: configService.get<string>('DB_USER'),
+          password: configService.get<string>('DB_PASSWORD'),
+          database: configService.get<string>('DB_NAME'),
+          autoLoadEntities: true,
+          synchronize,
+          logging,
+          extra: {
+            max: 15,
+            idleTimeoutMillis: 20000,
+            connectionTimeoutMillis: 5000,
+            keepAlive: true,
+            keepAliveInitialDelayMillis: 10000,
+          },
+        };
+      },
     }),
 
-    // 3. Configurar el Rate Limiting (20 peticiones cada 60,000 milisegundos)
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: 20,
-      },
-    ]),
+    // 3. Rate Limiting calibrado por estación LAN (120 req/min por defecto, configurable vía .env)
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => [
+        {
+          ttl: Number(configService.get<string>('THROTTLE_TTL_MS', '60000')),
+          limit: Number(configService.get<string>('THROTTLE_LIMIT', '120')),
+        },
+      ],
+    }),
 
     // 4. Configurar la conexión Global a Redis mediante Variables de Entorno
     BullModule.forRootAsync({

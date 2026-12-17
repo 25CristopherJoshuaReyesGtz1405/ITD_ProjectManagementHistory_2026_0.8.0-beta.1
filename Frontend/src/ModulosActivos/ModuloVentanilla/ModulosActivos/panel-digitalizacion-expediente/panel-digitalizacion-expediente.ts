@@ -33,6 +33,7 @@ import {
   ComponenteConCambiosPendientes,
   protegerRecargaVentana,
 } from '../../../../ConfiguracionesActivas/GuardiaActivo/cambios-sin-guardar.guard';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 export interface PaginaEscaneadaItem {
   idPagina: string;
@@ -932,7 +933,7 @@ export class PanelDigitalizacionExpediente
 
   copiarTextoOcr(texto: string): void {
     if (!texto) return;
-    navigator.clipboard.writeText(texto);
+    void copiarTextoCompatibleHttp(texto);
     this.copiadoTextoOcr = true;
     this.notificaciones.mostrar(
       'exito',

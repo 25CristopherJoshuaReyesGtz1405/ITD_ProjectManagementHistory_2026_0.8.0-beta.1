@@ -68,7 +68,7 @@ describe('FePublica y Verificación QR (E2E)', () => {
             () => ({
               PDF_SIGNING_SECRET:
                 'CLAVE_SECRETA_E2E_SIGAH_ITD_SUPER_SEGURA_2026_64CHARS',
-              FRONTEND_PUBLIC_URL: 'http://localhost:4200',
+              FRONTEND_PUBLIC_URL: 'http://localhost',
             }),
           ],
         }),

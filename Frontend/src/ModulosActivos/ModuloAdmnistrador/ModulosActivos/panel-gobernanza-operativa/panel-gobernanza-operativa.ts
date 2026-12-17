@@ -27,6 +27,7 @@ import {
 import { ImpresionService } from '../../../../ServiciosActivos/impresion.service';
 import { AuthService } from '../../../../ServiciosActivos/auth.service';
 import { NotificacionesService } from '../../../../ServiciosActivos/notificaciones.service';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 export type EstacionGobernanza =
   | 'OPERADORES_ZERO_TRUST'
@@ -456,7 +457,7 @@ export class PanelGobernanzaOperativa implements OnInit {
 
   copiarHashConvenio(conv: ConvenioB2BItem, event: Event): void {
     event.stopPropagation();
-    navigator.clipboard.writeText(conv.apiKeyHash);
+    void copiarTextoCompatibleHttp(conv.apiKeyHash);
     this.notificaciones.mostrar(
       'info',
       'Huella SHA-256 Copiada',

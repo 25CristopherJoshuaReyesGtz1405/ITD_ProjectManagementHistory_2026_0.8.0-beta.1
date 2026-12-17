@@ -35,6 +35,7 @@ import {
   updateProfile,
   signOut
 } from 'firebase/auth';
+import { copiarTextoCompatibleHttp } from '../../../../ConfiguracionesActivas/Utilidades/compatibilidad-http.util';
 
 export type ModoModalGobernanza =
   | 'OPERADOR'
@@ -404,7 +405,7 @@ export class ModalGobernanzaEntidadAdmin implements OnInit, OnDestroy, OnChanges
     if (!this.credencialOperadorCreado) return;
     const c = this.credencialOperadorCreado;
     const texto = `CREDENCIALES DE ACCESO SIGAH ITD\nOperador: ${c.nombreCompleto}\nCorreo: ${c.email}\nContraseña Inicial: ${c.passwordTemporal || 'Cuenta ya existente en Firebase'}\nRol RBAC: ${c.rol}\nUID Firebase Enlazado: ${c.uidFirebase}`;
-    navigator.clipboard.writeText(texto);
+    void copiarTextoCompatibleHttp(texto);
     this.credencialesCopiadas = true;
     this.notificaciones.mostrar(
       'exito',
@@ -814,7 +815,7 @@ export class ModalGobernanzaEntidadAdmin implements OnInit, OnDestroy, OnChanges
 
   copiarApiKeyUnicaVez(): void {
     if (!this.apiKeyGeneradaUnicaVez) return;
-    navigator.clipboard.writeText(this.apiKeyGeneradaUnicaVez);
+    void copiarTextoCompatibleHttp(this.apiKeyGeneradaUnicaVez);
     this.apiKeyCopiada = true;
     this.notificaciones.mostrar(
       'exito',

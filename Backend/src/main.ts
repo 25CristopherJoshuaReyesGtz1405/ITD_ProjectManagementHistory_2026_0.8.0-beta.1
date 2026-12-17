@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app/app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -7,19 +8,20 @@ import helmet from 'helmet';
 import { validarOrigenCors } from './NucleoActivo/Seguridad/CorsPolitica.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Respeta X-Forwarded-For del Reverse Proxy (Nginx) para rate-limiting y auditoría por estación LAN
+  app.set('trust proxy', 1);
+
+  const usaHttps = process.env.HTTPS_ENABLED === 'true';
 
   app.use(
     helmet({
       // Permite renderizar PDFs/imágenes servidas por el API dentro de Angular (Visor 360°)
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      // Evita conflictos con Swagger UI en desarrollo; en producción puede endurecerse con CSP estricta
-      contentSecurityPolicy:
-        process.env.NODE_ENV === 'production' ? undefined : false,
-      hsts:
-        process.env.NODE_ENV === 'production'
-          ? { maxAge: 31536000, includeSubDomains: true }
-          : false,
+      // CSP/HSTS estrictos solo con TLS real; en HTTP plano LAN evita upgrade-insecure-requests
+      contentSecurityPolicy: usaHttps ? undefined : false,
+      hsts: usaHttps ? { maxAge: 31536000, includeSubDomains: true } : false,
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
@@ -38,21 +40,15 @@ async function bootstrap() {
     exposedHeaders: ['Content-Disposition', 'X-Correlation-ID'],
   });
 
-  const origenesPermitidos = process.env.CORS_ORIGINS
-    ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim())
-    : ['http://localhost:4200'];
-
   // 1. Escudo de Validación Global (Purga Inmunológica)
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true, // Descarta silenciosamente propiedades no declaradas en el DTO
+      whitelist: true,
       forbidNonWhitelisted: true,
-      transform: true, // Activa @Transform y @Type() en Query, Param y Body
+      transform: true,
       transformOptions: {
-        enableImplicitConversion: false, // Evita conversiones implícitas inseguras (ej. "false" -> true)
+        enableImplicitConversion: false,
       },
-      // Nota de despliegue progresivo: activa forbidNonWhitelisted: true en Fase 3
-      // una vez verificado que ningún componente antiguo de Angular envía campos sobrantes.
     }),
   );
 
